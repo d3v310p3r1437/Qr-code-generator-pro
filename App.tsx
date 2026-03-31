@@ -128,7 +128,8 @@ const App: React.FC = () => {
         try {
           const errorData = await response.json();
           errorMsg = errorData.error || errorMsg;
-          if (errorData.code) errorMsg += ` (${errorData.code})`;
+          if (errorData.message) errorMsg += `: ${errorData.message}`;
+          if (errorData.code) errorMsg += ` [${errorData.code}]`;
         } catch (e) {
           // JSON parsing failed, likely returned HTML (e.g. 404 page)
           console.error('Failed to parse error JSON:', e);

@@ -40,7 +40,7 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'admin' | 'user'>('user');
   const [qrLimit, setQrLimit] = useState(10);
-  const [allowedQrTypes, setAllowedQrTypes] = useState<QRDataType[]>(['url', 'text', 'phone', 'wifi', 'file', 'bio', 'vcard', 'app', 'event']);
+  const [allowedQrTypes, setAllowedQrTypes] = useState<QRDataType[]>(['url', 'text', 'phone', 'wifi', 'file', 'bio', 'mini_web_contact', 'vcard', 'app', 'event', 'vcard_bulk', 'phone_bulk']);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
@@ -185,7 +185,7 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
       setPassword('');
       setQrLimit(10);
       setRole('user');
-      setAllowedQrTypes(['url', 'text', 'phone', 'wifi', 'file', 'bio', 'vcard', 'app', 'event']);
+      setAllowedQrTypes(['url', 'text', 'phone', 'wifi', 'file', 'bio', 'mini_web_contact', 'vcard', 'app', 'event', 'vcard_bulk', 'phone_bulk']);
       
       if (activeTab === 'users') {
         setUsers(prev => [result.user, ...prev]);
@@ -396,9 +396,12 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
                     { id: 'wifi', label: 'WiFi' },
                     { id: 'file', label: 'Файл' },
                     { id: 'bio', label: 'Bio Link' },
+                    { id: 'mini_web_contact', label: 'Bio + Contact' },
                     { id: 'vcard', label: 'Нэрийн хуудас' },
                     { id: 'app', label: 'Апп татах' },
-                    { id: 'event', label: 'Арга хэмжээ' }
+                    { id: 'event', label: 'Арга хэмжээ' },
+                    { id: 'vcard_bulk', label: 'Бөөнөөр (vCard)' },
+                    { id: 'phone_bulk', label: 'Бөөнөөр (Phone)' }
                   ].map(type => (
                     <label key={type.id} className="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors">
                       <input 

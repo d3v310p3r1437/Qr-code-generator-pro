@@ -12,7 +12,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, onClose, onS
   const [qrLimit, setQrLimit] = useState(user.qr_limit);
   const [expiresAt, setExpiresAt] = useState(user.expires_at ? new Date(user.expires_at).toISOString().split('T')[0] : '');
   const [allowedQrTypes, setAllowedQrTypes] = useState<QRDataType[]>(
-    user.allowed_qr_types || ['url', 'text', 'wifi', 'file', 'bio', 'vcard', 'app', 'event']
+    user.allowed_qr_types || ['url', 'text', 'phone', 'wifi', 'file', 'bio', 'mini_web_contact', 'vcard', 'app', 'event', 'vcard_bulk', 'phone_bulk']
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,12 +92,16 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, onClose, onS
                 {[
                   { id: 'url', label: 'Холбоос' },
                   { id: 'text', label: 'Текст' },
+                  { id: 'phone', label: 'Утас' },
                   { id: 'wifi', label: 'WiFi' },
                   { id: 'file', label: 'Файл' },
                   { id: 'bio', label: 'Bio Link' },
+                  { id: 'mini_web_contact', label: 'Bio + Contact' },
                   { id: 'vcard', label: 'Нэрийн хуудас' },
                   { id: 'app', label: 'Апп татах' },
-                  { id: 'event', label: 'Арга хэмжээ' }
+                  { id: 'event', label: 'Арга хэмжээ' },
+                  { id: 'vcard_bulk', label: 'Бөөнөөр (vCard)' },
+                  { id: 'phone_bulk', label: 'Бөөнөөр (Phone)' }
                 ].map(type => (
                   <label key={type.id} className="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors">
                     <input 

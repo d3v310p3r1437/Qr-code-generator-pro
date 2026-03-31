@@ -120,7 +120,11 @@ const requireAuth = async (req: express.Request, res: express.Response, next: ex
     const { data: { user }, error } = await admin.auth.getUser(token);
     if (error || !user) {
       console.warn(`[Auth] Invalid token for ${req.url}:`, error?.message);
-      return res.status(401).json({ error: 'Invalid token' });
+      return res.status(401).json({ 
+        error: 'Invalid token', 
+        message: error?.message,
+        code: (error as any)?.code || (error as any)?.status
+      });
     }
     
     console.log(`[Auth] User authenticated: ${user.email}`);
