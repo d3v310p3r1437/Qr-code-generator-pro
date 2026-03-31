@@ -380,30 +380,15 @@ apiRouter.post('/qr-codes/bulk', requireAuth, async (req, res) => {
     const user = (req as any).user;
     const { data: profile } = await admin.from('profiles').select('role, allowed_qr_types, expires_at, qr_limit').eq('id', user.id).single();
     
-    if (profile && profile.role !== 'admin') {
-      if (profile.expires_at && new Date(profile.expires_at) < new Date()) {
-        return res.status(403).json({ error: 'Your account has expired. Please contact the administrator.' });
-      }
-      if (profile.allowed_qr_types && profile.allowed_qr_types.length > 0) {
-        if (!profile.allowed_qr_types.includes('vcard')) {
-          return res.status(403).json({ error: 'You are not allowed to create this type of QR code.' });
-        }
-      }
-    }
-
     const { items, config, client_generation, type = 'vcard' } = req.body;
     if (!items || !Array.isArray(items)) {
       return res.status(400).json({ error: 'Invalid items array' });
     }
 
-    let processedConfig = { ...config };
-    if (processedConfig.password) {
-      const bcrypt = await import('bcrypt');
-      const salt = await bcrypt.genSalt(10);
-      processedConfig.password = await bcrypt.hash(processedConfig.password, salt);
-    }
-
     if (profile && profile.role !== 'admin') {
+      if (profile.expires_at && new Date(profile.expires_at) < new Date()) {
+        return res.status(403).json({ error: 'Your account has expired. Please contact the administrator.' });
+      }
       if (profile.allowed_qr_types && profile.allowed_qr_types.length > 0) {
         if (!profile.allowed_qr_types.includes(type)) {
           return res.status(403).json({ error: `You are not allowed to create '${type}' type of QR code.` });
@@ -416,15 +401,22 @@ apiRouter.post('/qr-codes/bulk', requireAuth, async (req, res) => {
       }
     }
 
+    let processedConfig = { ...config };
+    if (processedConfig.password) {
+      const bcrypt = await import('bcrypt');
+      const salt = await bcrypt.genSalt(10);
+      processedConfig.password = await bcrypt.hash(processedConfig.password, salt);
+    }
+
     const results = [];
     
     for (const item of items) {
       // Insert DB record first to get ID
       const qrRecord = {
         user_id: user.id,
-        title: `${item.firstName || ''} ${item.lastName || ''}`.trim() || (type === 'mini_web_contact' ? 'Mini-Web' : 'vCard'),
+        title: `${item.firstName || ''} ${item.lastName || ''}`.trim() || (type === 'mini_web_contact' ? 'Mini-Web' : (type === 'phone' ? 'Phone' : 'vCard')),
         type: type,
-        target_url: '',
+        target_url: item.target_url || '',
         bio_data: item,
         config: processedConfig
       };

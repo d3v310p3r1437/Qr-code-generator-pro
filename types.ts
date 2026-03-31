@@ -1,5 +1,5 @@
 
-export type QRDataType = 'url' | 'text' | 'wifi' | 'file' | 'bio' | 'vcard' | 'app' | 'event' | 'vcard_bulk' | 'phone' | 'mini_web_contact';
+export type QRDataType = 'url' | 'text' | 'wifi' | 'file' | 'bio' | 'vcard' | 'app' | 'event' | 'vcard_bulk' | 'phone' | 'mini_web_contact' | 'phone_bulk';
 
 export interface VCardData {
   firstName: string;

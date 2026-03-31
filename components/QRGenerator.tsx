@@ -221,6 +221,13 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
     setConfig(template);
   };
 
+  useEffect(() => {
+    setBulkData([]);
+    setBulkGenerating(false);
+    setBulkProgress(0);
+    setError('');
+  }, [activeTab]);
+
   const qrRef = useRef<HTMLDivElement>(null);
   const bulkQrRef = useRef<HTMLDivElement>(null);
   const qrCodeInstance = useRef<QRCodeStyling | null>(null);
@@ -299,6 +306,16 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
   };
 
   const handleDownloadTemplate = () => {
+    if (activeTab === 'phone_bulk') {
+      const ws = XLSX.utils.json_to_sheet([{
+        'Нэр': 'Бат',
+        'Утасны дугаар': '99112233'
+      }]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Phone_Template');
+      XLSX.writeFile(wb, 'phone_bulk_template.xlsx');
+      return;
+    }
     const ws = XLSX.utils.json_to_sheet([{
       'Овог': 'Бат',
       'Нэр': 'Болд',
@@ -357,18 +374,27 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
 
-      const items = bulkData.map(row => ({
-        lastName: row['Овог'] || '',
-        firstName: row['Нэр'] || '',
-        organization: row['Байгууллага'] || '',
-        department: row['Хэлтэс'] || '',
-        title: row['Албан тушаал'] || '',
-        phone: row['Ажлын утас'] || '',
-        personalPhone: row['Хувийн утас'] || '',
-        email: row['Цахим шуудан'] || '',
-        website: row['Вэб хаяг'] || '',
-        address: row['Хаяг'] || ''
-      }));
+      const items = bulkData.map(row => {
+        if (activeTab === 'phone_bulk') {
+          return {
+            firstName: row['Нэр'] || 'Phone',
+            phone: row['Утасны дугаар'] || '',
+            target_url: row['Утасны дугаар'] ? `tel:${row['Утасны дугаар']}` : ''
+          };
+        }
+        return {
+          lastName: row['Овог'] || '',
+          firstName: row['Нэр'] || '',
+          organization: row['Байгууллага'] || '',
+          department: row['Хэлтэс'] || '',
+          title: row['Албан тушаал'] || '',
+          phone: row['Ажлын утас'] || '',
+          personalPhone: row['Хувийн утас'] || '',
+          email: row['Цахим шуудан'] || '',
+          website: row['Вэб хаяг'] || '',
+          address: row['Хаяг'] || ''
+        };
+      });
 
       // 1. Send items to backend to create DB records
       const response = await fetch('/api/qr-codes/bulk', {
@@ -381,7 +407,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
           items,
           config,
           client_generation: true,
-          type: activeTab === 'vcard_bulk' ? 'vcard' : activeTab
+          type: activeTab === 'vcard_bulk' ? 'vcard' : (activeTab === 'phone_bulk' ? 'phone' : activeTab)
         })
       });
 
@@ -909,7 +935,8 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
               { id: 'app', icon: Monitor, label: 'App Store' },
               { id: 'event', icon: Calendar, label: 'Арга хэмжээ' },
               { id: 'vcard_bulk', icon: Users, label: 'Бөөнөөр (Excel)' },
-            ].filter(tab => user.role === 'admin' || !user.allowed_qr_types || user.allowed_qr_types.includes(tab.id as QRDataType) || (tab.id === 'vcard_bulk' && user.allowed_qr_types.includes('vcard'))).map(tab => (
+              { id: 'phone_bulk', icon: Phone, label: 'Бөөнөөр (excel - phone)' },
+            ].filter(tab => user.role === 'admin' || !user.allowed_qr_types || user.allowed_qr_types.includes(tab.id as QRDataType) || (tab.id === 'vcard_bulk' && user.allowed_qr_types.includes('vcard')) || (tab.id === 'phone_bulk' && user.allowed_qr_types.includes('phone'))).map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as QRDataType)}
@@ -1421,6 +1448,69 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
                 )}
               </div>
             )}
+
+            {activeTab === 'phone_bulk' && (
+              <div className="space-y-4">
+                <div className="bg-blue-50 text-blue-800 p-4 rounded-xl text-sm">
+                  <p className="font-bold mb-2">Excel файлаас бөөнөөр утасны дугаар үүсгэх</p>
+                  <p className="mb-3">Та доорх загвар файлыг татаж аваад утасны дугааруудаа бөглөөд буцааж оруулна уу.</p>
+                  <button 
+                    onClick={handleDownloadTemplate}
+                    className="bg-white text-blue-600 px-4 py-2 rounded-lg font-bold shadow-sm hover:shadow transition-all text-xs flex items-center gap-2"
+                  >
+                    <Download size={14} /> Загвар файл татах
+                  </button>
+                </div>
+                
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1 uppercase ml-1">Excel файл оруулах (.xlsx)</label>
+                  <div className="relative border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:bg-slate-50 transition-colors">
+                    <input 
+                      type="file" 
+                      accept=".xlsx, .xls" 
+                      onChange={handleBulkFileUpload}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                    <Upload className="mx-auto text-slate-400 mb-2" size={32} />
+                    <p className="text-sm font-medium text-slate-600">Файлаа энд чирж оруулах эсвэл дарж сонгоно уу</p>
+                  </div>
+                </div>
+
+                {bulkData.length > 0 && (
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-bold text-sm text-slate-700">Оруулсан өгөгдөл</p>
+                      <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs font-bold">
+                        Нийт: {bulkData.length}
+                      </span>
+                    </div>
+                    <div className="max-h-40 overflow-y-auto text-xs text-slate-600 bg-white rounded-lg border border-slate-100">
+                      <table className="w-full text-left border-collapse">
+                        <thead className="bg-slate-50 sticky top-0">
+                          <tr>
+                            <th className="px-3 py-2 border-b">Нэр</th>
+                            <th className="px-3 py-2 border-b">Утасны дугаар</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50">
+                          {bulkData.slice(0, 5).map((row, i) => (
+                            <tr key={i}>
+                              <td className="px-3 py-2">{row['Нэр'] || ''}</td>
+                              <td className="px-3 py-2">{row['Утасны дугаар'] || ''}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {bulkData.length > 5 && (
+                        <div className="text-center py-2 text-slate-400 bg-slate-50 border-t border-slate-100">
+                          ... болон бусад {bulkData.length - 5} мөр
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             
             {activeTab !== 'vcard_bulk' && (
               <div className="mt-4 flex flex-col md:flex-row gap-3">
@@ -1585,15 +1675,15 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
         <div className="lg:col-span-5">
           <div className="sticky top-8 space-y-6">
             <div className="bg-white p-8 rounded-[40px] shadow-2xl shadow-slate-200/60 border border-slate-50 flex flex-col items-center">
-              {activeTab === 'vcard_bulk' ? (
+              {(activeTab === 'vcard_bulk' || activeTab === 'phone_bulk') ? (
                 <div className="w-full text-center py-12">
                   <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <Users size={48} className="text-blue-500" />
+                    {activeTab === 'phone_bulk' ? <Phone size={48} className="text-blue-500" /> : <Users size={48} className="text-blue-500" />}
                   </div>
                   <h3 className="text-xl font-bold text-slate-800 mb-2">Бөөнөөр үүсгэх</h3>
                   <p className="text-sm text-slate-500 mb-8">
                     {bulkData.length > 0 
-                      ? `Та ${bulkData.length} хүний мэдээлэл оруулсан байна. Доорх товчийг дарж QR кодуудыг үүсгэнэ үү.`
+                      ? `Та ${bulkData.length} ${activeTab === 'phone_bulk' ? 'утасны дугаар' : 'хүний мэдээлэл'} оруулсан байна. Доорх товчийг дарж QR кодуудыг үүсгэнэ үү.`
                       : 'Excel файлаа оруулж QR кодуудыг бөөнөөр үүсгэнэ үү.'}
                   </p>
                   
