@@ -101,22 +101,24 @@ export const QRDetailsModal: React.FC<QRDetailsModalProps> = ({ qr, onClose }) =
 
   const processData = () => {
     const counts: Record<string, number> = {};
-    if (analytics.length > 0) {
-      analytics.forEach((log: any) => {
-        const date = new Date(log.scanned_at);
-        const key = viewMode === 'day' 
-          ? date.toISOString().split('T')[0]
-          : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        counts[key] = (counts[key] || 0) + 1;
-      });
-    } else if (qr.config?.analytics?.dates) {
-      // Fallback to aggregated analytics
+    
+    // Use aggregated analytics as primary source for charts (more accurate for full history)
+    if (qr.config?.analytics?.dates) {
       Object.entries(qr.config.analytics.dates).forEach(([dateStr, count]) => {
         const date = new Date(dateStr);
         const key = viewMode === 'day' 
           ? dateStr
           : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         counts[key] = (counts[key] || 0) + (count as number);
+      });
+    } else if (analytics.length > 0) {
+      // Fallback to logs if aggregated data is missing
+      analytics.forEach((log: any) => {
+        const date = new Date(log.scanned_at);
+        const key = viewMode === 'day' 
+          ? date.toISOString().split('T')[0]
+          : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        counts[key] = (counts[key] || 0) + 1;
       });
     }
 
@@ -153,9 +155,10 @@ export const QRDetailsModal: React.FC<QRDetailsModalProps> = ({ qr, onClose }) =
   const isExpired = qr.expires_at && new Date(qr.expires_at) < new Date();
 
   const getDeviceData = () => {
-    if (analytics.length === 0 && qr.config?.analytics?.devices) {
+    if (qr.config?.analytics?.devices) {
       return Object.entries(qr.config.analytics.devices).map(([name, value]) => ({ name, value }));
     }
+    if (analytics.length === 0) return [];
     const counts: Record<string, number> = {};
     analytics.forEach((log: any) => {
       const type = log.device_type || 'desktop';
@@ -165,9 +168,10 @@ export const QRDetailsModal: React.FC<QRDetailsModalProps> = ({ qr, onClose }) =
   };
 
   const getOSData = () => {
-    if (analytics.length === 0 && qr.config?.analytics?.os) {
+    if (qr.config?.analytics?.os) {
       return Object.entries(qr.config.analytics.os).map(([name, value]) => ({ name, value }));
     }
+    if (analytics.length === 0) return [];
     const counts: Record<string, number> = {};
     analytics.forEach((log: any) => {
       const os = log.os_name || 'Unknown';
@@ -516,7 +520,7 @@ export const QRDetailsModal: React.FC<QRDetailsModalProps> = ({ qr, onClose }) =
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {[...analytics].reverse().slice(0, 10).map((log, i) => (
+                            {analytics.slice(0, 10).map((log, i) => (
                               <tr key={i} className="hover:bg-white transition-colors">
                                 <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
                                   {new Date(log.scanned_at).toLocaleString('mn-MN')}

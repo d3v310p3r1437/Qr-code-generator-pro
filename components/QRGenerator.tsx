@@ -495,8 +495,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
               'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({ 
-              qr_image_url: publicUrl,
-              target_url: targetUrl
+              qr_image_url: publicUrl
             })
           });
 
@@ -1607,19 +1606,63 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
               Өнгө & Хэмжээ
             </h2>
             <div className="flex flex-wrap gap-3 mb-6">
-              {THEMES.map(theme => (
-                <button
-                  key={theme.name}
-                  onClick={() => setConfig({ ...config, fgColor: theme.fg, bgColor: theme.bg })}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-100 hover:border-blue-200 transition-all text-sm font-medium"
-                >
-                  <div className="flex -space-x-1">
-                    <div className="w-4 h-4 rounded-full border border-slate-200" style={{ backgroundColor: theme.fg }} />
-                    <div className="w-4 h-4 rounded-full border border-slate-200" style={{ backgroundColor: theme.bg }} />
-                  </div>
-                  {theme.name}
-                </button>
-              ))}
+              {THEMES.map(theme => {
+                const isSelected = config.fgColor === theme.fg && config.bgColor === theme.bg;
+                return (
+                  <button
+                    key={theme.name}
+                    onClick={() => setConfig({ ...config, fgColor: theme.fg, bgColor: theme.bg })}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all text-sm font-medium ${
+                      isSelected 
+                        ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm ring-2 ring-blue-100 ring-offset-1' 
+                        : 'border-slate-100 hover:border-blue-200 text-slate-600'
+                    }`}
+                  >
+                    <div className="flex -space-x-1">
+                      <div className="w-4 h-4 rounded-full border border-slate-200" style={{ backgroundColor: theme.fg }} />
+                      <div className="w-4 h-4 rounded-full border border-slate-200" style={{ backgroundColor: theme.bg }} />
+                    </div>
+                    {theme.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Үндсэн өнгө</label>
+                <div className="flex items-center gap-2 p-2 bg-slate-50 rounded-xl border border-slate-100">
+                  <input 
+                    type="color" 
+                    value={config.fgColor} 
+                    onChange={(e) => setConfig({ ...config, fgColor: e.target.value })}
+                    className="w-8 h-8 rounded-lg cursor-pointer border-none bg-transparent"
+                  />
+                  <input 
+                    type="text" 
+                    value={config.fgColor} 
+                    onChange={(e) => setConfig({ ...config, fgColor: e.target.value })}
+                    className="flex-1 bg-transparent text-xs font-mono font-bold text-slate-600 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Арын өнгө</label>
+                <div className="flex items-center gap-2 p-2 bg-slate-50 rounded-xl border border-slate-100">
+                  <input 
+                    type="color" 
+                    value={config.bgColor} 
+                    onChange={(e) => setConfig({ ...config, bgColor: e.target.value })}
+                    className="w-8 h-8 rounded-lg cursor-pointer border-none bg-transparent"
+                  />
+                  <input 
+                    type="text" 
+                    value={config.bgColor} 
+                    onChange={(e) => setConfig({ ...config, bgColor: e.target.value })}
+                    className="flex-1 bg-transparent text-xs font-mono font-bold text-slate-600 outline-none"
+                  />
+                </div>
+              </div>
             </div>
             <div className="space-y-4">
               <label className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -1675,11 +1718,32 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
         <div className="lg:col-span-5">
           <div className="sticky top-8 space-y-6">
             <div className="bg-white p-8 rounded-[40px] shadow-2xl shadow-slate-200/60 border border-slate-50 flex flex-col items-center">
+              <div className="relative group w-full mb-8">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shadow-lg">
+                  Preview
+                </div>
+                <div 
+                  className={`qr-preview-box w-full aspect-square bg-white rounded-3xl shadow-inner border border-slate-100 flex justify-center items-center overflow-hidden p-6 relative transition-all duration-500 ${
+                    (activeTab === 'vcard_bulk' || activeTab === 'phone_bulk') ? 'opacity-60 grayscale' : ''
+                  }`}
+                  style={{ maxWidth: '400px', margin: '0 auto' }}
+                >
+                  <div ref={qrRef} className="w-full h-full flex items-center justify-center" />
+                  
+                  {(activeTab === 'vcard_bulk' || activeTab === 'phone_bulk') && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-white/40 backdrop-blur-[2px]">
+                      <div className="w-16 h-16 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-4 backdrop-blur-sm border border-blue-100 shadow-sm">
+                        {activeTab === 'phone_bulk' ? <Phone size={32} className="text-blue-600" /> : <Users size={32} className="text-blue-600" />}
+                      </div>
+                      <p className="text-sm font-bold text-slate-800">Бөөнөөр үүсгэх</p>
+                      <p className="text-[10px] text-slate-500 font-medium mt-1 uppercase tracking-wider">Загвар харагдаж байна</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {(activeTab === 'vcard_bulk' || activeTab === 'phone_bulk') ? (
-                <div className="w-full text-center py-12">
-                  <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                    {activeTab === 'phone_bulk' ? <Phone size={48} className="text-blue-500" /> : <Users size={48} className="text-blue-500" />}
-                  </div>
+                <div className="w-full text-center">
                   <h3 className="text-xl font-bold text-slate-800 mb-2">Бөөнөөр үүсгэх</h3>
                   <p className="text-sm text-slate-500 mb-8">
                     {bulkData.length > 0 
@@ -1714,18 +1778,6 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
                 </div>
               ) : (
                 <>
-                  <div className="relative group w-full mb-6">
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shadow-lg">
-                      Preview
-                    </div>
-                    <div 
-                      className="qr-preview-box w-full aspect-square bg-white rounded-3xl shadow-inner border border-slate-100 flex justify-center items-center overflow-hidden p-6"
-                      style={{ maxWidth: '400px', margin: '0 auto' }}
-                    >
-                      <div ref={qrRef} className="w-full h-full flex items-center justify-center" />
-                    </div>
-                  </div>
-
                   <div className="w-full bg-slate-50 p-4 rounded-2xl mb-6 border border-slate-100 overflow-hidden">
                     <div className="flex items-center justify-between mb-1.5">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-tighter">

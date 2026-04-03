@@ -637,7 +637,8 @@ apiRouter.get('/qr-codes/:id/analytics', requireAuth, async (req, res) => {
       .from('scan_logs')
       .select('scanned_at, ip_address, user_agent, device_type, os_name, browser_name, country, city')
       .eq('qr_code_id', id)
-      .order('scanned_at', { ascending: true });
+      .order('scanned_at', { ascending: false })
+      .limit(500);
     
     if (error) {
       console.error(`[API] Analytics error for QR ${id}:`, error);
