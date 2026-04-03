@@ -34,6 +34,8 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
   const [syncing, setSyncing] = useState(false);
   const [selectedQR, setSelectedQR] = useState<QRCodeData | null>(null);
   const [editingQR, setEditingQR] = useState<QRCodeData | null>(null);
+  const [selectedQrIds, setSelectedQrIds] = useState<string[]>([]);
+  const [deletingBulk, setDeletingBulk] = useState(false);
   
   // Create User Form State
   const [email, setEmail] = useState('');
@@ -224,6 +226,7 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
       }
 
       setAllQrs(prev => prev.filter(qr => qr.id !== id));
+      setSelectedQrIds(prev => prev.filter(qrId => qrId !== id));
     } catch (err: any) {
       if (err.message?.toLowerCase().includes('refresh token')) {
         alert('Таны нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.');
@@ -301,6 +304,44 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
       }
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleBulkDeleteQRs = async () => {
+    if (selectedQrIds.length === 0) return;
+    if (!window.confirm(`Та сонгосон ${selectedQrIds.length} QR кодыг устгахдаа итгэлтэй байна уу?`)) return;
+
+    setDeletingBulk(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      const response = await fetch('/api/admin/bulk-delete-qr-codes', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ ids: selectedQrIds })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Устгаж чадсангүй');
+      }
+
+      setAllQrs(prev => prev.filter(qr => !selectedQrIds.includes(qr.id)));
+      setSelectedQrIds([]);
+      alert('Сонгосон QR кодууд амжилттай устгагдлаа');
+    } catch (err: any) {
+      if (err.message?.toLowerCase().includes('refresh token')) {
+        alert('Таны нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.');
+        await supabase.auth.signOut().catch(console.error);
+      } else {
+        alert('Устгахад алдаа гарлаа: ' + err.message);
+      }
+    } finally {
+      setDeletingBulk(false);
     }
   };
 
@@ -547,6 +588,16 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
               Бүх QR Кодууд
             </h2>
             <div className="flex items-center gap-3">
+              {selectedQrIds.length > 0 && (
+                <button
+                  onClick={handleBulkDeleteQRs}
+                  disabled={deletingBulk}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+                >
+                  {deletingBulk ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
+                  Сонгосон ({selectedQrIds.length}) устгах
+                </button>
+              )}
               <button
                 onClick={handleSyncCounts}
                 disabled={syncing || loading}
@@ -565,6 +616,20 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-slate-400 text-[10px] font-black uppercase tracking-widest">
+                  <th className="px-6 py-4 w-10">
+                    <input 
+                      type="checkbox" 
+                      className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+                      checked={allQrs.length > 0 && selectedQrIds.length === allQrs.length}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedQrIds(allQrs.map(qr => qr.id));
+                        } else {
+                          setSelectedQrIds([]);
+                        }
+                      }}
+                    />
+                  </th>
                   <th className="px-6 py-4">Зураг</th>
                   <th className="px-6 py-4">Гарчиг / Үүсгэгч</th>
                   <th className="px-6 py-4">URL</th>
@@ -581,9 +646,23 @@ export const AdminDashboard: React.FC<{ profile: UserProfile }> = ({ profile }) 
                   allQrs.map((qr) => (
                     <tr 
                       key={qr.id} 
-                      className="hover:bg-slate-50/50 transition-colors cursor-pointer"
+                      className={`hover:bg-slate-50/50 transition-colors cursor-pointer ${selectedQrIds.includes(qr.id) ? 'bg-blue-50/30' : ''}`}
                       onClick={() => setSelectedQR(qr)}
                     >
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        <input 
+                          type="checkbox" 
+                          className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+                          checked={selectedQrIds.includes(qr.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedQrIds(prev => [...prev, qr.id]);
+                            } else {
+                              setSelectedQrIds(prev => prev.filter(id => id !== qr.id));
+                            }
+                          }}
+                        />
+                      </td>
                       <td className="px-6 py-4 relative">
                         {qr.qr_image_url ? (
                           <div className="relative w-10 h-10">

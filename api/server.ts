@@ -561,6 +561,48 @@ apiRouter.delete('/qr-codes/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Bulk Delete QR Codes (Admin only)
+apiRouter.post('/admin/bulk-delete-qr-codes', requireAuth, requireAdmin, async (req, res) => {
+  const admin = getSupabaseAdmin();
+  if (!admin) return res.status(500).json({ error: 'Supabase Admin client not configured' });
+  const { ids } = req.body;
+
+  if (!ids || !Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'No IDs provided' });
+  }
+
+  try {
+    // 1. Get image URLs to delete from storage
+    const { data: qrs, error: fetchError } = await admin
+      .from('qr_codes')
+      .select('qr_image_url')
+      .in('id', ids);
+    
+    if (fetchError) throw fetchError;
+
+    // 2. Delete from Storage
+    const fileNames = qrs
+      ?.map((qr: any) => qr.qr_image_url?.split('/').pop())
+      .filter((name: any): name is string => !!name) || [];
+    
+    if (fileNames.length > 0) {
+      await admin.storage.from('qrcodes').remove(fileNames);
+    }
+
+    // 3. Delete from DB
+    const { error: deleteError } = await admin
+      .from('qr_codes')
+      .delete()
+      .in('id', ids);
+    
+    if (deleteError) throw deleteError;
+
+    res.json({ success: true, deletedCount: ids.length });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Update Profile
 apiRouter.patch('/admin/profiles/:id', requireAuth, requireAdmin, async (req, res) => {
   const admin = getSupabaseAdmin();

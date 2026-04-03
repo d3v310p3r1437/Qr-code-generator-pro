@@ -429,14 +429,14 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({ user, onBack, onSaved 
         const endIndex = Math.min(startIndex + chunkSize, qrCodes.length);
         for (let i = startIndex; i < endIndex; i++) {
           const qr = qrCodes[i];
-          const targetUrl = `${window.location.origin}/r/${qr.id}`;
+          const qrValue = (activeTab === 'phone_bulk') ? qr.target_url : `${window.location.origin}/r/${qr.id}`;
           
-          console.log(`Generating QR for ${qr.id} (${i + 1}/${qrCodes.length})`);
+          console.log(`Generating QR for ${qr.id} (${i + 1}/${qrCodes.length}) with value: ${qrValue}`);
           
           const tempQrInstance = new QRCodeStyling({
             width: config.size,
             height: config.size,
-            data: targetUrl,
+            data: qrValue,
             image: config.logoSrc,
             margin: 10,
             qrOptions: { errorCorrectionLevel: config.level as any },
