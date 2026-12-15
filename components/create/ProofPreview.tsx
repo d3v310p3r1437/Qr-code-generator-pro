@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { QrStyle } from '../../lib/apiTypes';
 import type { DownloadFormat } from '../../lib/qrRender';
 import type { ScanCheck } from '../../shared/qr/payloads';
 import { CHECK_ICONS } from './constants';

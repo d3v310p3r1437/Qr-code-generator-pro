@@ -64,35 +64,20 @@ revoke insert, update, delete, truncate on public.profiles from anon, authentica
 grant select on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------- qr_codes
--- Owner read/update/delete; admins everything. Creation goes through the API only
--- (create_qr_code RPC enforces quota and allowed types), so clients get no INSERT.
+-- Clients may only READ their own rows (admins: all rows). Every write goes through
+-- the API, which validates content, enforces quota/allowed types (create_qr_code RPC)
+-- and cleans up storage, so authenticated clients get no INSERT/UPDATE/DELETE at all.
 create policy qr_codes_select_own on public.qr_codes
   for select to authenticated
   using (user_id = (select auth.uid()));
 
-create policy qr_codes_update_own on public.qr_codes
-  for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+create policy qr_codes_admin_select on public.qr_codes
+  for select to authenticated
+  using ((select public.is_admin()));
 
-create policy qr_codes_delete_own on public.qr_codes
-  for delete to authenticated
-  using (user_id = (select auth.uid()));
-
-create policy qr_codes_admin_all on public.qr_codes
-  for all to authenticated
-  using ((select public.is_admin()))
-  with check ((select public.is_admin()));
-
--- Column-level grants: a client can never move a row to another user, change its
--- type or set its scan count. (Column revokes alone do nothing while a table-level
--- grant exists, so the table grant is removed first.)
 revoke insert, update, delete, truncate on public.qr_codes from anon, authenticated;
 revoke select on public.qr_codes from anon;
-grant select, delete on public.qr_codes to authenticated;
-grant update (title, description, target_url, config, bio_data, expires_at, qr_image_url, file_url, file_type,
-              scan_limit, is_active, tz, routing_rules)
-  on public.qr_codes to authenticated;
+grant select on public.qr_codes to authenticated;
 
 -- ---------------------------------------------------------------- service-role only
 revoke all on public.qr_secrets from anon, authenticated;

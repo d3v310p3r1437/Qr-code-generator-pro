@@ -468,6 +468,8 @@ export function scanChecks(opts: {
   logo: boolean;
   logoPct: number;
   corners: string;
+  /** Dot shape; round 'dots' leave gaps that weaker scanners misread. */
+  dots?: string;
   modules: number | null;
 }): ScanCheck[] {
   const out: ScanCheck[] = [];
@@ -486,6 +488,9 @@ export function scanChecks(opts: {
   out.push({ level: 0, text: `Эргэн тойронд ${QUIET_ZONE_MODULES} модулийн цагаан зай үлдсэн.` });
   if (opts.corners !== 'square') {
     out.push({ level: 1, text: 'Дугуй булантай кодыг зарим уншигч танихгүй байж магадгүй. Хэвлэхээс өмнө 2-3 утсаар туршина уу.' });
+  }
+  if (opts.dots === 'dots') {
+    out.push({ level: 1, text: 'Дугуй цэгтэй кодыг сул уншигч алдаж уншиж болно. Хэвлэхээс өмнө 2-3 утсаар туршина уу, эсвэл «Дөрвөлжин»/«Зөөлөн» цэг сонгоно уу.' });
   }
   if (opts.modules === null) out.push({ level: 2, text: 'Мэдээлэл хэт урт тул код үүсэхгүй. Текстээ богиносгоно уу.' });
   else if (opts.modules > 45) {

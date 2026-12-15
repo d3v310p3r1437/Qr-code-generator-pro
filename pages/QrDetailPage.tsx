@@ -266,10 +266,6 @@ function DetailsCard({ row }: { row: QrRow }) {
   );
 }
 
-function sumValues(o: Record<string, number> | undefined) {
-  return Object.values(o ?? {}).reduce((s, n) => s + n, 0);
-}
-
 function top(o: Record<string, number> | undefined, label: (k: string) => string, n = 4) {
   const entries = Object.entries(o ?? {}).sort((a, b) => b[1] - a[1]);
   const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
@@ -360,7 +356,7 @@ function AnalyticsSection({ row }: { row: QrRow }) {
       fmtDateTime(r.scanned_at, row.tz), r.country ?? '', r.city ?? '', deviceLabel(r.device_type), r.os_name ?? '', r.browser_name ?? '',
     ].map(csvCell).join(','));
     const safeName = row.title.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'qr';
-    downloadText(`${safeName}-unshilt.csv`, `﻿${[head.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
+    downloadText(`${safeName}-unshilt.csv`, `\uFEFF${[head.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
   }
 
   if (!data && loading) return <div className="card p-6"><Spinner label="Статистик ачаалж байна…" /></div>;

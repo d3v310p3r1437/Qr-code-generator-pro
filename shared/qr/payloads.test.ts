@@ -256,6 +256,7 @@ describe('rendering rules', () => {
     expect(Math.max(...levels({ fg: '#fde047', bg: '#ffffff', logo: false, logoPct: 0, corners: 'square', modules: 25 }))).toBe(2);
     expect(levels({ fg: '#ffffff', bg: '#000000', logo: false, logoPct: 0, corners: 'square', modules: 25 })).toContain(1);
     expect(levels({ fg: '#000000', bg: '#ffffff', logo: true, logoPct: 30, corners: 'square', modules: 25 })).toContain(2);
+    expect(levels({ fg: '#000000', bg: '#ffffff', logo: false, logoPct: 0, corners: 'square', dots: 'dots', modules: 25 })).toContain(1);
     expect(Math.max(...levels({ fg: '#000000', bg: '#ffffff', logo: true, logoPct: 18, corners: 'square', modules: 25 }))).toBe(0);
   });
 });

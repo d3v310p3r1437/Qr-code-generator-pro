@@ -52,7 +52,7 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
-  const live = rows ?? [];
+  const live = useMemo(() => rows ?? [], [rows]);
   const attn = live.filter((r) => qrStatus(r) !== 'active');
   const totalScans = live.reduce((s, r) => s + (isDynamicType(r.type) ? r.scan_count : 0), 0);
 

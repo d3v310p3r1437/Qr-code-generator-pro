@@ -23,7 +23,7 @@ async function main(): Promise<void> {
     app.use(vite.middlewares);
   }
   app.listen(port, () => {
-    console.log(`Server listening on http://localhost:${port}`);
+    console.info(`Server listening on http://localhost:${port}`);
   });
 }
 

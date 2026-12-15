@@ -1,20 +1,52 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# QR Code Generator Pro
 
-# Run and deploy your AI Studio app
+A Mongolian-language QR code platform: create static and dynamic QR codes, edit dynamic ones after printing,
+protect them with a password, expiry date or scan limit, and see scan statistics.
 
-This contains everything you need to run your app locally.
+- **Client:** React 19, Vite 6, React Router 7, Tailwind CSS 4 (design tokens in `index.css`)
+- **API:** Express 4 on Vercel (`api/server.ts` → `server/app.ts`)
+- **Data:** Supabase (Auth, Postgres with RLS, Storage)
 
-View your app in AI Studio: https://ai.studio/apps/8cda02f5-dac0-4039-8bd7-b367d986234b
+## QR types
 
-## Run Locally
+| Type | Kind | What the code holds |
+| --- | --- | --- |
+| Web link, mini web, file, app download, business card, mini web + contact, event, bulk business cards | Dynamic (editable) | `APP_URL/r/{id}` short link |
+| Text, phone number, Wi-Fi, bulk phone numbers | Static | The data itself (`tel:`, `WIFI:`, text) |
 
-**Prerequisites:**  Node.js
+Every payload is built by `shared/qr/payloads.ts`, used by both the browser and the server:
+Wi-Fi escaping (`\ ; , : "`), RFC 3966 `tel:`, vCard 3.0 (CRLF, escaping, 75-octet folding),
+iCalendar (PRODID, UID, DTSTAMP, UTC times), http(s)-only URLs, error correction M (H with a logo),
+a 4-module quiet zone and contrast checks. `shared/qr/payloads.test.ts` renders sample codes and decodes
+them again to prove each type scans back to the exact payload.
 
+## Setup
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. `npm ci`
+2. Copy `.env.example` to `.env` and fill it in (see the comments in the file).
+3. Run the SQL in `supabase/migrations/` in order — see [`supabase/README.md`](supabase/README.md).
+4. `npm run dev` — API and app on http://localhost:3000
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Local server with Vite middleware (`server/dev.ts`) |
+| `npm run build` | Type-check and build the SPA into `dist/` |
+| `npm run typecheck` / `npm run lint` / `npm test` | TypeScript, ESLint, Vitest |
+| `npm run check` | All of the above |
+
+## Deploying to Vercel
+
+Set every server variable from `.env.example` in the Vercel project (`SUPABASE_SERVICE_ROLE_KEY`, `APP_URL`,
+`QR_UNLOCK_SECRET`, `IP_HASH_SALT`, optional `GEMINI_API_KEY`) plus the `VITE_*` client variables.
+`QR_UNLOCK_SECRET` is required in production. Only `VITE_*` values are bundled into the browser.
+
+`vercel.json` routes `/api/*` and `/r/*` to the API and everything else to the SPA, and sets security headers
+and a Content-Security-Policy.
+
+## Known limits
+
+- Rate limits are kept in memory per serverless instance. For strict global limits, back them with Redis.
+- Scan locations come from Vercel's `x-vercel-ip-country` / `x-vercel-ip-city` headers only.
+- Round "dots" modules read less reliably on weak scanners; the editor warns when they are chosen.

@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { serviceRoleKey, supabaseUrl } from './env.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AdminClient = SupabaseClient<any, any, any>;
 export type AdminFactory = () => AdminClient | null;
 

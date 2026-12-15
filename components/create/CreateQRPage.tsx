@@ -234,7 +234,6 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     return () => {
       off = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId]);
 
   function prefill(row: QrRow) {
@@ -321,6 +320,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
         logo: !!style.logoSrc,
         logoPct: style.logoSize ?? DEFAULT_STYLE.logoSize ?? 18,
         corners: style.cornersStyle,
+        dots: style.dotsStyle,
         modules,
       }),
     [style, modules],

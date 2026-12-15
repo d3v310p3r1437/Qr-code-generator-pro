@@ -111,7 +111,7 @@ function rfc5987(value: string): string {
 
 /** Content-Disposition with an ASCII fallback and an RFC 5987 UTF-8 filename. */
 export function attachmentHeader(fileName: string, fallback: string): string {
-  const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\;]/g, '_');
+  const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/[";]/g, '_');
   const useFallback = !/[A-Za-z0-9]/.test(ascii.replace(/\.[^.]*$/, ''));
   return `attachment; filename="${useFallback ? fallback : ascii}"; filename*=UTF-8''${rfc5987(fileName)}`;
 }

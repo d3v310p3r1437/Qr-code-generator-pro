@@ -96,7 +96,7 @@ export function publicRouter(limiters: Limiters): Router {
         res.status(204).end();
         return;
       }
-      let ok = false;
+      let ok: boolean;
       try {
         ok = await bcrypt.compare(parsed.data.password, rec.passwordHash);
       } catch {
