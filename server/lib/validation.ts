@@ -1,0 +1,188 @@
+import { z } from 'zod';
+import { ALL_TYPES, isValidTimeZone, normalizeHttpUrl } from '../../shared/qr/payloads.js';
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
+const shortText = (max: number) => z.string().max(max);
+const optText = (max: number) => z.string().max(max).optional();
+
+export const uuidSchema = z.guid();
+export const isoDateTime = z.iso.datetime({ offset: true });
+export const tzSchema = z.string().max(64).refine(isValidTimeZone);
+
+/** Visual settings, stored in qr_codes.config. */
+export const styleSchema = z.strictObject({
+  fgColor: hex,
+  bgColor: hex,
+  dotsStyle: z.enum(['square', 'dots', 'rounded', 'extra-rounded', 'classy', 'classy-rounded']),
+  cornersStyle: z.enum(['square', 'dot', 'extra-rounded']),
+  logoSrc: z.string().max(2048).nullable().optional(),
+  logoSize: z.number().min(10).max(22).nullable().optional(),
+  caption: z.string().max(40).nullable().optional(),
+  frame: z
+    .union([
+      z.string().max(40),
+      z.record(z.string().max(40), z.union([z.string().max(80), z.number(), z.boolean(), z.null()])).refine((r) => Object.keys(r).length <= 10),
+    ])
+    .nullable()
+    .optional(),
+});
+export type StyleInput = z.infer<typeof styleSchema>;
+
+export const routingRuleSchema = z
+  .strictObject({
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    url: z.string().max(2048).refine((u) => !!normalizeHttpUrl(u)),
+  })
+  .refine((r) => r.startTime !== r.endTime);
+
+// ---------------------------------------------------------------------------
+// content per type
+// ---------------------------------------------------------------------------
+
+export const urlContent = z.strictObject({ url: z.string().min(1).max(2048) });
+export const textContent = z.strictObject({ text: z.string().min(1).max(2000) });
+export const phoneContent = z.strictObject({ phone: z.string().min(1).max(40) });
+export const wifiContent = z.strictObject({
+  ssid: z.string().min(1).max(64),
+  password: z.string().max(64).optional(),
+  encryption: z.enum(['WPA', 'WEP', 'nopass']),
+  hidden: z.boolean().optional(),
+});
+export const vcardContent = z.strictObject({
+  firstName: optText(100),
+  lastName: optText(100),
+  organization: optText(200),
+  department: optText(200),
+  title: optText(200),
+  phone: optText(40),
+  personalPhone: optText(40),
+  email: optText(254),
+  website: optText(2048),
+  address: optText(500),
+  note: optText(1000),
+});
+export const eventContent = z.strictObject({
+  title: z.string().min(1).max(200),
+  description: optText(2000),
+  location: optText(300),
+  startDate: z.string().min(1).max(40),
+  endDate: z.string().min(1).max(40),
+  tz: tzSchema.optional(),
+});
+export const appContent = z.strictObject({
+  iosUrl: z.string().min(1).max(2048),
+  androidUrl: z.string().min(1).max(2048),
+  fallbackUrl: z.string().max(2048).optional(),
+});
+export const fileContent = z.strictObject({
+  fileName: z.string().min(1).max(200),
+  size: z.number().int().min(0).max(30 * 1024 * 1024).optional(),
+});
+export const bioLinkSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  label: z.string().max(80),
+  url: z.string().min(1).max(2048),
+  icon: optText(40),
+});
+export const bioContent = z.strictObject({
+  profile_image_url: z.string().max(2048).optional(),
+  name: z.string().max(120),
+  firstName: optText(100),
+  lastName: optText(100),
+  position: optText(200),
+  company: optText(200),
+  organization: optText(200),
+  department: optText(200),
+  title: optText(200),
+  bio: optText(1000),
+  phone: optText(40),
+  personalPhone: optText(40),
+  email: optText(254),
+  website: optText(2048),
+  address: optText(500),
+  links: z.array(bioLinkSchema).max(30),
+  theme_color: hex.optional(),
+  text_color: hex.optional(),
+  background_color: hex.optional(),
+  button_color: hex.optional(),
+  button_text_color: hex.optional(),
+});
+
+// ---------------------------------------------------------------------------
+// request bodies
+// ---------------------------------------------------------------------------
+
+export const qrTypeSchema = z.enum(ALL_TYPES);
+
+const commonFields = {
+  title: z.string().trim().min(1).max(120),
+  description: shortText(500).nullable().optional(),
+  style: styleSchema,
+  expires_at: isoDateTime.nullable().optional(),
+  scan_limit: z.number().int().min(1).max(100_000_000).nullable().optional(),
+  routing_rules: z.array(routingRuleSchema).max(10).nullable().optional(),
+  tz: tzSchema.optional(),
+  qr_image_url: z.string().max(2048).nullable().optional(),
+  file_url: z.string().max(2048).nullable().optional(),
+  file_type: z.string().max(120).nullable().optional(),
+};
+
+export const createQrSchema = z.strictObject({
+  id: uuidSchema.optional(),
+  type: qrTypeSchema,
+  content: z.unknown(),
+  password: z.string().min(4).max(128).nullable().optional(),
+  ...commonFields,
+});
+export type CreateQrInput = z.infer<typeof createQrSchema>;
+
+export const patchQrSchema = z.strictObject({
+  type: qrTypeSchema.optional(),
+  content: z.unknown().optional(),
+  password: z.string().min(4).max(128).nullable().optional(),
+  is_active: z.boolean().optional(),
+  ...commonFields,
+  title: commonFields.title.optional(),
+  style: styleSchema.optional(),
+});
+export type PatchQrInput = z.infer<typeof patchQrSchema>;
+
+export const bulkSchema = z.strictObject({
+  type: z.enum(['vcard_bulk', 'phone_bulk']),
+  items: z
+    .array(z.strictObject({ title: z.string().max(200).optional(), content: z.unknown() }))
+    .min(1)
+    .max(500),
+  style: styleSchema,
+});
+
+export const unlockSchema = z.strictObject({ password: z.string().min(1).max(128) });
+
+export const captionSchema = z.strictObject({
+  type: qrTypeSchema,
+  title: z.string().max(120).optional(),
+  hint: z.string().max(200).optional(),
+});
+
+export const adminCreateUserSchema = z.strictObject({
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  password: z.string().min(8).max(128),
+  role: z.enum(['user', 'admin']).default('user'),
+  qr_limit: z.number().int().min(0).max(1_000_000).default(10),
+  allowed_qr_types: z.array(qrTypeSchema).max(ALL_TYPES.length).nullable().optional(),
+  expires_at: isoDateTime.nullable().optional(),
+});
+
+export const adminPatchUserSchema = z.strictObject({
+  role: z.enum(['user', 'admin']).optional(),
+  qr_limit: z.number().int().min(0).max(1_000_000).optional(),
+  allowed_qr_types: z.array(qrTypeSchema).max(ALL_TYPES.length).nullable().optional(),
+  expires_at: isoDateTime.nullable().optional(),
+});
+
+export const bulkDeleteSchema = z.strictObject({ ids: z.array(uuidSchema).min(1).max(500) });
+
+export const analyticsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(30),
+});

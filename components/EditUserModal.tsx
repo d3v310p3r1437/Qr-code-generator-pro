@@ -1,150 +1,181 @@
-import React, { useState } from 'react';
-import { UserProfile, QRDataType } from '../types';
-import { X, Save, Loader2, Calendar, Hash } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { apiFetch, ApiError, mapError } from '../lib/api';
+import { ALL_TYPES, isEmail, type QrType } from '../shared/qr/payloads';
+import type { AdminUser } from '../types';
+import { Dialog } from './ui/Dialog';
+import { dateInputToEndOfDayIso, isoToDateInput, TYPE_LABELS } from './qrMeta';
 
-interface EditUserModalProps {
-  user: UserProfile;
+interface Props {
+  open: boolean;
+  /** null = create a new user */
+  user: AdminUser | null;
+  /** The signed-in admin, who may not demote themselves here. */
+  selfId: string;
   onClose: () => void;
-  onSave: (id: string, data: Partial<UserProfile>) => Promise<void>;
+  onSaved: (user: AdminUser | null, created: boolean) => void;
 }
 
-export const EditUserModal: React.FC<EditUserModalProps> = ({ user, onClose, onSave }) => {
-  const [qrLimit, setQrLimit] = useState(user.qr_limit);
-  const [expiresAt, setExpiresAt] = useState(user.expires_at ? new Date(user.expires_at).toISOString().split('T')[0] : '');
-  const [allowedQrTypes, setAllowedQrTypes] = useState<QRDataType[]>(
-    user.allowed_qr_types || ['url', 'text', 'phone', 'wifi', 'file', 'bio', 'mini_web_contact', 'vcard', 'app', 'event', 'vcard_bulk', 'phone_bulk']
-  );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+type Errors = Partial<Record<'email' | 'password' | 'qr_limit' | 'expires_at' | 'allowed_qr_types' | 'form', string>>;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
+  const id = useId();
+  const creating = user === null;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [role, setRole] = useState<'user' | 'admin'>('user');
+  const [limit, setLimit] = useState('10');
+  const [expires, setExpires] = useState('');
+  const [types, setTypes] = useState<QrType[]>([...ALL_TYPES]);
+  const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
+  const firstRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setEmail(user?.email ?? '');
+    setPassword('');
+    setShowPw(false);
+    setRole(user?.role ?? 'user');
+    setLimit(String(user?.qr_limit ?? 10));
+    setExpires(isoToDateInput(user?.expires_at));
+    setTypes(user?.allowed_qr_types && user.allowed_qr_types.length ? [...user.allowed_qr_types] : [...ALL_TYPES]);
+    setErrors({});
+  }, [open, user]);
+
+  function toggleType(t: QrType) {
+    setTypes((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]));
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await onSave(user.id, {
-        qr_limit: qrLimit,
-        expires_at: expiresAt || null,
-        allowed_qr_types: allowedQrTypes
-      });
-      onClose();
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
+    const fe: Errors = {};
+    if (creating) {
+      if (!isEmail(email.trim())) fe.email = 'Имэйл хаяг буруу байна.';
+      if (password.length < 8) fe.password = 'Нууц үг 8-аас доошгүй тэмдэгттэй байна.';
     }
-  };
+    const n = Number(limit);
+    if (!Number.isInteger(n) || n < 0 || n > 100000) fe.qr_limit = 'QR кодын хязгаарыг 0-ээс 100 000 хүртэлх бүхэл тоогоор бичнэ үү.';
+    const exp = expires ? dateInputToEndOfDayIso(expires) : null;
+    if (expires && !exp) fe.expires_at = 'Огноо буруу байна.';
+    if (types.length === 0) fe.allowed_qr_types = 'Дор хаяж нэг төрөл сонгоно уу.';
+    setErrors(fe);
+    if (Object.keys(fe).length) {
+      const firstKey = (['email', 'password', 'qr_limit', 'expires_at', 'allowed_qr_types'] as const).find((k) => fe[k]);
+      document.getElementById(`${id}-${firstKey}`)?.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const allowed = types.length === ALL_TYPES.length ? null : ALL_TYPES.filter((t) => types.includes(t));
+      if (creating) {
+        const res = await apiFetch<unknown>('/api/admin/users', {
+          method: 'POST',
+          body: { email: email.trim(), password, role, qr_limit: n, allowed_qr_types: allowed, expires_at: exp },
+        });
+        onSaved(isAdminUser(res) ? res : isAdminUser((res as { user?: unknown })?.user) ? (res as { user: AdminUser }).user : null, true);
+      } else {
+        const body = { role: user!.id === selfId ? undefined : role, qr_limit: n, allowed_qr_types: allowed, expires_at: exp };
+        const res = await apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(user!.id)}`, { method: 'PATCH', body });
+        onSaved(isAdminUser(res) ? { ...user!, ...res } : { ...user!, ...body, role: body.role ?? user!.role }, false);
+      }
+    } catch (err) {
+      const next: Errors = { form: mapError(err) };
+      if (err instanceof ApiError && err.fields) {
+        for (const k of ['email', 'password', 'qr_limit', 'expires_at', 'allowed_qr_types'] as const) {
+          if (err.fields[k]) next[k] = err.fields[k];
+        }
+      }
+      if (err instanceof ApiError && err.code === 'conflict') next.email = 'Энэ имэйлээр бүртгэл аль хэдийн байна.';
+      setErrors(next);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const desc = (k: keyof Errors, hint?: string) =>
+    [hint ? `${id}-${k}-h` : '', errors[k] ? `${id}-${k}-e` : ''].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">Хэрэглэгч засах</h2>
-            <p className="text-sm text-slate-500">{user.email}</p>
-          </div>
-          <button 
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="p-6 overflow-y-auto">
-          <form id="editUserForm" onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase ml-1">QR Лимит</label>
-                <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                  <input
-                    type="number"
-                    required
-                    disabled={user.role === 'admin'}
-                    min="1"
-                    value={user.role === 'admin' ? '' : qrLimit}
-                    onChange={(e) => setQrLimit(parseInt(e.target.value))}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-400"
-                    placeholder={user.role === 'admin' ? 'Хязгааргүй' : '10'}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase ml-1">Хүчинтэй хугацаа</label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                  <input
-                    type="date"
-                    value={expiresAt}
-                    onChange={(e) => setExpiresAt(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-                  />
-                </div>
-                <p className="text-[10px] text-slate-400 mt-1 ml-1">Хоосон орхивол хугацаагүй байна.</p>
-              </div>
-            </div>
-
+    <Dialog
+      open={open}
+      onClose={onClose}
+      busy={busy}
+      wide
+      initialFocusRef={firstRef}
+      title={creating ? 'Шинэ хэрэглэгч бүртгэх' : 'Хэрэглэгчийн эрх засах'}
+      description={creating ? 'Хэрэглэгч энэ имэйл, нууц үгээр нэвтэрнэ. Нууц үгийг түүнд тусад нь дамжуулна уу.' : user?.email}
+    >
+      <form id={`${id}-form`} onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {creating && (
+          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-3 uppercase ml-1">Зөвшөөрөгдсөн QR төрлүүд</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  { id: 'url', label: 'Холбоос' },
-                  { id: 'text', label: 'Текст' },
-                  { id: 'phone', label: 'Утас' },
-                  { id: 'wifi', label: 'WiFi' },
-                  { id: 'file', label: 'Файл' },
-                  { id: 'bio', label: 'Bio Link' },
-                  { id: 'mini_web_contact', label: 'Bio + Contact' },
-                  { id: 'vcard', label: 'Нэрийн хуудас' },
-                  { id: 'app', label: 'Апп татах' },
-                  { id: 'event', label: 'Арга хэмжээ' },
-                  { id: 'vcard_bulk', label: 'Бөөнөөр (vCard)' },
-                  { id: 'phone_bulk', label: 'Бөөнөөр (Phone)' }
-                ].map(type => (
-                  <label key={type.id} className="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors">
-                    <input 
-                      type="checkbox" 
-                      className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
-                      checked={allowedQrTypes.includes(type.id as any)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setAllowedQrTypes([...allowedQrTypes, type.id as any]);
-                        } else {
-                          setAllowedQrTypes(allowedQrTypes.filter(t => t !== type.id));
-                        }
-                      }}
-                    />
-                    <span className="text-sm font-medium text-slate-700">{type.label}</span>
-                  </label>
-                ))}
-              </div>
+              <label className="lbl" htmlFor={`${id}-email`}>Имэйл</label>
+              <input ref={firstRef} id={`${id}-email`} className="in" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={errors.email ? true : undefined} aria-describedby={desc('email')} />
+              {errors.email && <p id={`${id}-email-e`} className="err">{errors.email}</p>}
             </div>
-
-            {error && <p className="text-red-500 text-sm font-medium bg-red-50 p-3 rounded-xl">{error}</p>}
-          </form>
+            <div>
+              <label className="lbl" htmlFor={`${id}-password`}>Анхны нууц үг</label>
+              <div className="flex gap-2">
+                <input id={`${id}-password`} className="in" type={showPw ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={desc('password', 'h')} />
+                <button type="button" className="btn btn-s flex-none" aria-pressed={showPw} aria-controls={`${id}-password`} onClick={() => setShowPw((v) => !v)}>{showPw ? 'Нуух' : 'Харуулах'}</button>
+              </div>
+              <p id={`${id}-password-h`} className="hint">8-аас доошгүй тэмдэгт.</p>
+              {errors.password && <p id={`${id}-password-e`} className="err">{errors.password}</p>}
+            </div>
+          </div>
+        )}
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+          <div>
+            <label className="lbl" htmlFor={`${id}-role`}>Эрх</label>
+            <select id={`${id}-role`} className="in" value={role} onChange={(e) => setRole(e.target.value as 'user' | 'admin')} disabled={!creating && user?.id === selfId} aria-describedby={!creating && user?.id === selfId ? `${id}-role-h` : undefined}>
+              <option value="user">Хэрэглэгч</option>
+              <option value="admin">Админ</option>
+            </select>
+            {!creating && user?.id === selfId && <p id={`${id}-role-h`} className="hint">Өөрийн эрхийг өөрчлөх боломжгүй.</p>}
+          </div>
+          <div>
+            <label className="lbl" htmlFor={`${id}-qr_limit`}>QR кодын хязгаар</label>
+            <input ref={creating ? undefined : firstRef} id={`${id}-qr_limit`} className="in" type="number" min={0} max={100000} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} aria-invalid={errors.qr_limit ? true : undefined} aria-describedby={desc('qr_limit')} />
+            {errors.qr_limit && <p id={`${id}-qr_limit-e`} className="err">{errors.qr_limit}</p>}
+          </div>
+          <div>
+            <label className="lbl" htmlFor={`${id}-expires_at`}>Эрх дуусах огноо</label>
+            <input id={`${id}-expires_at`} className="in" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} aria-invalid={errors.expires_at ? true : undefined} aria-describedby={desc('expires_at', 'h')} />
+            <p id={`${id}-expires_at-h`} className="hint">Хоосон бол хугацаагүй. Тухайн өдрийн 23:59 хүртэл (Улаанбаатарын цагаар).</p>
+            {errors.expires_at && <p id={`${id}-expires_at-e`} className="err">{errors.expires_at}</p>}
+          </div>
         </div>
-
-        <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 rounded-b-3xl">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-6 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-200 transition-colors text-sm"
-          >
-            Цуцлах
-          </button>
-          <button
-            type="submit"
-            form="editUserForm"
-            disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition-all flex items-center gap-2 disabled:opacity-50 text-sm shadow-lg shadow-blue-100"
-          >
-            {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
-            Хадгалах
+        <fieldset className="border-0 m-0 p-0 min-w-0" aria-describedby={errors.allowed_qr_types ? `${id}-allowed_qr_types-e` : undefined}>
+          <legend className="lbl p-0">Үүсгэж болох QR төрөл</legend>
+          <div className="flex flex-wrap gap-2 mb-2">
+            <button id={`${id}-allowed_qr_types`} type="button" className="btn btn-s btn-sm" onClick={() => setTypes([...ALL_TYPES])}>Бүгдийг сонгох</button>
+            <button type="button" className="btn btn-s btn-sm" onClick={() => setTypes([])}>Бүгдийг болих</button>
+          </div>
+          <div className="grid gap-x-4 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+            {ALL_TYPES.map((t) => (
+              <label key={t} className="flex gap-2.5 items-center min-h-11">
+                <input type="checkbox" className="w-[18px] h-[18px]" checked={types.includes(t)} onChange={() => toggleType(t)} />
+                {TYPE_LABELS[t]}
+              </label>
+            ))}
+          </div>
+          {errors.allowed_qr_types && <p id={`${id}-allowed_qr_types-e`} className="err">{errors.allowed_qr_types}</p>}
+        </fieldset>
+        <div role="alert">{errors.form && <p className="err m-0">{errors.form}</p>}</div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>Болих</button>
+          <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
+            {busy ? 'Хадгалж байна…' : creating ? 'Бүртгэх' : 'Хадгалах'}
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
-};
+}
+
+function isAdminUser(v: unknown): v is AdminUser {
+  return !!v && typeof v === 'object' && typeof (v as AdminUser).id === 'string' && typeof (v as AdminUser).email === 'string';
+}
+
+export default EditUserModal;

@@ -1,0 +1,21 @@
+# Database migrations
+
+Run these in the Supabase SQL editor (or with `supabase db push` / `psql`), in this order.
+Every file is idempotent: running it twice changes nothing the second time.
+Try them on a staging project or a copy first.
+
+| Order | File | What it does |
+| --- | --- | --- |
+| 1 | `migrations/0001_baseline.sql` | Creates `profiles`, `qr_codes`, `scan_logs` if missing and adds the new columns: `qr_codes.scan_limit`, `is_active`, `tz`, `routing_rules`; `scan_logs.ip_hash` (and makes `ip_address` text). Adds indexes on `qr_codes(user_id, created_at)` and `scan_logs(qr_code_id, scanned_at)`. |
+| 2 | `migrations/0002_secrets_and_legacy_columns.sql` | Creates `qr_secrets` and copies every `config.password` hash into it. Copies `config.scanLimit` → `scan_limit` and `config.routingRules.rules` → `routing_rules`. Does not remove anything yet. |
+| 3 | `migrations/0003_rls.sql` | Enables RLS on all four tables and replaces their policies: users read their own profile (admins all) and cannot change role/limits/expiry; users read/update/delete their own QR rows (never `user_id`, `type` or `scan_count`) and cannot insert directly (creation goes through the API, which enforces quota); `qr_secrets` and `scan_logs` are service-role only. Adds `is_admin()` and the `handle_new_user` trigger that creates a profile with safe defaults for each new auth user. |
+| 4 | `migrations/0004_rpc.sql` | Adds `create_qr_code`, `create_qr_codes_bulk` (quota + allowed types checked under a profile row lock), `record_scan` (atomic re-check, count and log), `sync_scan_counts` (one UPDATE) and `qr_analytics`. Execute is granted to `service_role` only. Revokes client access to the old `increment_scan_count`, if present. |
+| 5 | `migrations/0005_storage.sql` | Makes bucket `qrcodes` public with png/jpeg/webp only (5 MB) and creates private bucket `qrfiles` (30 MB, pdf/images/mp4/mp3/docx/xlsx/pptx/zip). Users may write only under `<their uid>/`; admins everything. Drop any older broad `storage.objects` policies by hand (see the note at the end of the file). |
+| — | deploy the new server | Set the env vars from `.env.example` (in production `QR_UNLOCK_SECRET` is required) and deploy. |
+| 6 | `migrations/0006_strip_legacy_config.sql` | **After** the new server is live: re-copies anything new, then removes `password`, `analytics`, `scanLimit` and `routingRules` from `qr_codes.config`. Until this runs, the server still reads those legacy fields as a fallback. |
+
+Realtime: the `supabase_realtime` publication is not changed. With RLS on, subscribers only
+receive rows their policies allow (owners their own QR rows, admins everything).
+
+Steps 1–5 must all be in place before the new server takes traffic: it selects the new
+columns and calls the RPCs, and answers `server_error` (it never skips the quota) when they are missing.

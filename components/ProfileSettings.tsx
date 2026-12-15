@@ -1,140 +1,144 @@
-
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
-import { UserProfile } from '../types';
-import { Shield, Lock, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useRequiredMe } from '../lib/profile';
+import { ablative, daysUntil, fmtDate, fmtNum, typeLabel } from './qrMeta';
+import { authErrorMessage } from './AuthView';
 
-interface ProfileSettingsProps {
-  profile: UserProfile;
+const MIN_LEN = 8;
+
+function updateErrorMessage(err: unknown): string {
+  const e = err as { code?: string; status?: number } | null;
+  if (e?.code === 'weak_password') return 'Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.';
+  if (e?.code === 'same_password') return 'Шинэ нууц үг одоогийнхоос өөр байх ёстой.';
+  if (e?.code === 'reauthentication_needed') return 'Аюулгүй байдлын үүднээс дахин нэвтэрч байгаад солино уу.';
+  const msg = authErrorMessage(err);
+  return msg.startsWith('И-мэйл') ? 'Нууц үгийг сольж чадсангүй. Дахин оролдоно уу.' : msg;
 }
 
-export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile }) => {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+/** Account summary and password change. */
+export function ProfileSettings() {
+  const me = useRequiredMe();
+  const id = useId();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const refs = { current: useRef<HTMLInputElement>(null), next: useRef<HTMLInputElement>(null), confirm: useRef<HTMLInputElement>(null) };
 
-  const handleUpdatePassword = async (e: React.FormEvent) => {
+  useEffect(() => {
+    document.title = 'Тохиргоо | QR Код Үүсгэгч';
+  }, []);
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      setMessage({ type: 'error', text: 'Нууц үгүүд таарахгүй байна.' });
+    setResult(null);
+    const fe: typeof errors = {};
+    if (!current) fe.current = 'Одоогийн нууц үгээ бичнэ үү.';
+    if (next.length < MIN_LEN) fe.next = `Шинэ нууц үг ${MIN_LEN}-аас доошгүй тэмдэгттэй байна.`;
+    else if (next === current) fe.next = 'Шинэ нууц үг одоогийнхоос өөр байх ёстой.';
+    if (!fe.next && confirm !== next) fe.confirm = 'Давтан бичсэн нууц үг таарахгүй байна.';
+    setErrors(fe);
+    const firstBad = (['current', 'next', 'confirm'] as const).find((k) => fe[k]);
+    if (firstBad) {
+      refs[firstBad].current?.focus();
       return;
     }
-    if (newPassword.length < 6) {
-      setMessage({ type: 'error', text: 'Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой.' });
-      return;
-    }
-
-    setLoading(true);
-    setMessage(null);
-
+    setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) throw error;
-      setMessage({ type: 'success', text: 'Нууц үг амжилттай солигдлоо.' });
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (err: any) {
-      if (err.message?.toLowerCase().includes('refresh token')) {
-        setMessage({ type: 'error', text: 'Таны нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.' });
-        await supabase.auth.signOut().catch(console.error);
-      } else {
-        setMessage({ type: 'error', text: err.message });
+      // Confirm the current password before changing it, so an unattended
+      // signed-in browser is not enough to take over the account.
+      const check = await supabase.auth.signInWithPassword({ email: me.email, password: current });
+      if (check.error) {
+        setErrors({ current: check.error.status === 429 ? authErrorMessage(check.error) : 'Одоогийн нууц үг буруу байна.' });
+        refs.current.current?.focus();
+        return;
       }
+      const { error } = await supabase.auth.updateUser({ password: next });
+      if (error) {
+        setResult({ ok: false, text: updateErrorMessage(error) });
+        return;
+      }
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+      setResult({ ok: true, text: 'Нууц үг амжилттай солигдлоо. Дараагийн удаа шинэ нууц үгээрээ нэвтэрнэ.' });
+    } catch (err) {
+      setResult({ ok: false, text: updateErrorMessage(err) });
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  return (
-    <div className="max-w-2xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">Хэрэглэгчийн тохиргоо</h1>
-        <p className="text-slate-500 mt-1">Та өөрийн бүртгэлийн мэдээлэл болон нууц үгээ эндээс удирдана уу.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
-          <h3 className="text-lg font-bold text-slate-800 mb-2">Бүртгэлийн мэдээлэл</h3>
-          <p className="text-sm text-slate-500">Таны системд бүртгэлтэй үндсэн мэдээллүүд.</p>
-        </div>
-        
-        <div className="md:col-span-2 bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-300">
-              <Shield size={32} />
-            </div>
-            <div>
-              <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Имэйл хаяг</p>
-              <p className="text-lg font-bold text-slate-700">{profile.email}</p>
-              <div className="flex items-center gap-2 mt-1">
-                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${profile.role === 'admin' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
-                  {profile.role}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-1">
-          <h3 className="text-lg font-bold text-slate-800 mb-2">Нууц үг солих</h3>
-          <p className="text-sm text-slate-500">Аюулгүй байдлын үүднээс нууц үгээ тогтмол сольж байхыг зөвлөж байна.</p>
-        </div>
-        
-        <div className="md:col-span-2 bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm">
-          <form onSubmit={handleUpdatePassword} className="space-y-6">
-            {message && (
-              <div className={`p-4 rounded-2xl flex items-center gap-3 ${message.type === 'success' ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>
-                {message.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-                <p className="text-sm font-medium">{message.text}</p>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Шинэ нууц үг</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-3.5 text-slate-400" size={18} />
-                  <input 
-                    type="password" 
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full p-3.5 pl-12 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-2 ml-1">Нууц үг давтах</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-3.5 text-slate-400" size={18} />
-                  <input 
-                    type="password" 
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full p-3.5 pl-12 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button 
-              type="submit" 
-              disabled={loading}
-              className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : <Lock size={20} />}
-              Нууц үг шинэчлэх
-            </button>
-          </form>
-        </div>
-      </div>
+  const left = me.expires_at ? daysUntil(me.expires_at) : null;
+  const field = (key: 'current' | 'next' | 'confirm', label: string, value: string, set: (v: string) => void, auto: string, hint?: string) => (
+    <div>
+      <label className="lbl" htmlFor={`${id}-${key}`}>{label}</label>
+      <input
+        ref={refs[key]}
+        id={`${id}-${key}`}
+        className="in"
+        type={show ? 'text' : 'password'}
+        autoComplete={auto}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        aria-invalid={errors[key] ? true : undefined}
+        aria-describedby={[hint ? `${id}-${key}-h` : '', errors[key] ? `${id}-${key}-e` : ''].filter(Boolean).join(' ') || undefined}
+      />
+      {hint && <p id={`${id}-${key}-h`} className="hint">{hint}</p>}
+      {errors[key] && <p id={`${id}-${key}-e`} className="err">{errors[key]}</p>}
     </div>
   );
-};
+
+  return (
+    <div className="flex flex-col gap-6 max-w-[720px]">
+      <h1 className="text-[31px] leading-tight font-bold m-0">Тохиргоо</h1>
+
+      <section className="card p-6 flex flex-col gap-4" aria-labelledby={`${id}-acc`}>
+        <h2 id={`${id}-acc`} className="text-xl font-bold m-0">Миний бүртгэл</h2>
+        <dl className="grid gap-x-6 gap-y-3 m-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          <div><dt className="text-[13px] font-semibold text-ink-2">Имэйл</dt><dd className="m-0 break-all">{me.email}</dd></div>
+          <div><dt className="text-[13px] font-semibold text-ink-2">Эрх</dt><dd className="m-0">{me.role === 'admin' ? 'Админ' : 'Хэрэглэгч'}</dd></div>
+          <div><dt className="text-[13px] font-semibold text-ink-2">QR кодын хязгаар</dt><dd className="m-0">{ablative(me.qr_limit)} {fmtNum(me.qr_count)} ашигласан</dd></div>
+          <div>
+            <dt className="text-[13px] font-semibold text-ink-2">Эрхийн хугацаа</dt>
+            <dd className="m-0">{me.expires_at ? `${fmtDate(me.expires_at)}${left != null && left > 0 ? ` (${left} хоног үлдсэн)` : ''}` : 'Хугацаагүй'}</dd>
+          </div>
+        </dl>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 m-0 mb-1">Үүсгэх боломжтой төрөл</p>
+          <p className="m-0 text-sm">{me.allowed_qr_types && me.allowed_qr_types.length ? me.allowed_qr_types.map(typeLabel).join(', ') : 'Бүх төрөл'}</p>
+        </div>
+      </section>
+
+      <section className="card p-6" aria-labelledby={`${id}-pw`}>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <div>
+            <h2 id={`${id}-pw`} className="text-xl font-bold m-0">Нууц үг солих</h2>
+            <p className="text-sm text-ink-2 m-0">Аюулгүй байдлын үүднээс одоогийн нууц үгээ эхлээд оруулна.</p>
+          </div>
+          {field('current', 'Одоогийн нууц үг', current, setCurrent, 'current-password')}
+          {field('next', 'Шинэ нууц үг', next, setNext, 'new-password', `${MIN_LEN}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.`)}
+          {field('confirm', 'Шинэ нууц үгээ давтах', confirm, setConfirm, 'new-password')}
+          <label className="flex gap-2.5 items-center min-h-11 font-semibold w-fit">
+            <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="w-[18px] h-[18px]" />
+            Нууц үгийг харуулах
+          </label>
+          <div role="status">
+            {result?.ok && <p className="m-0 p-3 rounded-lg font-semibold text-sm bg-success-soft text-success">{result.text}</p>}
+          </div>
+          <div role="alert">
+            {result && !result.ok && <p className="m-0 p-3 rounded-lg font-semibold text-sm bg-danger-soft text-danger">{result.text}</p>}
+          </div>
+          <div>
+            <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>{busy ? 'Сольж байна…' : 'Нууц үг солих'}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+export default ProfileSettings;
