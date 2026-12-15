@@ -1,0 +1,127 @@
+import type { QrType, RoutingRule, WifiEncryption, VCardContent, EventContent } from '../shared/qr/payloads';
+
+export type { QrType, RoutingRule, WifiEncryption, VCardContent, EventContent };
+
+/** GET /api/me */
+export interface Me {
+  id: string;
+  email: string;
+  role: 'admin' | 'user';
+  qr_limit: number;
+  qr_count: number;
+  allowed_qr_types: QrType[] | null;
+  expires_at: string | null;
+}
+
+export type DotsStyle = 'square' | 'dots' | 'rounded';
+export type CornersStyle = 'square' | 'dot' | 'extra-rounded';
+
+/** Stored in qr_codes.config. Visual only, never secrets. */
+export interface QrStyle {
+  fgColor: string;
+  bgColor: string;
+  dotsStyle: DotsStyle;
+  cornersStyle: CornersStyle;
+  /** https URL in our storage, under the owner's folder */
+  logoSrc?: string | null;
+  /** Logo width as % of the code, 10–22 */
+  logoSize?: number | null;
+  /** Text printed under the code, ≤ 40 chars */
+  caption?: string | null;
+}
+
+export interface BioLink { id: string; label: string; url: string; icon?: string }
+
+export interface BioContent {
+  profile_image_url?: string;
+  name: string;
+  position?: string;
+  company?: string;
+  bio?: string;
+  phone?: string;
+  personalPhone?: string;
+  email?: string;
+  website?: string;
+  address?: string;
+  links: BioLink[];
+  theme_color?: string;
+  text_color?: string;
+  background_color?: string;
+  button_color?: string;
+  button_text_color?: string;
+}
+
+export type QrContent =
+  | { url: string }
+  | { text: string }
+  | { phone: string }
+  | { ssid: string; password?: string; encryption: WifiEncryption; hidden?: boolean }
+  | VCardContent
+  | EventContent
+  | { iosUrl: string; androidUrl: string; fallbackUrl?: string }
+  | { fileName: string; size?: number }
+  | BioContent;
+
+/** A QR row as the API returns it. */
+export interface QrRow {
+  id: string;
+  user_id: string;
+  owner_email?: string;
+  title: string;
+  description: string | null;
+  type: QrType;
+  target_url: string | null;
+  content: any;
+  style: QrStyle;
+  expires_at: string | null;
+  scan_limit: number | null;
+  scan_count: number;
+  is_active: boolean;
+  tz: string;
+  routing_rules: RoutingRule[] | null;
+  has_password: boolean;
+  created_at: string;
+  qr_image_url: string | null;
+  file_url: string | null;
+  file_type: string | null;
+}
+
+export interface QrInput {
+  id?: string;
+  title: string;
+  description?: string | null;
+  type: QrType;
+  content: unknown;
+  style: QrStyle;
+  expires_at?: string | null;
+  scan_limit?: number | null;
+  /** undefined = keep (PATCH), null = remove, string = set */
+  password?: string | null;
+  routing_rules?: RoutingRule[] | null;
+  tz?: string;
+  qr_image_url?: string | null;
+  file_url?: string | null;
+  file_type?: string | null;
+}
+
+export interface Analytics {
+  total: number;
+  today: number;
+  byDay: { date: string; count: number }[];
+  byCountry: Record<string, number>;
+  byCity: Record<string, number>;
+  byDevice: Record<string, number>;
+  byOs: Record<string, number>;
+  byBrowser: Record<string, number>;
+  recent: { scanned_at: string; country: string | null; city: string | null; device_type: string | null; os_name: string | null; browser_name: string | null }[];
+}
+
+/** GET /api/public/qr-codes/:id */
+export interface PublicQr {
+  id: string;
+  type: QrType;
+  title: string;
+  content: any;
+  file_url?: string | null;
+  file_type?: string | null;
+}

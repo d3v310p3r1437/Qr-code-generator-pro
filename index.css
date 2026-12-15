@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Design tokens from the approved design (Golos Text, ink/paper palette, primary #2B44D6). */
+@theme {
+  --font-sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #F4F5F7;
+  --color-surface: #FFFFFF;
+  --color-hover: #EEF0F3;
+  --color-ink: #15171C;
+  --color-ink-2: #474F5C;
+  --color-muted: #5B6472;
+  --color-line: #DDE1E7;
+  --color-line-strong: #C9CED6;
+  --color-field: #7A8494;
+  --color-disabled: #E4E7EC;
+
+  --color-primary: #2B44D6;
+  --color-primary-hover: #1F33A8;
+  --color-primary-soft: #F3F5FE;
+  --color-primary-tint: #E9ECFC;
+
+  --color-success: #0A6B42;
+  --color-success-soft: #E3F4EC;
+  --color-warning: #8A4B00;
+  --color-warning-soft: #FDF1DC;
+  --color-danger: #B42318;
+  --color-danger-soft: #FDE9E7;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  a { color: var(--color-primary); }
+  a:hover { color: var(--color-primary-hover); }
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm); border: 1px solid transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+  .btn-p { background: var(--color-primary); color: #fff; }
+  .btn-p:hover { background: var(--color-primary-hover); color: #fff; }
+  .btn-s { background: #fff; color: var(--color-ink); border-color: var(--color-field); }
+  .btn-s:hover { background: var(--color-hover); color: var(--color-ink); }
+  .btn-d { background: var(--color-danger); color: #fff; }
+  .btn-d:hover { background: #8f1c13; color: #fff; }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--color-disabled); color: var(--color-ink-2); border-color: var(--color-disabled); cursor: not-allowed; }
+  .lbl { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .in { font: inherit; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-field); border-radius: var(--radius-sm); background: #fff; color: var(--color-ink); }
+  .in::placeholder { color: var(--color-muted); }
+  .in[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+  .hint { font-size: 13px; color: var(--color-muted); margin-top: 6px; }
+  .err { font-size: 13px; color: var(--color-danger); margin-top: 6px; font-weight: 600; }
+  .card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+  .opt { position: relative; display: block; cursor: pointer; }
+  .opt > input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  .opt-b { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: #fff; min-height: 44px; box-sizing: border-box; height: 100%; }
+  .opt > input:checked + .opt-b { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); background: var(--color-primary-soft); }
+  .opt > input:focus-visible + .opt-b { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+  .nav-link { padding: 10px 14px; border-radius: var(--radius-sm); text-decoration: none; color: var(--color-ink-2); font-weight: 600; }
+  .nav-link:hover { background: var(--color-hover); color: var(--color-ink); }
+  .nav-link[aria-current="page"] { background: var(--color-primary-tint); color: var(--color-primary-hover); }
+  .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
