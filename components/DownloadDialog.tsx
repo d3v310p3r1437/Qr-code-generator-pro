@@ -1,38 +1,84 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Dialog } from './ui/Dialog';
 import { useToast } from './ui/Toast';
 import type { QrRow } from '../lib/apiTypes';
+import {
+  FRAMES,
+  LABEL_MAX,
+  PRINT_TEMPLATES,
+  STICKER_SIZES_MM,
+  frameLabel,
+  scanSizeCheck,
+  smallestSafeSticker,
+  stickerSheet,
+  templateQrMm,
+  type FrameId,
+  type PrintTemplateId,
+} from '../lib/printLayout';
+import { errorCorrectionFor } from '../shared/qr/payloads';
+import { qrDataForRow, qrModuleCount } from '../lib/qrRender';
 
-type Format = 'png' | 'svg' | 'pdf';
+type Format = 'png' | 'svg' | 'pdf' | 'print';
 
 const FORMATS: { id: Format; label: string; hint: string }[] = [
-  { id: 'png', label: 'PNG зураг', hint: 'Вэб, мессеж, баримт бичигт.' },
+  { id: 'png', label: 'PNG зураг', hint: 'Вэб, мессеж, баримт бичигт. «Scan me» хүрээ нэмж болно.' },
   { id: 'svg', label: 'SVG', hint: 'Хэвлэлд. Хэдэн ч томруулсан ч тод.' },
   { id: 'pdf', label: 'PDF', hint: 'Шууд хэвлэхэд бэлэн хуудас.' },
+  { id: 'print', label: 'Хэвлэх загвар', hint: 'Наалтын хуудас, ширээний карт, флаер.' },
 ];
 
 const SIZES = [512, 1024, 2048];
 
-/** Runs downloadQr from lib/qrRender, loaded on demand so qr-code-styling and jspdf stay out of the main bundle. */
-export async function downloadQrLazy(row: QrRow, format: Format, px?: number) {
+/** Loads the renderer on demand so qr-code-styling and jspdf stay out of the main bundle. */
+export async function downloadQrLazy(row: QrRow, format: Exclude<Format, 'print'>, px?: number) {
   const mod = await import('../lib/qrRender');
   await mod.downloadQr(row, format, px);
+}
+
+function mm(n: number): string {
+  return `${(Math.round(n * 10) / 10).toString().replace('.', ',')} мм`;
 }
 
 export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: () => void }) {
   const toast = useToast();
   const [format, setFormat] = useState<Format>('png');
   const [px, setPx] = useState(1024);
+  const [frame, setFrame] = useState<FrameId>('none');
+  const [label, setLabel] = useState('');
+  const [template, setTemplate] = useState<PrintTemplateId>('stickers');
+  const [stickerMm, setStickerMm] = useState<number>(50);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = useId();
+
+  const modules = useMemo(() => {
+    if (!row) return null;
+    const data = qrDataForRow(row);
+    return data ? qrModuleCount(data, errorCorrectionFor(!!row.style?.logoSrc)) : null;
+  }, [row]);
+
+  const isPrint = format === 'print';
+  const showFrame = format === 'png' || isPrint;
+  const activeFrame: FrameId = showFrame ? frame : 'none';
+  const sizeCheck = isPrint ? scanSizeCheck(modules, templateQrMm(template, activeFrame, stickerMm)) : null;
+  const perSheet = isPrint && template === 'stickers' ? stickerSheet(stickerMm, activeFrame).perPage : 0;
+  const safeSticker = isPrint && template === 'stickers' ? smallestSafeSticker(modules, activeFrame) : null;
+  const defaultLabel = row ? frameLabel(null, row.style?.caption) : '';
 
   async function run() {
     if (!row) return;
     setBusy(true);
     setError(null);
     try {
-      await downloadQrLazy(row, format, format === 'png' ? px : undefined);
+      if (format === 'print') {
+        const mod = await import('../lib/printRender');
+        await mod.downloadPrint(row, { template, frame, label, stickerMm });
+      } else if (format === 'png' && frame !== 'none') {
+        const mod = await import('../lib/printRender');
+        await mod.downloadFramedPng(row, frame, label, px);
+      } else {
+        await downloadQrLazy(row, format, format === 'png' ? px : undefined);
+      }
       toast.success(`«${row.title}» татагдлаа`);
       onClose();
     } catch {
@@ -72,14 +118,68 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
           ))}
         </div>
       </fieldset>
-      {format === 'png' && (
+
+      {isPrint && (
         <div>
-          <label className="lbl" htmlFor={`${name}-px`}>Хэмжээ</label>
-          <select id={`${name}-px`} className="in" value={px} onChange={(e) => setPx(Number(e.target.value))}>
-            {SIZES.map((s) => <option key={s} value={s}>{s} × {s} пиксел</option>)}
+          <label className="lbl" htmlFor={`${name}-tpl`}>Загвар</label>
+          <select id={`${name}-tpl`} className="in" value={template} onChange={(e) => setTemplate(e.target.value as PrintTemplateId)}>
+            {PRINT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+          <p className="hint">{PRINT_TEMPLATES.find((t) => t.id === template)?.hint}</p>
+        </div>
+      )}
+
+      {isPrint && template === 'stickers' && (
+        <div>
+          <label className="lbl" htmlFor={`${name}-st`}>Наалтын өргөн</label>
+          <select id={`${name}-st`} className="in" value={stickerMm} onChange={(e) => setStickerMm(Number(e.target.value))}>
+            {STICKER_SIZES_MM.map((s) => <option key={s} value={s}>{s} мм</option>)}
+          </select>
+          <p className="hint">Нэг A4 хуудсанд {perSheet} наалт.</p>
+        </div>
+      )}
+
+      {showFrame && (
+        <div>
+          <label className="lbl" htmlFor={`${name}-fr`}>Хүрээ</label>
+          <select id={`${name}-fr`} className="in" value={frame} onChange={(e) => setFrame(e.target.value as FrameId)}>
+            {FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
         </div>
       )}
+
+      {showFrame && frame !== 'none' && (
+        <div>
+          <label className="lbl" htmlFor={`${name}-lb`}>Хүрээн дээрх бичиг</label>
+          <input
+            id={`${name}-lb`}
+            className="in"
+            value={label}
+            maxLength={LABEL_MAX}
+            placeholder={defaultLabel}
+            onChange={(e) => setLabel(e.target.value)}
+          />
+          <p className="hint">Хоосон үлдээвэл «{defaultLabel}» гэж бичнэ. {LABEL_MAX} тэмдэгт хүртэл.</p>
+        </div>
+      )}
+
+      {format === 'png' && (
+        <div>
+          <label className="lbl" htmlFor={`${name}-px`}>{frame !== 'none' ? 'Өргөн' : 'Хэмжээ'}</label>
+          <select id={`${name}-px`} className="in" value={px} onChange={(e) => setPx(Number(e.target.value))}>
+            {SIZES.map((s) => <option key={s} value={s}>{frame !== 'none' ? `${s} пиксел` : `${s} × ${s} пиксел`}</option>)}
+          </select>
+        </div>
+      )}
+
+      {sizeCheck && !sizeCheck.ok && (
+        <p role="status" className="err m-0">
+          Код {mm(sizeCheck.qrMm)} болж хэвлэгдэнэ. Найдвартай уншуулахад дор хаяж {mm(sizeCheck.minMm)} хэрэгтэй.
+          {template === 'stickers' && (safeSticker ? ` ${safeSticker} мм-ийн наалт сонгоно уу.` : ' Илүү том загвар сонгоно уу.')}
+        </p>
+      )}
+      {sizeCheck && sizeCheck.ok && <p className="hint m-0">Код {mm(sizeCheck.qrMm)} болж хэвлэгдэнэ. Хэвлэсний дараа 2–3 утсаар туршина уу.</p>}
+
       {error && <p role="alert" className="err m-0">{error}</p>}
     </Dialog>
   );

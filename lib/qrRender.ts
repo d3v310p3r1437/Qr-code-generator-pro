@@ -197,13 +197,13 @@ export function loadQrStyling(): Promise<QRCodeStylingCtor> {
   return stylingPromise;
 }
 
-const CAPTION_FONT = '"Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif';
+export const CAPTION_FONT = '"Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 function captionText(style: QrStyle): string {
   return (style.caption || '').trim().slice(0, 40);
 }
 
-async function ensureFont(px: number) {
+export async function ensureFont(px: number) {
   try {
     if (typeof document !== 'undefined' && document.fonts?.load) await document.fonts.load(`600 ${px}px "Golos Text"`);
   } catch {
@@ -212,7 +212,7 @@ async function ensureFont(px: number) {
 }
 
 /** Shrinks the font until the text fits `maxWidth`. */
-function fitFont(ctx: CanvasRenderingContext2D, text: string, startPx: number, maxWidth: number): number {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, startPx: number, maxWidth: number): number {
   let px = startPx;
   while (px > 8) {
     ctx.font = `600 ${px}px ${CAPTION_FONT}`;
@@ -302,7 +302,7 @@ export async function renderQr(opts: RenderOptions): Promise<Blob> {
   return opts.format === 'svg' ? withCaptionSvg(raw, opts.style, opts.size, caption) : withCaptionPng(raw, opts.style, opts.size, caption);
 }
 
-function blobToDataUrl(blob: Blob): Promise<string> {
+export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
