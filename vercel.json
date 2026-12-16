@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "crons": [{ "path": "/api/cron/maintenance", "schedule": "0 19 * * *" }],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/server.ts" },
     { "source": "/r/(.*)", "destination": "/api/server.ts" },

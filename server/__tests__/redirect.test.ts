@@ -31,7 +31,8 @@ describe('GET /r/:id', () => {
     expect(db.tables.qr_codes[0].scan_count).toBe(1);
     const log = db.tables.scan_logs[0];
     expect(log).toMatchObject({ ip_address: '203.0.113.0', country: 'MN', city: 'Улаанбаатар', device_type: 'mobile', os_name: 'iOS' });
-    expect(log.ip_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(log.ip_hash).toMatch(/^[0-9a-f]{32}$/);
+    expect(log.user_agent).toBeNull();
     expect(JSON.stringify(log)).not.toContain('203.0.113.77');
   });
 
@@ -139,11 +140,63 @@ describe('GET /r/:id', () => {
 
   it('fails closed on a limited code when record_scan is missing, open otherwise', async () => {
     const { app, db, alice } = setup();
+    db.missingRpcs.add('scan_resolve');
     db.missingRpcs.add('record_scan');
     const limited = urlRow(db, alice.user.id, { scan_limit: 5 });
     expect((await scan(app, limited.id)).headers.location).toBe('/qr-error?reason=error');
     const open = urlRow(db, alice.user.id);
     expect((await scan(app, open.id)).headers.location).toBe('https://dest.mn/x');
+  });
+
+  it('records a scan with one database call', async () => {
+    const { app, db, alice } = setup();
+    const row = urlRow(db, alice.user.id);
+    const res = await scan(app, row.id);
+    expect(res.headers.location).toBe('https://dest.mn/x');
+    expect(db.rpcCalls.map((c: any) => c.name)).toEqual(['scan_resolve']);
+    expect(db.rpcCalls[0].args).toMatchObject({ p_qr_id: row.id, p_record: true, p_unlocked: false });
+    expect(db.tables.qr_codes[0].scan_count).toBe(1);
+    expect(db.tables.scan_daily).toHaveLength(1);
+    expect(db.tables.scan_daily[0]).toMatchObject({ qr_code_id: row.id, device: 'mobile', os: 'iOS', n: 1 });
+  });
+
+  it('falls back to two steps when the database has no scan_resolve yet', async () => {
+    const { app, db, alice } = setup();
+    db.missingRpcs.add('scan_resolve');
+    const row = urlRow(db, alice.user.id, { scan_limit: 1 });
+    expect((await scan(app, row.id)).headers.location).toBe('https://dest.mn/x');
+    expect(db.rpcCalls.map((c: any) => c.name)).toEqual(['scan_resolve', 'record_scan']);
+    expect(db.tables.qr_codes[0].scan_count).toBe(1);
+    expect((await scan(app, row.id)).headers.location).toBe('/qr-error?reason=limit');
+  });
+
+  it('counts the same visitor once within 10 seconds, again after', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-16T04:00:00Z'));
+    const { app, db, alice } = setup();
+    const row = urlRow(db, alice.user.id);
+    for (let i = 0; i < 3; i++) {
+      const res = await scan(app, row.id).set('X-Forwarded-For', '198.51.100.5');
+      expect(res.headers.location).toBe('https://dest.mn/x');
+    }
+    expect(db.tables.qr_codes[0].scan_count).toBe(1);
+    expect(db.tables.scan_logs).toHaveLength(1);
+    await scan(app, row.id).set('X-Forwarded-For', '198.51.100.6');
+    expect(db.tables.qr_codes[0].scan_count).toBe(2);
+    vi.setSystemTime(new Date('2026-12-16T04:00:11Z'));
+    await scan(app, row.id).set('X-Forwarded-For', '198.51.100.5');
+    expect(db.tables.qr_codes[0].scan_count).toBe(3);
+    expect(db.tables.scan_daily.reduce((t: number, d: any) => t + d.n, 0)).toBe(3);
+  });
+
+  it('asks the database not to record bots and link previews', async () => {
+    const { app, db, alice } = setup();
+    const row = urlRow(db, alice.user.id);
+    const res = await scan(app, row.id, 'facebookexternalhit/1.1');
+    expect(res.headers.location).toBe('https://dest.mn/x');
+    expect(db.rpcCalls[0].args.p_record).toBe(false);
+    expect(db.tables.scan_logs).toHaveLength(0);
+    expect(db.tables.qr_codes[0].scan_count).toBe(0);
   });
 });
 

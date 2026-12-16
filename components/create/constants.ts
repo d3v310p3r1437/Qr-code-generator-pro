@@ -110,7 +110,7 @@ export const TIME_ZONES: { id: string; label: string }[] = [
   { id: 'UTC', label: 'UTC' },
 ];
 
-export const FILE_MAX_BYTES = 30 * 1024 * 1024;
+export const FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const LOGO_MAX_BYTES = 1024 * 1024;
 export const PROFILE_MAX_BYTES = 2 * 1024 * 1024;
 export const BULK_MAX_BYTES = 2 * 1024 * 1024;

@@ -166,3 +166,25 @@ export async function removeUserFolders(admin: AdminClient, uid: string): Promis
     await removePaths(admin, bucket, paths);
   }
 }
+
+/**
+ * After a QR picture is replaced, removes the previous file when it is a QR picture of this
+ * code in the owner's folder (`${uid}/${id}.png` or `${uid}/${id}-<version>.png`) and differs
+ * from the new one. Logos and other files are never touched.
+ */
+export async function removeReplacedImage(
+  admin: AdminClient,
+  ownerId: string,
+  qrId: string,
+  oldUrl: string | null | undefined,
+  newUrl: string | null | undefined,
+): Promise<void> {
+  const oldPath = publicImagePath(oldUrl ?? null);
+  if (!oldPath) return;
+  if (oldPath === publicImagePath(newUrl ?? null)) return;
+  if (!oldPath.startsWith(`${ownerId}/`)) return;
+  const name = oldPath.slice(ownerId.length + 1);
+  const isQrPicture = name === `${qrId}.png` || (name.startsWith(`${qrId}-`) && /^-\d{1,16}\.png$/.test(name.slice(qrId.length)));
+  if (!isQrPicture) return;
+  await removePaths(admin, IMAGE_BUCKET, [oldPath]);
+}

@@ -80,3 +80,15 @@ export function geminiApiKey(): string | null {
 export function geminiModel(): string {
   return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 }
+
+/** Shared secret Vercel Cron sends as a Bearer token. Maintenance is off without it. */
+export function cronSecret(): string | null {
+  const raw = process.env.CRON_SECRET || '';
+  return raw.length >= 16 ? raw : null;
+}
+
+/** Days raw scan logs are kept (statistics live on in scan_daily). 7 to 3650, default 90. */
+export function scanLogRetentionDays(): number {
+  const n = Number(process.env.SCAN_LOG_RETENTION_DAYS);
+  return Number.isInteger(n) && n >= 7 && n <= 3650 ? n : 90;
+}

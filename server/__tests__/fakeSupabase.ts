@@ -225,7 +225,7 @@ export interface FakeUser {
 }
 
 export class FakeSupabase {
-  tables: Record<string, Row[]> = { profiles: [], qr_codes: [], qr_secrets: [], scan_logs: [] };
+  tables: Record<string, Row[]> = { profiles: [], qr_codes: [], qr_secrets: [], scan_logs: [], scan_daily: [] };
   tokens = new Map<string, FakeUser>();
   authUsers = new Map<string, FakeUser>();
   storageObjects = new Map<string, Set<string>>([
@@ -334,6 +334,44 @@ export class FakeSupabase {
     );
   }
 
+  /** Mirrors _record_scan_core in 0007: limit, 10-second repeat skip, raw log without user agent, daily aggregate. */
+  recordScanCore(args: any): boolean {
+    const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
+    if (!q || q.is_active === false) return false;
+    if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return false;
+    let lim = q.scan_limit;
+    const legacy = q.config?.scanLimit;
+    if (lim == null && /^[0-9]{1,9}$/.test(String(legacy ?? ''))) lim = Number(legacy) || null;
+    if (lim != null && (q.scan_count ?? 0) >= lim) return false;
+    if (args.p_ip_hash && this.rows('scan_logs').some((s) => s.qr_code_id === q.id && s.ip_hash === args.p_ip_hash && Date.now() - Date.parse(s.scanned_at) < 10_000)) {
+      return true;
+    }
+    q.scan_count = (q.scan_count ?? 0) + 1;
+    this.insertRow(
+      'scan_logs',
+      {
+        qr_code_id: q.id, ip_address: args.p_ip_anon, ip_hash: args.p_ip_hash, user_agent: null,
+        device_type: args.p_device, os_name: args.p_os, browser_name: args.p_browser, country: args.p_country, city: args.p_city,
+      },
+      false,
+    );
+    this.addScanDaily({
+      qr_code_id: q.id, day: zoneDay(new Date(), q.tz || 'Asia/Ulaanbaatar'), country: args.p_country ?? '', city: args.p_city ?? '',
+      device: args.p_device ?? '', os: args.p_os ?? '', browser: args.p_browser ?? '', n: 1,
+    });
+    return true;
+  }
+
+  addScanDaily(r: { qr_code_id: string; day: string; country?: string; city?: string; device?: string; os?: string; browser?: string; n: number }): void {
+    const full = { country: '', city: '', device: '', os: '', browser: '', ...r };
+    const same = this.rows('scan_daily').find(
+      (d) => d.qr_code_id === full.qr_code_id && d.day === full.day && d.country === full.country && d.city === full.city &&
+        d.device === full.device && d.os === full.os && d.browser === full.browser,
+    );
+    if (same) same.n += full.n;
+    else this.rows('scan_daily').push(full);
+  }
+
   async rpc(name: string, args: any = {}): Promise<Result> {
     this.rpcCalls.push({ name, args: clone(args) });
     if (this.missingRpcs.has(name)) return rpcError(`Could not find the function public.${name}`, 'PGRST202');
@@ -357,29 +395,30 @@ export class FakeSupabase {
         }
         return { data: out, error: null };
       }
-      case 'record_scan': {
+      case 'record_scan':
+        return { data: this.recordScanCore(args), error: null };
+      case 'scan_resolve': {
         const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
-        if (!q || q.is_active === false) return { data: false, error: null };
-        if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return { data: false, error: null };
-        let lim = q.scan_limit;
-        const legacy = q.config?.scanLimit;
-        if (lim == null && /^[0-9]{1,9}$/.test(String(legacy ?? ''))) lim = Number(legacy) || null;
-        if (lim != null && (q.scan_count ?? 0) >= lim) return { data: false, error: null };
-        q.scan_count = (q.scan_count ?? 0) + 1;
-        this.insertRow(
-          'scan_logs',
-          {
-            qr_code_id: q.id, ip_address: args.p_ip_anon, ip_hash: args.p_ip_hash, user_agent: args.p_ua,
-            device_type: args.p_device, os_name: args.p_os, browser_name: args.p_browser, country: args.p_country, city: args.p_city,
-          },
-          false,
-        );
-        return { data: true, error: null };
+        if (!q) return { data: null, error: null };
+        const legacyPw = typeof q.config?.password === 'string' && q.config.password !== '';
+        const hasPassword = legacyPw || this.rows('qr_secrets').some((s) => s.qr_code_id === q.id);
+        let recorded: boolean | null = null;
+        const live = q.is_active !== false && !(q.expires_at && Date.parse(q.expires_at) <= Date.now());
+        if (args.p_record && live && !['text', 'phone', 'wifi', 'phone_bulk'].includes(q.type) && (!hasPassword || args.p_unlocked)) {
+          recorded = this.recordScanCore(args);
+        }
+        const row = {
+          id: q.id, type: q.type, title: q.title ?? null, target_url: q.target_url ?? null, bio_data: clone(q.bio_data ?? null),
+          expires_at: q.expires_at ?? null, scan_count: q.scan_count ?? 0, scan_limit: q.scan_limit ?? null, is_active: q.is_active ?? true,
+          tz: q.tz ?? null, routing_rules: clone(q.routing_rules ?? null), file_url: q.file_url ?? null, file_type: q.file_type ?? null,
+          legacy_password: null, legacy_scan_limit: q.config?.scanLimit ?? null, legacy_routing: clone(q.config?.routingRules ?? null),
+        };
+        return { data: { row, has_password: hasPassword, recorded }, error: null };
       }
       case 'sync_scan_counts': {
         let n = 0;
         for (const q of this.rows('qr_codes')) {
-          const c = this.rows('scan_logs').filter((s) => s.qr_code_id === q.id).length;
+          const c = this.rows('scan_daily').filter((s) => s.qr_code_id === q.id).reduce((t, s) => t + s.n, 0);
           if (q.scan_count !== c) {
             q.scan_count = c;
             n++;
@@ -387,27 +426,35 @@ export class FakeSupabase {
         }
         return { data: n, error: null };
       }
+      case 'purge_scan_logs': {
+        const keep = Math.max(Number(args.p_keep_days ?? 90) || 90, 7);
+        const cutoff = Date.now() - keep * 86_400_000;
+        const before = this.rows('scan_logs').length;
+        this.tables.scan_logs = this.rows('scan_logs').filter((s) => Date.parse(s.scanned_at) >= cutoff);
+        return { data: before - this.tables.scan_logs.length, error: null };
+      }
       case 'qr_analytics': {
         const tz = args.p_tz;
-        const logs = this.rows('scan_logs').filter((s) => s.qr_code_id === args.p_qr_id && zoneDay(new Date(s.scanned_at), tz) >= args.p_since_day);
+        const rows = this.rows('scan_daily').filter((s) => s.qr_code_id === args.p_qr_id && s.day >= args.p_since_day);
         const group = (key: (s: Row) => string) => {
           const o: Record<string, number> = {};
-          for (const s of logs) {
+          for (const s of rows) {
             const k = key(s) || 'Unknown';
-            o[k] = (o[k] ?? 0) + 1;
+            o[k] = (o[k] ?? 0) + s.n;
           }
           return o;
         };
-        const byDay = group((s) => zoneDay(new Date(s.scanned_at), tz));
+        const byDay = group((s) => s.day);
+        const today = zoneDay(new Date(), tz);
         return {
           data: {
-            today: logs.filter((s) => zoneDay(new Date(s.scanned_at), tz) === zoneDay(new Date(), tz)).length,
+            today: rows.filter((s) => s.day === today).reduce((t, s) => t + s.n, 0),
             by_day: Object.entries(byDay).sort().map(([date, count]) => ({ date, count })),
             by_country: group((s) => s.country),
             by_city: group((s) => s.city),
-            by_device: group((s) => s.device_type),
-            by_os: group((s) => s.os_name),
-            by_browser: group((s) => s.browser_name),
+            by_device: group((s) => s.device),
+            by_os: group((s) => s.os),
+            by_browser: group((s) => s.browser),
           },
           error: null,
         };
