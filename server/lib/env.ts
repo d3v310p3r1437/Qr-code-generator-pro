@@ -15,7 +15,7 @@ export function supabaseUrl(): string | null {
 }
 
 export function serviceRoleKey(): string | null {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || null;
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY || null;
 }
 
 export class ConfigError extends Error {
