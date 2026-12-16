@@ -20,6 +20,15 @@ iCalendar (PRODID, UID, DTSTAMP, UTC times), http(s)-only URLs, error correction
 a 4-module quiet zone and contrast checks. `shared/qr/payloads.test.ts` renders sample codes and decodes
 them again to prove each type scans back to the exact payload.
 
+## Printing
+
+The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG
+downloads, and three print templates as PDF: an A4 sticker sheet (30–70 mm stickers with cut lines),
+an A4 table tent (fold across the middle; both faces read upright) and an A5 flyer. Geometry lives in
+`lib/printLayout.ts` (pure, unit-tested) and drawing in `lib/printRender.ts` (canvas + jsPDF in the
+browser), so printing adds no server or Supabase load. The dialog warns when a code would print smaller
+than `minPrintCm` and suggests the smallest sticker that still scans.
+
 ## Setup
 
 1. `npm ci`
