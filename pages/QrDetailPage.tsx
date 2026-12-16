@@ -19,7 +19,8 @@ import {
 
 const ScanChart = lazy(() => import('../components/ScanChart'));
 
-const POLL_MS = 30_000;
+// Statistics come from a daily aggregate; every 2 minutes is enough and keeps database calls low.
+const POLL_MS = 120_000;
 type Range = 'day' | 'month';
 const RANGE_DAYS: Record<Range, number> = { day: 30, month: 180 };
 

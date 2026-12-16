@@ -74,7 +74,8 @@ export function anonymizeIp(raw: string): string | null {
 
 export function hashIp(ip: string): string | null {
   if (!ip) return null;
-  return crypto.createHash('sha256').update(ipHashSalt() + ip).digest('hex');
+  // 128 bits are plenty to tell visitors apart and halve the stored size.
+  return crypto.createHash('sha256').update(ipHashSalt() + ip).digest('hex').slice(0, 32);
 }
 
 function headerText(req: Request, name: string, max = 100): string | null {

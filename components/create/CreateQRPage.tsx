@@ -366,15 +366,14 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   // Image step
   // -------------------------------------------------------------------------
   // The image lives in the owner's folder (an admin editing someone else's code writes there too).
-  const imagePath = (row: QrRow) => `${row.user_id || me.id}/${row.id}.png`;
+  // Each picture gets its own file name, so it can be cached for a year; the server removes the old one.
+  const imagePath = (row: QrRow) => `${row.user_id || me.id}/${row.id}-${Date.now()}.png`;
 
   async function makeImage(row: QrRow): Promise<QrRow> {
     const d = qrDataForRow(row);
     if (!d) throw new Error('no_data');
     const blob = await renderQr({ data: d, style: row.style, size: IMAGE_SIZE, format: 'png' });
-    const base = await uploadPublic(imagePath(row), blob, 'image/png', true);
-    // Version the URL so lists and browsers don't keep showing the old picture after an edit.
-    const url = `${base}?v=${Date.now()}`;
+    const url = await uploadPublic(imagePath(row), blob, 'image/png');
     return apiFetch<QrRow>(`/api/qr-codes/${row.id}`, { method: 'PATCH', body: { qr_image_url: url } });
   }
 

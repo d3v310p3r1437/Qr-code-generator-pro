@@ -80,7 +80,7 @@ describe('admin endpoints', () => {
   it('syncs counts with one RPC call', async () => {
     const { app, db, alice, admin } = setup();
     const row = db.addQr({ user_id: alice.user.id, title: 'a', type: 'url', target_url: 'https://a.mn', scan_count: 9 });
-    db.tables.scan_logs.push({ id: 1, qr_code_id: row.id, scanned_at: new Date().toISOString() });
+    db.tables.scan_daily.push({ qr_code_id: row.id, day: '2026-12-01', country: '', city: '', device: '', os: '', browser: '', n: 1 });
     const res = await request(app).post('/api/admin/sync-counts').set(auth(admin.token));
     expect(res.body).toEqual({ updated: 1 });
     expect(db.tables.qr_codes[0].scan_count).toBe(1);

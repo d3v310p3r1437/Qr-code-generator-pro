@@ -13,17 +13,21 @@ export class UploadError extends Error {
   }
 }
 
-function messageFor(status: number | undefined): string {
-  if (status === 413) return 'Файл хэт том байна.';
+function messageFor(status: number | undefined, privateFile = false): string {
+  if (status === 413) return privateFile ? 'Файл 10 MB-аас ихгүй байна.' : 'Файл хэт том байна.';
+  if (status === 403 && privateFile) return 'Файл хадгалах эрх тань дүүрсэн байна. Хэрэггүй файлтай QR-аа устгах эсвэл админд хандана уу.';
   if (status === 401) return 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.';
   if (status === 403) return 'Энэ байршилд файл хуулах эрх алга.';
   if (status === 415 || status === 422) return 'Энэ төрлийн файлыг хүлээн авахгүй.';
   return 'Файл хуулахад алдаа гарлаа. Дахин оролдоно уу.';
 }
 
-/** Uploads to the public `qrcodes` bucket and returns the public https URL. */
-export async function uploadPublic(path: string, body: Blob, contentType: string, upsert = false): Promise<string> {
-  const { error } = await supabase.storage.from('qrcodes').upload(path, body, { contentType, upsert, cacheControl: '3600' });
+/** One year: every public file has a unique name and is never overwritten. */
+const IMMUTABLE_CACHE_SEC = '31536000';
+
+/** Uploads a new file to the public `qrcodes` bucket and returns the public https URL. */
+export async function uploadPublic(path: string, body: Blob, contentType: string): Promise<string> {
+  const { error } = await supabase.storage.from('qrcodes').upload(path, body, { contentType, upsert: false, cacheControl: IMMUTABLE_CACHE_SEC });
   if (error) {
     const status = Number((error as { statusCode?: string | number }).statusCode) || undefined;
     throw new UploadError(messageFor(status));
@@ -81,7 +85,7 @@ export async function uploadPrivateFile(
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(1);
         resolve();
-      } else reject(new UploadError(messageFor(xhr.status)));
+      } else reject(new UploadError(messageFor(xhr.status, true)));
     };
     xhr.onerror = () => reject(new UploadError('Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.'));
     xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'));

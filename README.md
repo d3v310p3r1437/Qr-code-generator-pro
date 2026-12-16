@@ -40,7 +40,7 @@ them again to prove each type scans back to the exact payload.
 
 Set every server variable from `.env.example` in the Vercel project (`SUPABASE_SERVICE_ROLE_KEY`, `APP_URL`,
 `QR_UNLOCK_SECRET`, `IP_HASH_SALT`, optional `GEMINI_API_KEY`) plus the `VITE_*` client variables.
-`QR_UNLOCK_SECRET` is required in production. Only `VITE_*` values are bundled into the browser.
+`QR_UNLOCK_SECRET` is required in production. `CRON_SECRET` (16+ characters) turns on the daily scan-log cleanup that Vercel Cron calls; `SCAN_LOG_RETENTION_DAYS` (default 90) sets how long raw scans are kept. Only `VITE_*` values are bundled into the browser.
 
 `vercel.json` routes `/api/*` and `/r/*` to the API and everything else to the SPA, and sets security headers
 and a Content-Security-Policy.

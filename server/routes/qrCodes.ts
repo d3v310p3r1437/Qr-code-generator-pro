@@ -10,7 +10,7 @@ import {
   QR_COLUMNS, buildContent, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
   effectiveRouting, effectiveScanLimit, legacyPasswordHash, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
-import { removeQrStorage } from '../lib/storage.js';
+import { removeQrStorage, removeReplacedImage } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
 import { analyticsQuerySchema, bulkSchema, createQrSchema, patchQrSchema } from '../lib/validation.js';
 
@@ -263,6 +263,8 @@ export function qrRouter(): Router {
       const { data, error } = await admin.from('qr_codes').update(patch).eq('id', row.id).select(QR_COLUMNS).maybeSingle();
       if (error) throw error;
       if (!data) return sendError(res, 'not_found');
+      // A new picture gets a new file name (long browser/CDN cache): drop the old file.
+      if (patch.qr_image_url !== undefined) await removeReplacedImage(admin, owner, row.id, row.qr_image_url, patch.qr_image_url as string | null);
       res.json(toQrRow(data as unknown as DbQrRow, hasPassword));
     }),
   );

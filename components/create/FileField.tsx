@@ -40,7 +40,7 @@ export function FileField({
       return;
     }
     if (f.size > FILE_MAX_BYTES) {
-      setError(`Файл ${formatBytes(f.size)} байна. 30 MB-аас ихгүй файл оруулна уу.`);
+      setError(`Файл ${formatBytes(f.size)} байна. 10 MB-аас ихгүй файл оруулна уу.`);
       return;
     }
     if (f.size === 0) {
@@ -96,7 +96,7 @@ export function FileField({
           <>
             <p style={{ fontWeight: 600 }}>Файлаа энд чирж оруулна уу</p>
             <p id="f-file-h" className="hint" style={{ margin: 0 }}>
-              PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3, ZIP. 30 MB хүртэл. .exe, .html, .svg зэрэг файлыг хүлээн авахгүй.
+              PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3, ZIP. 10 MB хүртэл. .exe, .html, .svg зэрэг файлыг хүлээн авахгүй.
             </p>
           </>
         )}

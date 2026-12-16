@@ -250,6 +250,28 @@ describe('DELETE /api/qr-codes/:id', () => {
   });
 });
 
+describe('replacing a QR picture', () => {
+  it('removes the previous QR picture file, never other files', async () => {
+    const { app, db, alice } = setup();
+    const id = '0b6f1b0e-5c1a-4c8e-9a51-2a8f7e3f9d21';
+    const images = db.storageObjects.get('qrcodes')!;
+    images.add(`${alice.user.id}/${id}.png`);
+    images.add(`${alice.user.id}/${id}-1700000000000.png`);
+    images.add(`${alice.user.id}/logos/l.png`);
+    db.addQr({ id, user_id: alice.user.id, title: 't', type: 'text', bio_data: { text: '1' }, qr_image_url: `${imageUrl(alice.user.id, `${id}.png`)}?v=1` });
+    const first = await request(app).patch(`/api/qr-codes/${id}`).set(auth(alice.token)).send({ qr_image_url: imageUrl(alice.user.id, `${id}-1700000000000.png`) });
+    expect(first.status).toBe(200);
+    expect(images.has(`${alice.user.id}/${id}.png`)).toBe(false);
+    expect(images.has(`${alice.user.id}/${id}-1700000000000.png`)).toBe(true);
+    const second = await request(app).patch(`/api/qr-codes/${id}`).set(auth(alice.token)).send({ qr_image_url: imageUrl(alice.user.id, 'logos/l.png') });
+    expect(second.status).toBe(200);
+    expect(images.has(`${alice.user.id}/${id}-1700000000000.png`)).toBe(false);
+    // The logo is now the current picture; replacing it must leave it alone.
+    await request(app).patch(`/api/qr-codes/${id}`).set(auth(alice.token)).send({ qr_image_url: imageUrl(alice.user.id, `${id}-1700000000001.png`) });
+    expect(images.has(`${alice.user.id}/logos/l.png`)).toBe(true);
+  });
+});
+
 describe('POST /api/qr-codes/bulk', () => {
   it('creates valid rows, reports invalid ones, and stores the single type', async () => {
     const { app, alice } = setup();
@@ -289,6 +311,9 @@ describe('GET /api/qr-codes/:id/analytics', () => {
       { id: 1, qr_code_id: row.id, scanned_at: now, ip_address: '1.2.3.0', ip_hash: 'h', country: 'MN', city: 'Ulaanbaatar', device_type: 'mobile', os_name: 'iOS', browser_name: 'Safari' },
       { id: 2, qr_code_id: row.id, scanned_at: now, ip_address: '1.2.4.0', ip_hash: 'h2', country: 'MN', city: 'Darkhan', device_type: 'desktop', os_name: 'Windows', browser_name: 'Chrome' },
     );
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    db.addScanDaily({ qr_code_id: row.id, day, country: 'MN', city: 'Ulaanbaatar', device: 'mobile', os: 'iOS', browser: 'Safari', n: 1 });
+    db.addScanDaily({ qr_code_id: row.id, day, country: 'MN', city: 'Darkhan', device: 'desktop', os: 'Windows', browser: 'Chrome', n: 1 });
     const res = await request(app).get(`/api/qr-codes/${row.id}/analytics?days=7`).set(auth(alice.token));
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);

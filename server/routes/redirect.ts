@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { normalizeHttpUrl, pickRoutedUrl, DEFAULT_TZ } from '../../shared/qr/payloads.js';
 import { getAdmin } from '../lib/auth.js';
 import { logError } from '../lib/errors.js';
-import { gateFailure, loadGateRecord, type GateRecord } from '../lib/gate.js';
+import { gateFailure, isUuid, loadGateRecord, type GateRecord } from '../lib/gate.js';
 import { effectiveRouting, effectiveScanLimit } from '../lib/qr.js';
 import {
   anonymizeIp, clientIp, detectPlatform, geoFromHeaders, hashIp, isNonHumanRequest, parseUserAgent,
@@ -63,52 +63,92 @@ export function destinationFor(rec: GateRecord, ua: string, now: Date): string |
   }
 }
 
+interface ScanResolveResult {
+  row: GateRecord['row'];
+  has_password: boolean;
+  recorded: boolean | null;
+}
+
+/** True when the database does not have the function yet (0007 not run): use the two-step path. */
+function isMissingFunction(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (error.code === 'PGRST202' || error.code === '42883');
+}
+
+/**
+ * Loads the row and records a human scan in one database call (scan_resolve, migration 0007).
+ * `recorded` is null when nothing was attempted, false when the scan limit refused it.
+ */
+async function resolveAndRecord(
+  admin: ReturnType<typeof getAdmin>,
+  req: Request,
+  id: string,
+): Promise<{ rec: GateRecord | null; recorded: boolean | null; recordError: unknown }> {
+  const human = !isNonHumanRequest(req);
+  const unlocked = hasValidUnlock(req.cookies, id);
+  const ua = req.get('user-agent') || '';
+  const ip = human ? clientIp(req) : '';
+  const parsed = human ? parseUserAgent(ua) : null;
+  const geo = human ? geoFromHeaders(req) : { country: null, city: null };
+  const scanArgs = {
+    p_ip_hash: human ? hashIp(ip) : null,
+    p_ip_anon: human ? anonymizeIp(ip) : null,
+    p_device: parsed?.device ?? null,
+    p_os: parsed?.os ?? null,
+    p_browser: parsed?.browser ?? null,
+    p_country: geo.country,
+    p_city: geo.city,
+  };
+
+  const { data, error } = await admin.rpc('scan_resolve', { p_qr_id: id, p_record: human, p_unlocked: unlocked, ...scanArgs });
+  if (!error) {
+    const r = data as ScanResolveResult | null;
+    if (!r || !r.row) return { rec: null, recorded: null, recordError: null };
+    return { rec: { row: r.row, passwordHash: r.has_password ? 'set' : null }, recorded: r.recorded, recordError: null };
+  }
+  if (!isMissingFunction(error)) throw error;
+
+  // Fallback for a database without 0007: two selects, then record_scan.
+  const rec = await loadGateRecord(admin, id);
+  if (!rec || !human || STATIC_TYPES.has(rec.row.type) || gateFailure(rec)) return { rec, recorded: null, recordError: null };
+  if (rec.passwordHash && !unlocked) return { rec, recorded: null, recordError: null };
+  const res = await admin.rpc('record_scan', { p_qr_id: rec.row.id, p_ua: null, ...scanArgs });
+  if (res.error) return { rec, recorded: null, recordError: res.error };
+  return { rec, recorded: res.data === false ? false : true, recordError: null };
+}
+
 export function redirectRouter(limiters: Limiters): Router {
   const router = Router();
 
   router.get('/:id', limiters.scan, async (req: Request, res: Response) => {
     const id = String(req.params.id);
     try {
+      if (!isUuid(id)) return fail(res, 'not_found');
       const admin = getAdmin(res);
-      const rec = await loadGateRecord(admin, id);
+      const { rec, recorded, recordError } = await resolveAndRecord(admin, req, id);
       if (rec && STATIC_TYPES.has(rec.row.type) && rec.row.is_active !== false) return fail(res, 'static');
-      const failure = gateFailure(rec);
-      if (failure || !rec) return fail(res, failure ?? 'not_found');
+
+      if (recordError) {
+        logError('scan.record', recordError);
+        // A limit cannot be enforced without counting: fail closed only then.
+        if (rec && effectiveScanLimit(rec.row) !== null) return fail(res, 'error');
+      }
+      if (recorded === false) {
+        const again = gateFailure(rec);
+        return fail(res, again === 'expired' ? 'expired' : again === 'not_found' ? 'not_found' : 'limit');
+      }
+      // A recorded scan already passed every check; the returned count includes it.
+      if (recorded !== true) {
+        const failure = gateFailure(rec);
+        if (failure || !rec) return fail(res, failure ?? 'not_found');
+      }
+      if (!rec) return fail(res, 'not_found');
 
       if (rec.passwordHash && !hasValidUnlock(req.cookies, rec.row.id)) {
         return go(res, `/secure/${encodeURIComponent(rec.row.id)}`);
       }
 
-      const ua = req.get('user-agent') || '';
-      const now = new Date();
-      const destination = destinationFor(rec, ua, now);
+      const destination = destinationFor(rec, req.get('user-agent') || '', new Date());
       if (!destination) return fail(res, 'error');
-
-      if (!isNonHumanRequest(req)) {
-        const ip = clientIp(req);
-        const parsed = parseUserAgent(ua);
-        const geo = geoFromHeaders(req);
-        const { data: allowed, error } = await admin.rpc('record_scan', {
-          p_qr_id: rec.row.id,
-          p_ip_hash: hashIp(ip),
-          p_ip_anon: anonymizeIp(ip),
-          p_ua: ua.slice(0, 512),
-          p_device: parsed.device,
-          p_os: parsed.os,
-          p_browser: parsed.browser,
-          p_country: geo.country,
-          p_city: geo.city,
-        });
-        if (error) {
-          logError('scan.record', error);
-          // A limit cannot be enforced without counting: fail closed only then.
-          if (effectiveScanLimit(rec.row) !== null) return fail(res, 'error');
-        } else if (allowed === false) {
-          const again = gateFailure(rec);
-          return fail(res, again === 'expired' ? 'expired' : again === 'not_found' ? 'not_found' : 'limit');
-        }
-      }
-
       return go(res, destination);
     } catch (e) {
       logError('redirect', e);

@@ -13,6 +13,7 @@ Try them on a staging project or a copy first.
 | 5 | `migrations/0005_storage.sql` | Makes bucket `qrcodes` public with png/jpeg/webp only (5 MB) and creates private bucket `qrfiles` (30 MB, pdf/images/mp4/mp3/docx/xlsx/pptx/zip). Users may write only under `<their uid>/`; admins everything. Drop any older broad `storage.objects` policies by hand (see the note at the end of the file). |
 | — | deploy the new server | Set the env vars from `.env.example` (in production `QR_UNLOCK_SECRET` is required) and deploy. |
 | 6 | `migrations/0006_strip_legacy_config.sql` | **After** the new server is live: re-copies anything new, then removes `password`, `analytics`, `scanLimit` and `routingRules` from `qr_codes.config`. Until this runs, the server still reads those legacy fields as a fallback. |
+| 7 | `migrations/0007_scan_load.sql` | Before deploying the load-reduction server (the old server keeps working with it): daily `scan_daily` aggregate (backfilled from `scan_logs`), one-call `scan_resolve`, `purge_scan_logs`, per-user file quota (`profiles.file_quota_mb`, default 50 MB) and a 10 MB per-file limit. Set `CRON_SECRET` (16+ chars) in Vercel so the daily cleanup runs. |
 
 Realtime: the `supabase_realtime` publication is not changed. With RLS on, subscribers only
 receive rows their policies allow (owners their own QR rows, admins everything).
