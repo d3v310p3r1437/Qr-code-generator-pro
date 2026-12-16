@@ -1,0 +1,360 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import bcrypt from 'bcrypt';
+import { DEFAULT_TZ, isDynamicType, type QrType } from '../../shared/qr/payloads.js';
+import type { QrRow } from '../../lib/apiTypes.js';
+import { getAdmin, getAuth, requireActiveAccount, type AuthContext } from '../lib/auth.js';
+import { HttpError, asyncHandler, logError, sendError, zodFields } from '../lib/errors.js';
+import { isUuid } from '../lib/gate.js';
+import {
+  QR_COLUMNS, buildContent, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
+  effectiveRouting, effectiveScanLimit, legacyPasswordHash, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
+} from '../lib/qr.js';
+import { removeQrStorage } from '../lib/storage.js';
+import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
+import { analyticsQuerySchema, bulkSchema, createQrSchema, patchQrSchema } from '../lib/validation.js';
+
+const BCRYPT_ROUNDS = 10;
+
+/** Maps errors raised inside the quota RPCs to API errors. */
+export function rpcError(err: { code?: string; message?: string } | null): HttpError {
+  const msg = err?.message ?? '';
+  if (err?.code === '23505') return new HttpError('conflict');
+  for (const code of ['quota_exceeded', 'type_not_allowed', 'account_expired', 'no_profile'] as const) {
+    if (msg.includes(code)) return new HttpError(code);
+  }
+  logError('rpc', err);
+  return new HttpError('server_error');
+}
+
+/** Which of these QR ids have a row in qr_secrets. */
+export async function idsWithSecrets(admin: AdminClient, ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const part of chunk(ids, 150)) {
+    const { data, error } = await admin.from('qr_secrets').select('qr_code_id').in('qr_code_id', part);
+    if (error) throw error;
+    for (const r of data ?? []) out.add((r as { qr_code_id: string }).qr_code_id);
+  }
+  return out;
+}
+
+export async function rowsToApi(admin: AdminClient, rows: DbQrRow[], emails?: Map<string, string | null>): Promise<QrRow[]> {
+  const secrets = await idsWithSecrets(admin, rows.map((r) => r.id));
+  return rows.map((r) => toQrRow(r, secrets.has(r.id), emails ? emails.get(r.user_id) ?? null : undefined));
+}
+
+/** Row by id if the caller owns it or is admin; null otherwise (callers answer 404). */
+async function loadOwnedRow(admin: AdminClient, auth: AuthContext, id: string): Promise<DbQrRow | null> {
+  if (!isUuid(id)) return null;
+  const { data, error } = await admin.from('qr_codes').select(QR_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  const row = data as DbQrRow | null;
+  if (!row) return null;
+  if (row.user_id !== auth.userId && !auth.isAdmin) return null;
+  return row;
+}
+
+function profileTz(tz: string | undefined): string {
+  return tz || DEFAULT_TZ;
+}
+
+export function qrRouter(): Router {
+  const router = Router();
+
+  // ---------------------------------------------------------------- list
+  router.get(
+    '/qr-codes',
+    asyncHandler(async (_req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const rows = await fetchAll<DbQrRow>((from, to) =>
+        admin.from('qr_codes').select(QR_COLUMNS).eq('user_id', auth.userId).order('created_at', { ascending: false }).range(from, to),
+      );
+      res.json(await rowsToApi(admin, rows));
+    }),
+  );
+
+  // ---------------------------------------------------------------- one row (owner or admin)
+  router.get(
+    '/qr-codes/:id',
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row) return sendError(res, 'not_found');
+      const [out] = await rowsToApi(admin, [row]);
+      res.json(out);
+    }),
+  );
+
+  // ---------------------------------------------------------------- create
+  router.post(
+    '/qr-codes',
+    requireActiveAccount,
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const parsed = createQrSchema.safeParse(req.body);
+      if (!parsed.success) return sendError(res, 'validation', undefined, zodFields(parsed.error));
+      const body = parsed.data;
+      const type = body.type as QrType;
+      checkDynamicOnly(type, body);
+
+      const id = body.id ?? crypto.randomUUID();
+      const tz = profileTz(body.tz);
+      const { bio_data, target_url } = buildContent(type, body.content, { ownerId: auth.userId, tz });
+      const config = buildStyle(body.style, auth.userId);
+      const record = {
+        id,
+        title: body.title,
+        description: body.description ?? null,
+        type: storedType(type),
+        target_url,
+        config,
+        bio_data,
+        expires_at: isDynamicType(type) ? body.expires_at ?? null : null,
+        scan_limit: isDynamicType(type) ? body.scan_limit ?? null : null,
+        routing_rules: type === 'url' && body.routing_rules?.length ? body.routing_rules : null,
+        tz,
+        qr_image_url: checkImageUrl(body.qr_image_url, auth.userId) ?? null,
+        file_url: type === 'file' ? checkFileUrl(body.file_url, auth.userId, id) ?? null : null,
+        file_type: type === 'file' ? checkFileType(body.file_type) ?? null : null,
+      };
+      const passwordHash = isDynamicType(type) && body.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null;
+
+      const { data, error } = await admin.rpc('create_qr_code', {
+        p_user_id: auth.userId,
+        p_quota_type: type,
+        p_row: record,
+        p_password_hash: passwordHash,
+      });
+      if (error) throw rpcError(error);
+      const created = (Array.isArray(data) ? data[0] : data) as DbQrRow | null;
+      if (!created?.id) throw new HttpError('server_error');
+      res.status(201).json(toQrRow(created, !!passwordHash));
+    }),
+  );
+
+  // ---------------------------------------------------------------- bulk create
+  router.post(
+    '/qr-codes/bulk',
+    requireActiveAccount,
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const parsed = bulkSchema.safeParse(req.body);
+      if (!parsed.success) return sendError(res, 'validation', undefined, zodFields(parsed.error));
+      const { type, items, style } = parsed.data;
+      const config = buildStyle(style, auth.userId);
+      const rows: Record<string, unknown>[] = [];
+      const errors: { index: number; message: string }[] = [];
+      items.forEach((item, index) => {
+        try {
+          const { bio_data, target_url } = buildContent(type, item.content, { ownerId: auth.userId, tz: DEFAULT_TZ });
+          const c = bio_data as Record<string, string>;
+          const fallbackTitle =
+            type === 'vcard_bulk' ? [c.firstName, c.lastName].filter(Boolean).join(' ') || c.organization || 'vCard' : c.phone;
+          const title = (item.title?.trim() || fallbackTitle || 'QR').slice(0, 120);
+          rows.push({
+            id: crypto.randomUUID(),
+            title,
+            description: null,
+            type: storedType(type),
+            target_url,
+            config,
+            bio_data,
+            tz: DEFAULT_TZ,
+          });
+        } catch (e) {
+          if (e instanceof HttpError) {
+            const first = e.fields ? Object.values(e.fields)[0] : undefined;
+            errors.push({ index, message: e.safeMessage || first || 'Буруу мөр' });
+          } else throw e;
+        }
+      });
+      let created: DbQrRow[] = [];
+      if (rows.length) {
+        const { data, error } = await admin.rpc('create_qr_codes_bulk', {
+          p_user_id: auth.userId,
+          p_quota_type: type,
+          p_rows: rows,
+        });
+        if (error) throw rpcError(error);
+        created = (Array.isArray(data) ? data : data ? [data] : []) as DbQrRow[];
+      }
+      res.status(201).json({ created: created.map((r) => toQrRow(r, false)), errors });
+    }),
+  );
+
+  // ---------------------------------------------------------------- update
+  router.patch(
+    '/qr-codes/:id',
+    requireActiveAccount,
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const parsed = patchQrSchema.safeParse(req.body);
+      if (!parsed.success) return sendError(res, 'validation', undefined, zodFields(parsed.error));
+      const body = parsed.data;
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row) return sendError(res, 'not_found');
+      const type = row.type as QrType;
+      if (body.type !== undefined && body.type !== type) {
+        return sendError(res, 'validation', 'QR-ын төрлийг өөрчлөх боломжгүй', { type: 'QR-ын төрлийг өөрчлөх боломжгүй' });
+      }
+      checkDynamicOnly(type, body);
+      const owner = row.user_id;
+      const tz = body.tz ?? row.tz ?? DEFAULT_TZ;
+      const patch: Record<string, unknown> = {};
+
+      if (body.title !== undefined) patch.title = body.title;
+      if (body.description !== undefined) patch.description = body.description;
+      if (body.tz !== undefined) patch.tz = body.tz;
+      if (body.is_active !== undefined) patch.is_active = body.is_active;
+      if (body.content !== undefined) {
+        const built = buildContent(type, body.content, { ownerId: owner, previous: row.bio_data, tz });
+        patch.bio_data = built.bio_data;
+        patch.target_url = built.target_url;
+      }
+      // style: rebuild from the body, or keep the stored one minus legacy fields
+      patch.config = body.style !== undefined ? buildStyle(body.style, owner, row.config) : stripLegacyConfig(row.config);
+      if (isDynamicType(type)) {
+        patch.expires_at = body.expires_at !== undefined ? body.expires_at : row.expires_at;
+        patch.scan_limit = body.scan_limit !== undefined ? body.scan_limit : effectiveScanLimit(row);
+        if (type === 'url') {
+          const rules = body.routing_rules !== undefined ? body.routing_rules : effectiveRouting(row);
+          patch.routing_rules = rules && rules.length ? rules : null;
+        }
+      }
+      if (body.qr_image_url !== undefined) patch.qr_image_url = checkImageUrl(body.qr_image_url, owner, row.qr_image_url);
+      if (type === 'file') {
+        if (body.file_url !== undefined) patch.file_url = checkFileUrl(body.file_url, owner, row.id, row.file_url);
+        if (body.file_type !== undefined) patch.file_type = checkFileType(body.file_type, row.file_type);
+      } else if ((body.file_url ?? null) !== null || (body.file_type ?? null) !== null) {
+        return sendError(res, 'validation', undefined, { file_url: 'Зөвхөн файл төрөлд' });
+      }
+
+      // password: undefined = keep (moving a legacy hash into qr_secrets), null = remove, string = set
+      const legacyHash = legacyPasswordHash(row.config);
+      let hasPassword: boolean;
+      if (body.password === null || !isDynamicType(type)) {
+        const { error } = await admin.from('qr_secrets').delete().eq('qr_code_id', row.id);
+        if (error) throw error;
+        hasPassword = false;
+      } else if (typeof body.password === 'string') {
+        const hash = await bcrypt.hash(body.password, BCRYPT_ROUNDS);
+        const { error } = await admin
+          .from('qr_secrets')
+          .upsert({ qr_code_id: row.id, password_hash: hash, updated_at: new Date().toISOString() }, { onConflict: 'qr_code_id' });
+        if (error) throw error;
+        hasPassword = true;
+      } else {
+        const existing = await idsWithSecrets(admin, [row.id]);
+        hasPassword = existing.has(row.id);
+        if (!hasPassword && legacyHash) {
+          const { error } = await admin
+            .from('qr_secrets')
+            .upsert({ qr_code_id: row.id, password_hash: legacyHash, updated_at: new Date().toISOString() }, { onConflict: 'qr_code_id' });
+          if (error) throw error;
+          hasPassword = true;
+        }
+      }
+
+      const { data, error } = await admin.from('qr_codes').update(patch).eq('id', row.id).select(QR_COLUMNS).maybeSingle();
+      if (error) throw error;
+      if (!data) return sendError(res, 'not_found');
+      res.json(toQrRow(data as unknown as DbQrRow, hasPassword));
+    }),
+  );
+
+  // ---------------------------------------------------------------- delete
+  router.delete(
+    '/qr-codes/:id',
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row) return sendError(res, 'not_found');
+      await removeQrStorage(admin, [row]);
+      const { error } = await admin.from('qr_codes').delete().eq('id', row.id);
+      if (error) throw error;
+      res.status(204).end();
+    }),
+  );
+
+  // ---------------------------------------------------------------- analytics
+  router.get(
+    '/qr-codes/:id/analytics',
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const q = analyticsQuerySchema.safeParse(req.query);
+      if (!q.success) return sendError(res, 'validation', undefined, zodFields(q.error));
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row) return sendError(res, 'not_found');
+      res.json(await analyticsFor(admin, row, q.data.days));
+    }),
+  );
+
+  return router;
+}
+
+function dayKey(date: Date, tz: string): string {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+  return p; // en-CA formats as YYYY-MM-DD
+}
+
+interface AnalyticsRpc {
+  today?: number;
+  by_day?: { date: string; count: number }[];
+  by_country?: Record<string, number>;
+  by_city?: Record<string, number>;
+  by_device?: Record<string, number>;
+  by_os?: Record<string, number>;
+  by_browser?: Record<string, number>;
+}
+
+/** Aggregates in SQL (qr_analytics RPC) plus the 20 latest scans; never returns IPs or hashes. */
+async function analyticsFor(admin: AdminClient, row: DbQrRow, days: number) {
+  const tz = row.tz || DEFAULT_TZ;
+  const now = new Date();
+  const since = new Date(now.getTime() - (days - 1) * 86_400_000);
+  const sinceDay = dayKey(since, tz);
+  const [agg, recent] = await Promise.all([
+    admin.rpc('qr_analytics', { p_qr_id: row.id, p_since_day: sinceDay, p_tz: tz }),
+    admin
+      .from('scan_logs')
+      .select('scanned_at, country, city, device_type, os_name, browser_name')
+      .eq('qr_code_id', row.id)
+      .order('scanned_at', { ascending: false })
+      .limit(20),
+  ]);
+  if (agg.error) throw agg.error;
+  if (recent.error) throw recent.error;
+  const a = (agg.data ?? {}) as AnalyticsRpc;
+  const counts = new Map((a.by_day ?? []).map((d) => [String(d.date).slice(0, 10), Number(d.count) || 0]));
+  const byDay: { date: string; count: number }[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const key = dayKey(new Date(now.getTime() - i * 86_400_000), tz);
+    if (!byDay.length || byDay[byDay.length - 1].date !== key) byDay.push({ date: key, count: counts.get(key) ?? 0 });
+  }
+  return {
+    total: row.scan_count ?? 0,
+    today: Number(a.today) || 0,
+    byDay,
+    byCountry: a.by_country ?? {},
+    byCity: a.by_city ?? {},
+    byDevice: a.by_device ?? {},
+    byOs: a.by_os ?? {},
+    byBrowser: a.by_browser ?? {},
+    recent: (recent.data ?? []).map((r) => ({
+      scanned_at: r.scanned_at,
+      country: r.country ?? null,
+      city: r.city ?? null,
+      device_type: r.device_type ?? null,
+      os_name: r.os_name ?? null,
+      browser_name: r.browser_name ?? null,
+    })),
+  };
+}
+

@@ -1,0 +1,477 @@
+/**
+ * In-memory stand-in for the parts of supabase-js the server uses
+ * (PostgREST query builder subset, rpc, auth admin, storage). No network.
+ * RPCs mirror supabase/migrations/0004_rpc.sql.
+ */
+import crypto from 'node:crypto';
+
+type Row = Record<string, any>;
+type Err = { code: string; message: string; status?: number } | null;
+type Result = { data: any; error: Err; count?: number | null };
+
+const PK: Record<string, string> = { profiles: 'id', qr_codes: 'id', qr_secrets: 'qr_code_id', scan_logs: 'id' };
+
+let clock = Date.parse('2026-01-01T00:00:00Z');
+function nextTimestamp(): string {
+  clock += 1000;
+  return new Date(clock).toISOString();
+}
+
+function parseSelect(cols: string | undefined): ((row: Row) => Row) | null {
+  if (!cols || cols.trim() === '*') return null;
+  const parts = cols.split(',').map((s) => s.trim()).filter(Boolean);
+  const getters = parts.map((part) => {
+    let alias: string | null = null;
+    let expr = part;
+    const colon = part.indexOf(':');
+    if (colon > 0) {
+      alias = part.slice(0, colon).trim();
+      expr = part.slice(colon + 1).trim();
+    }
+    const m = /^(\w+)(?:(->>?)(\w+))?$/.exec(expr);
+    if (!m) throw new Error(`fake: unsupported select "${part}"`);
+    const [, col, arrow, key] = m;
+    const name = alias ?? (key ?? col);
+    return (row: Row): [string, unknown] => {
+      let v = row[col];
+      if (arrow) {
+        v = v && typeof v === 'object' ? v[key] : undefined;
+        if (v === undefined) v = null;
+        if (arrow === '->>' && v !== null) v = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      }
+      return [name, v === undefined ? null : v];
+    };
+  });
+  return (row) => Object.fromEntries(getters.map((g) => g(row)));
+}
+
+const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+class Query implements PromiseLike<Result> {
+  private op: 'select' | 'insert' | 'update' | 'delete' | 'upsert' = 'select';
+  private payload: any;
+  private filters: ((r: Row) => boolean)[] = [];
+  private projector: ((row: Row) => Row) | null = null;
+  private returning = false;
+  private countMode = false;
+  private headOnly = false;
+  private orderBy: { col: string; asc: boolean }[] = [];
+  private lim: number | null = null;
+  private from_: number | null = null;
+  private to_: number | null = null;
+  private mode: 'many' | 'single' | 'maybe' = 'many';
+
+  constructor(private db: FakeSupabase, private table: string) {}
+
+  select(cols?: string, opts?: { count?: string; head?: boolean }) {
+    if (this.op === 'select') {
+      this.projector = parseSelect(cols);
+      this.countMode = !!opts?.count;
+      this.headOnly = !!opts?.head;
+    } else {
+      this.returning = true;
+      this.projector = parseSelect(cols);
+    }
+    return this;
+  }
+  insert(values: Row | Row[]) {
+    this.op = 'insert';
+    this.payload = values;
+    return this;
+  }
+  upsert(values: Row | Row[], _opts?: unknown) {
+    this.op = 'upsert';
+    this.payload = values;
+    return this;
+  }
+  update(values: Row) {
+    this.op = 'update';
+    this.payload = values;
+    return this;
+  }
+  delete() {
+    this.op = 'delete';
+    return this;
+  }
+  eq(col: string, v: unknown) {
+    this.filters.push((r) => r[col] === v);
+    return this;
+  }
+  neq(col: string, v: unknown) {
+    this.filters.push((r) => r[col] !== v);
+    return this;
+  }
+  in(col: string, vs: unknown[]) {
+    this.filters.push((r) => vs.includes(r[col]));
+    return this;
+  }
+  gte(col: string, v: any) {
+    this.filters.push((r) => r[col] >= v);
+    return this;
+  }
+  lte(col: string, v: any) {
+    this.filters.push((r) => r[col] <= v);
+    return this;
+  }
+  gt(col: string, v: any) {
+    this.filters.push((r) => r[col] > v);
+    return this;
+  }
+  lt(col: string, v: any) {
+    this.filters.push((r) => r[col] < v);
+    return this;
+  }
+  order(col: string, opts?: { ascending?: boolean }) {
+    this.orderBy.push({ col, asc: opts?.ascending !== false });
+    return this;
+  }
+  limit(n: number) {
+    this.lim = n;
+    return this;
+  }
+  range(a: number, b: number) {
+    this.from_ = a;
+    this.to_ = b;
+    return this;
+  }
+  single() {
+    this.mode = 'single';
+    return this;
+  }
+  maybeSingle() {
+    this.mode = 'maybe';
+    return this;
+  }
+
+  then<A = Result, B = never>(ok?: ((v: Result) => A | PromiseLike<A>) | null, bad?: ((e: any) => B | PromiseLike<B>) | null): PromiseLike<A | B> {
+    let result: Result;
+    try {
+      result = this.run();
+    } catch (e) {
+      return Promise.reject(e).then(ok, bad);
+    }
+    return Promise.resolve(result).then(ok, bad);
+  }
+
+  private matches(): Row[] {
+    return this.db.rows(this.table).filter((r) => this.filters.every((f) => f(r)));
+  }
+
+  private finish(rows: Row[], count?: number): Result {
+    let out = rows;
+    for (const o of [...this.orderBy].reverse()) {
+      out = [...out].sort((a, b) => (a[o.col] === b[o.col] ? 0 : (a[o.col] > b[o.col] ? 1 : -1) * (o.asc ? 1 : -1)));
+    }
+    if (this.from_ !== null) out = out.slice(this.from_, (this.to_ ?? out.length) + 1);
+    if (this.lim !== null) out = out.slice(0, this.lim);
+    const proj = this.projector;
+    const data = out.map((r) => clone(proj ? proj(r) : r));
+    if (this.headOnly) return { data: null, error: null, count: count ?? rows.length };
+    if (this.mode === 'single') {
+      if (data.length !== 1) return { data: null, error: { code: 'PGRST116', message: 'not single' } };
+      return { data: data[0], error: null };
+    }
+    if (this.mode === 'maybe') {
+      if (data.length > 1) return { data: null, error: { code: 'PGRST116', message: 'multiple' } };
+      return { data: data[0] ?? null, error: null };
+    }
+    return { data, error: null, ...(this.countMode ? { count: count ?? rows.length } : {}) };
+  }
+
+  private run(): Result {
+    const t = this.db.failTables.get(this.table);
+    if (t) return { data: null, error: t };
+    switch (this.op) {
+      case 'select': {
+        const rows = this.matches();
+        return this.finish(rows, rows.length);
+      }
+      case 'insert':
+      case 'upsert': {
+        const list = (Array.isArray(this.payload) ? this.payload : [this.payload]).map(clone);
+        const out: Row[] = [];
+        for (const v of list) {
+          const res = this.db.insertRow(this.table, v, this.op === 'upsert');
+          if (res.error) return { data: null, error: res.error };
+          out.push(res.row!);
+        }
+        return this.returning ? this.finish(out) : { data: null, error: null };
+      }
+      case 'update': {
+        const rows = this.matches();
+        for (const r of rows) Object.assign(r, clone(this.payload));
+        return this.returning ? this.finish(rows) : { data: null, error: null };
+      }
+      case 'delete': {
+        const rows = this.matches();
+        for (const r of rows) this.db.deleteRow(this.table, r);
+        return this.returning ? this.finish(rows) : { data: null, error: null };
+      }
+    }
+  }
+}
+
+function rpcError(message: string, code = 'P0001'): { data: null; error: Err } {
+  return { data: null, error: { code, message } };
+}
+
+function zoneDay(date: Date, tz: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
+
+export interface FakeUser {
+  id: string;
+  email: string;
+}
+
+export class FakeSupabase {
+  tables: Record<string, Row[]> = { profiles: [], qr_codes: [], qr_secrets: [], scan_logs: [] };
+  tokens = new Map<string, FakeUser>();
+  authUsers = new Map<string, FakeUser>();
+  storageObjects = new Map<string, Set<string>>([
+    ['qrcodes', new Set()],
+    ['qrfiles', new Set()],
+  ]);
+  missingRpcs = new Set<string>();
+  failTables = new Map<string, Err>();
+  rpcCalls: { name: string; args: any }[] = [];
+  private logSeq = 0;
+
+  rows(table: string): Row[] {
+    if (!this.tables[table]) this.tables[table] = [];
+    return this.tables[table];
+  }
+
+  insertRow(table: string, v: Row, upsert: boolean): { row?: Row; error?: Err } {
+    const pk = PK[table] ?? 'id';
+    const rows = this.rows(table);
+    if (table === 'scan_logs' && v.id === undefined) v.id = ++this.logSeq;
+    if (table === 'qr_codes') {
+      v = { scan_count: 0, is_active: true, tz: 'Asia/Ulaanbaatar', config: {}, created_at: nextTimestamp(), ...v };
+      if (!v.id) v.id = crypto.randomUUID();
+    }
+    if (table === 'profiles') v = { role: 'user', qr_limit: 10, allowed_qr_types: null, expires_at: null, created_at: nextTimestamp(), ...v };
+    if (table === 'scan_logs') v = { scanned_at: new Date().toISOString(), ...v };
+    const existing = rows.find((r) => r[pk] === v[pk]);
+    if (existing) {
+      if (!upsert) return { error: { code: '23505', message: 'duplicate key' } };
+      Object.assign(existing, v);
+      return { row: existing };
+    }
+    rows.push(v);
+    return { row: v };
+  }
+
+  deleteRow(table: string, row: Row): void {
+    const rows = this.rows(table);
+    const i = rows.indexOf(row);
+    if (i >= 0) rows.splice(i, 1);
+    if (table === 'qr_codes') {
+      for (const t of ['scan_logs', 'qr_secrets']) {
+        for (const r of this.rows(t).filter((x) => x.qr_code_id === row.id)) this.deleteRow(t, r);
+      }
+    }
+    if (table === 'profiles') {
+      for (const r of this.rows('qr_codes').filter((x) => x.user_id === row.id)) this.deleteRow('qr_codes', r);
+    }
+  }
+
+  from(table: string) {
+    return new Query(this, table);
+  }
+
+  // ------------------------------------------------------------------ helpers for tests
+  addUser(opts: Partial<Row> & { email: string; role?: 'user' | 'admin' }): { user: FakeUser; token: string } {
+    const user = { id: crypto.randomUUID(), email: opts.email };
+    this.authUsers.set(user.id, user);
+    const token = `tok_${crypto.randomBytes(12).toString('hex')}`;
+    this.tokens.set(token, user);
+    const { email: _e, ...rest } = opts;
+    this.insertRow('profiles', { id: user.id, email: user.email, ...rest }, false);
+    return { user, token };
+  }
+
+  addQr(row: Row): Row {
+    return this.insertRow('qr_codes', clone(row), false).row!;
+  }
+
+  // ------------------------------------------------------------------ rpc
+  private checkQuota(userId: string, type: string, n: number): string | null {
+    const prof = this.rows('profiles').find((p) => p.id === userId);
+    if (!prof) return 'no_profile';
+    if (prof.role === 'admin') return null;
+    if (prof.expires_at && Date.parse(prof.expires_at) <= Date.now()) return 'account_expired';
+    const allowed = prof.allowed_qr_types;
+    if (Array.isArray(allowed) && allowed.length && !allowed.includes(type)) return 'type_not_allowed';
+    const cnt = this.rows('qr_codes').filter((q) => q.user_id === userId).length;
+    if (cnt + n > (prof.qr_limit ?? 0)) return 'quota_exceeded';
+    return null;
+  }
+
+  private insertQr(userId: string, row: Row): { row?: Row; error?: Err } {
+    return this.insertRow(
+      'qr_codes',
+      {
+        id: row.id ?? crypto.randomUUID(),
+        user_id: userId,
+        title: row.title ?? '',
+        description: row.description ?? null,
+        type: row.type,
+        target_url: row.target_url ?? null,
+        config: row.config ?? {},
+        bio_data: row.bio_data ?? null,
+        expires_at: row.expires_at ?? null,
+        scan_limit: row.scan_limit ?? null,
+        is_active: true,
+        tz: row.tz ?? 'Asia/Ulaanbaatar',
+        routing_rules: row.routing_rules ?? null,
+        qr_image_url: row.qr_image_url ?? null,
+        file_url: row.file_url ?? null,
+        file_type: row.file_type ?? null,
+        scan_count: 0,
+      },
+      false,
+    );
+  }
+
+  async rpc(name: string, args: any = {}): Promise<Result> {
+    this.rpcCalls.push({ name, args: clone(args) });
+    if (this.missingRpcs.has(name)) return rpcError(`Could not find the function public.${name}`, 'PGRST202');
+    switch (name) {
+      case 'create_qr_code': {
+        const q = this.checkQuota(args.p_user_id, args.p_quota_type, 1);
+        if (q) return rpcError(q);
+        const res = this.insertQr(args.p_user_id, args.p_row);
+        if (res.error) return { data: null, error: res.error };
+        if (args.p_password_hash) this.insertRow('qr_secrets', { qr_code_id: res.row!.id, password_hash: args.p_password_hash }, false);
+        return { data: clone(res.row), error: null };
+      }
+      case 'create_qr_codes_bulk': {
+        const q = this.checkQuota(args.p_user_id, args.p_quota_type, args.p_rows.length);
+        if (q) return rpcError(q);
+        const out: Row[] = [];
+        for (const r of args.p_rows) {
+          const res = this.insertQr(args.p_user_id, r);
+          if (res.error) return { data: null, error: res.error };
+          out.push(clone(res.row!));
+        }
+        return { data: out, error: null };
+      }
+      case 'record_scan': {
+        const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
+        if (!q || q.is_active === false) return { data: false, error: null };
+        if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return { data: false, error: null };
+        let lim = q.scan_limit;
+        const legacy = q.config?.scanLimit;
+        if (lim == null && /^[0-9]{1,9}$/.test(String(legacy ?? ''))) lim = Number(legacy) || null;
+        if (lim != null && (q.scan_count ?? 0) >= lim) return { data: false, error: null };
+        q.scan_count = (q.scan_count ?? 0) + 1;
+        this.insertRow(
+          'scan_logs',
+          {
+            qr_code_id: q.id, ip_address: args.p_ip_anon, ip_hash: args.p_ip_hash, user_agent: args.p_ua,
+            device_type: args.p_device, os_name: args.p_os, browser_name: args.p_browser, country: args.p_country, city: args.p_city,
+          },
+          false,
+        );
+        return { data: true, error: null };
+      }
+      case 'sync_scan_counts': {
+        let n = 0;
+        for (const q of this.rows('qr_codes')) {
+          const c = this.rows('scan_logs').filter((s) => s.qr_code_id === q.id).length;
+          if (q.scan_count !== c) {
+            q.scan_count = c;
+            n++;
+          }
+        }
+        return { data: n, error: null };
+      }
+      case 'qr_analytics': {
+        const tz = args.p_tz;
+        const logs = this.rows('scan_logs').filter((s) => s.qr_code_id === args.p_qr_id && zoneDay(new Date(s.scanned_at), tz) >= args.p_since_day);
+        const group = (key: (s: Row) => string) => {
+          const o: Record<string, number> = {};
+          for (const s of logs) {
+            const k = key(s) || 'Unknown';
+            o[k] = (o[k] ?? 0) + 1;
+          }
+          return o;
+        };
+        const byDay = group((s) => zoneDay(new Date(s.scanned_at), tz));
+        return {
+          data: {
+            today: logs.filter((s) => zoneDay(new Date(s.scanned_at), tz) === zoneDay(new Date(), tz)).length,
+            by_day: Object.entries(byDay).sort().map(([date, count]) => ({ date, count })),
+            by_country: group((s) => s.country),
+            by_city: group((s) => s.city),
+            by_device: group((s) => s.device_type),
+            by_os: group((s) => s.os_name),
+            by_browser: group((s) => s.browser_name),
+          },
+          error: null,
+        };
+      }
+      default:
+        return rpcError(`Could not find the function public.${name}`, 'PGRST202');
+    }
+  }
+
+  // ------------------------------------------------------------------ auth
+  auth = {
+    getUser: async (token: string) => {
+      const user = this.tokens.get(token);
+      if (!user || !this.authUsers.has(user.id)) return { data: { user: null }, error: { code: 'bad_jwt', message: 'invalid JWT', status: 401 } };
+      return { data: { user: { id: user.id, email: user.email } }, error: null };
+    },
+    admin: {
+      createUser: async (opts: { email: string; password: string }) => {
+        if ([...this.authUsers.values()].some((u) => u.email === opts.email)) {
+          return { data: { user: null }, error: { code: 'email_exists', message: 'exists', status: 422 } };
+        }
+        const user = { id: crypto.randomUUID(), email: opts.email };
+        this.authUsers.set(user.id, user);
+        return { data: { user }, error: null };
+      },
+      deleteUser: async (id: string) => {
+        if (!this.authUsers.delete(id)) return { data: null, error: { code: 'user_not_found', message: 'not found', status: 404 } };
+        return { data: {}, error: null };
+      },
+      getUserById: async (id: string) => {
+        const u = this.authUsers.get(id);
+        return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { code: 'user_not_found', message: 'nf', status: 404 } };
+      },
+    },
+  };
+
+  // ------------------------------------------------------------------ storage
+  storage = {
+    from: (bucket: string) => {
+      const objects = this.storageObjects.get(bucket) ?? new Set<string>();
+      this.storageObjects.set(bucket, objects);
+      return {
+        list: async (prefix: string, opts: { limit?: number; offset?: number } = {}) => {
+          const base = prefix ? `${prefix.replace(/\/+$/, '')}/` : '';
+          const names = new Map<string, boolean>();
+          for (const p of objects) {
+            if (!p.startsWith(base)) continue;
+            const rest = p.slice(base.length);
+            const [head, ...more] = rest.split('/');
+            names.set(head, more.length > 0 || names.get(head) === true);
+          }
+          const items = [...names.entries()].sort().map(([name, isFolder]) => ({ name, id: isFolder ? null : `obj_${name}` }));
+          const offset = opts.offset ?? 0;
+          return { data: items.slice(offset, offset + (opts.limit ?? 100)), error: null };
+        },
+        remove: async (paths: string[]) => {
+          const removed = paths.filter((p) => objects.delete(p));
+          return { data: removed.map((name) => ({ name })), error: null };
+        },
+        createSignedUrl: async (path: string, ttl: number) => {
+          if (!objects.has(path)) return { data: null, error: { code: 'not_found', message: 'Object not found' } };
+          return { data: { signedUrl: `https://test.supabase.co/storage/v1/object/sign/${bucket}/${path}?token=t&ttl=${ttl}` }, error: null };
+        },
+      };
+    },
+  };
+}

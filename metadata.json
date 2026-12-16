@@ -1,5 +1,0 @@
-{
-  "name": "QR Code Manager Pro",
-  "description": "Мэргэжлийн түвшний QR код үүсгэгч болон удирдлагын систем. Supabase ашиглан QR кодоо хянаж, уншилт болон хугацааг тохируулаарай.",
-  "requestFramePermissions": []
-}

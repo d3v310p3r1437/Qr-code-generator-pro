@@ -1,0 +1,158 @@
+import { Router, type Request, type Response } from 'express';
+import bcrypt from 'bcrypt';
+import {
+  PayloadError, buildICalendar, buildVCard, safeFileName, vcardFileName, DEFAULT_TZ, type VCardContent,
+} from '../../shared/qr/payloads.js';
+import { getAdmin } from '../lib/auth.js';
+import { appOrigin } from '../lib/env.js';
+import { asyncHandler, sendError } from '../lib/errors.js';
+import { gateFailure, loadGateRecord, type GateRecord } from '../lib/gate.js';
+import { attachmentHeader, publicContent, vcardSource } from '../lib/publicContent.js';
+import type { Limiters } from '../lib/rateLimits.js';
+import { publicFileUrl } from '../lib/storage.js';
+import { hasValidUnlock, setUnlockCookie } from '../lib/unlock.js';
+import { unlockSchema } from '../lib/validation.js';
+
+const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app']);
+
+/** Applies the /r gate for the public API. Sends the error and returns null on failure. */
+async function gatedRecord(req: Request, res: Response, types: Set<string>): Promise<GateRecord | null> {
+  res.set('Cache-Control', 'no-store');
+  const rec = await loadGateRecord(getAdmin(res), String(req.params.id));
+  if (!rec || !types.has(rec.row.type)) {
+    sendError(res, 'not_found');
+    return null;
+  }
+  const failure = gateFailure(rec);
+  if (failure === 'not_found') {
+    sendError(res, 'not_found');
+    return null;
+  }
+  if (failure === 'expired') {
+    sendError(res, 'expired');
+    return null;
+  }
+  if (failure === 'limit') {
+    sendError(res, 'limit_reached');
+    return null;
+  }
+  if (rec.passwordHash && !hasValidUnlock(req.cookies, rec.row.id)) {
+    sendError(res, 'password_required');
+    return null;
+  }
+  return rec;
+}
+
+/** vCard text, dropping fields a legacy row stored in a form the builder rejects. */
+export function lenientVCard(content: VCardContent): string | null {
+  const c: Record<string, string | undefined> = { ...content };
+  for (let i = 0; i < 12; i++) {
+    try {
+      return buildVCard(c);
+    } catch (e) {
+      if (!(e instanceof PayloadError) || c[e.field] === undefined || e.field === 'firstName') return null;
+      delete c[e.field];
+    }
+  }
+  return null;
+}
+
+export function publicRouter(limiters: Limiters): Router {
+  const router = Router();
+
+  router.get(
+    '/public/qr-codes/:id',
+    asyncHandler(async (req, res) => {
+      const rec = await gatedRecord(req, res, PAGE_TYPES);
+      if (!rec) return;
+      const { row } = rec;
+      const body: Record<string, unknown> = {
+        id: row.id,
+        type: row.type,
+        title: row.title ?? '',
+        content: publicContent(row.type, row.bio_data),
+      };
+      if (row.type === 'file') {
+        body.file_url = await publicFileUrl(getAdmin(res), row.file_url);
+        body.file_type = row.file_type ?? null;
+      }
+      res.json(body);
+    }),
+  );
+
+  router.post(
+    '/public/qr-codes/:id/unlock',
+    limiters.unlock,
+    asyncHandler(async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const parsed = unlockSchema.safeParse(req.body);
+      if (!parsed.success) return sendError(res, 'validation');
+      const rec = await loadGateRecord(getAdmin(res), String(req.params.id));
+      const failure = gateFailure(rec);
+      if (failure === 'not_found' || !rec) return sendError(res, 'not_found');
+      if (failure === 'expired') return sendError(res, 'expired');
+      if (failure === 'limit') return sendError(res, 'limit_reached');
+      if (!rec.passwordHash) {
+        res.status(204).end();
+        return;
+      }
+      let ok: boolean;
+      try {
+        ok = await bcrypt.compare(parsed.data.password, rec.passwordHash);
+      } catch {
+        ok = false;
+      }
+      if (!ok) return sendError(res, 'wrong_password');
+      setUnlockCookie(res, rec.row.id);
+      res.status(204).end();
+    }),
+  );
+
+  router.get(
+    '/public/qr-codes/:id/vcard',
+    asyncHandler(async (req, res) => {
+      const rec = await gatedRecord(req, res, new Set(['vcard', 'mini_web_contact']));
+      if (!rec) return;
+      const source = vcardSource(rec.row.type, rec.row.bio_data);
+      const text = lenientVCard(source);
+      if (!text) return sendError(res, 'not_found');
+      res.set('Content-Type', 'text/vcard; charset=utf-8');
+      res.set('Content-Disposition', attachmentHeader(vcardFileName(source), 'contact.vcf'));
+      res.send(text);
+    }),
+  );
+
+  router.get(
+    '/public/qr-codes/:id/ics',
+    asyncHandler(async (req, res) => {
+      const rec = await gatedRecord(req, res, new Set(['event']));
+      if (!rec) return;
+      const content = publicContent('event', rec.row.bio_data) as Record<string, string>;
+      const origin = appOrigin(req);
+      const host = origin ? new URL(origin).host : 'qr-code-generator-pro.local';
+      let text: string;
+      try {
+        text = buildICalendar(
+          {
+            title: content.title || rec.row.title || '',
+            description: content.description,
+            location: content.location,
+            startDate: content.startDate,
+            endDate: content.endDate,
+            tz: content.tz || rec.row.tz || DEFAULT_TZ,
+          },
+          { uid: `${rec.row.id}@${host}` },
+        );
+      } catch (e) {
+        if (e instanceof PayloadError) return sendError(res, 'not_found');
+        throw e;
+      }
+      const name = `${safeFileName(content.title || rec.row.title || 'event')}.ics`;
+      res.set('Content-Type', 'text/calendar; charset=utf-8');
+      res.set('Content-Disposition', attachmentHeader(name, 'event.ics'));
+      res.send(text);
+    }),
+  );
+
+  return router;
+}
