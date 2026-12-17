@@ -40,7 +40,7 @@ export async function downloadQrLazy(row: QrRow, format: Exclude<Format, 'print'
  * label, drawn with the same renderer as the download. Label typing is
  * debounced so the preview does not redraw on every key.
  */
-function FilePreview({ row, frame, label }: { row: QrRow; frame: FrameId; label: string }) {
+function FilePreview({ row, frame, label, sheet }: { row: QrRow; frame: FrameId; label: string; sheet: boolean }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const text = frameLabel(label, row.style?.caption);
@@ -78,7 +78,7 @@ function FilePreview({ row, frame, label }: { row: QrRow; frame: FrameId; label:
           <span className="block w-[160px] h-[160px] rounded-lg bg-line/60 motion-safe:animate-pulse" aria-hidden="true" />
         )}
       </div>
-      <figcaption className="text-[13px] text-muted">Урьдчилсан харагдац</figcaption>
+      <figcaption className="text-[13px] text-muted">{sheet ? 'Хуудсан дээрх нэг код ингэж харагдана' : 'Урьдчилсан харагдац'}</figcaption>
     </figure>
   );
 }
@@ -152,7 +152,7 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
         </>
       }
     >
-      {row && <FilePreview row={row} frame={activeFrame} label={label} />}
+      {row && <FilePreview row={row} frame={activeFrame} label={label} sheet={isPrint} />}
 
       <fieldset className="border-0 m-0 p-0 min-w-0">
         <legend className="lbl p-0">Файлын төрөл</legend>
