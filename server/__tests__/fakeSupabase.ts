@@ -252,6 +252,7 @@ export class FakeSupabase {
     }
     if (table === 'profiles') v = { role: 'user', qr_limit: 10, allowed_qr_types: null, expires_at: null, created_at: nextTimestamp(), ...v };
     if (table === 'scan_logs') v = { scanned_at: new Date().toISOString(), ...v };
+    if (table === 'feedback_responses') v = { id: crypto.randomUUID(), created_at: new Date().toISOString(), comment: null, contact: null, ...v };
     const existing = rows.find((r) => r[pk] === v[pk]);
     if (existing) {
       if (!upsert) return { error: { code: '23505', message: 'duplicate key' } };
@@ -267,7 +268,7 @@ export class FakeSupabase {
     const i = rows.indexOf(row);
     if (i >= 0) rows.splice(i, 1);
     if (table === 'qr_codes') {
-      for (const t of ['scan_logs', 'qr_secrets']) {
+      for (const t of ['scan_logs', 'qr_secrets', 'feedback_responses']) {
         for (const r of this.rows(t).filter((x) => x.qr_code_id === row.id)) this.deleteRow(t, r);
       }
     }

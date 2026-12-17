@@ -11,9 +11,14 @@ import { attachmentHeader, publicContent, vcardSource } from '../lib/publicConte
 import type { Limiters } from '../lib/rateLimits.js';
 import { publicFileUrl } from '../lib/storage.js';
 import { hasValidUnlock, setUnlockCookie } from '../lib/unlock.js';
-import { unlockSchema } from '../lib/validation.js';
+import { feedbackAnswerSchema, unlockSchema } from '../lib/validation.js';
+import { clientIp, hashIp } from '../lib/scan.js';
+import { FEEDBACK_LIMITS, cleanAnswerText, sanitizeFeedback } from '../../shared/qr/feedback.js';
 
-const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu']);
+const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu', 'feedback']);
+
+/** Two answers from one address within this time count as one (a double tap). */
+const FEEDBACK_REPEAT_MS = 60_000;
 
 /** Applies the /r gate for the public API. Sends the error and returns null on failure. */
 async function gatedRecord(req: Request, res: Response, types: Set<string>): Promise<GateRecord | null> {
@@ -105,6 +110,47 @@ export function publicRouter(limiters: Limiters): Router {
       if (!ok) return sendError(res, 'wrong_password');
       setUnlockCookie(res, rec.row.id);
       res.status(204).end();
+    }),
+  );
+
+  router.post(
+    '/public/qr-codes/:id/feedback',
+    limiters.feedback,
+    asyncHandler(async (req, res) => {
+      const parsed = feedbackAnswerSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.set('Cache-Control', 'no-store');
+        return sendError(res, 'validation');
+      }
+      const rec = await gatedRecord(req, res, new Set(['feedback']));
+      if (!rec) return;
+      const form = sanitizeFeedback(rec.row.bio_data);
+      const admin = getAdmin(res);
+      const ipHash = hashIp(clientIp(req));
+      if (ipHash) {
+        const since = new Date(Date.now() - FEEDBACK_REPEAT_MS).toISOString();
+        const recent = await admin
+          .from('feedback_responses')
+          .select('id')
+          .eq('qr_code_id', rec.row.id)
+          .eq('ip_hash', ipHash)
+          .gte('created_at', since)
+          .limit(1);
+        if (recent.error) throw recent.error;
+        if (recent.data?.length) {
+          res.status(201).json({ ok: true });
+          return;
+        }
+      }
+      const { error } = await admin.from('feedback_responses').insert({
+        qr_code_id: rec.row.id,
+        rating: parsed.data.rating,
+        comment: form.ask_comment ? cleanAnswerText(parsed.data.comment, FEEDBACK_LIMITS.comment, true) : null,
+        contact: form.ask_contact ? cleanAnswerText(parsed.data.contact, FEEDBACK_LIMITS.contact, false) : null,
+        ip_hash: ipHash || null,
+      });
+      if (error) throw error;
+      res.status(201).json({ ok: true });
     }),
   );
 

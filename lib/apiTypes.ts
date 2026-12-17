@@ -1,5 +1,8 @@
 import type { QrType, RoutingRule, WifiEncryption, VCardContent, EventContent } from '../shared/qr/payloads';
 import type { MenuContent } from '../shared/qr/menu';
+import type { FeedbackContent, FeedbackResponse, FeedbackSummary } from '../shared/qr/feedback';
+
+export type { FeedbackContent, FeedbackResponse, FeedbackSummary };
 
 export type { QrType, RoutingRule, WifiEncryption, VCardContent, EventContent };
 
@@ -62,7 +65,8 @@ export type QrContent =
   | { iosUrl: string; androidUrl: string; fallbackUrl?: string }
   | { fileName: string; size?: number }
   | BioContent
-  | MenuContent;
+  | MenuContent
+  | FeedbackContent;
 
 /** A QR row as the API returns it. */
 export interface QrRow {

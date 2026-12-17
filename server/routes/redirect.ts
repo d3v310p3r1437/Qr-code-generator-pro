@@ -66,6 +66,8 @@ export function destinationFor(rec: GateRecord, scan: ScanContext): string | nul
       return `/c/${id}`;
     case 'event':
       return `/e/${id}`;
+    case 'feedback':
+      return `/f/${id}`;
     case 'menu':
       return `/m/${id}`;
     case 'app': {

@@ -42,6 +42,15 @@ export function createLimiters() {
       keyGenerator: (req, res) => `u:${(res.locals.auth as { userId?: string } | undefined)?.userId ?? ipKey(req)}`,
       handler: jsonLimited,
     }),
+    /** Feedback answers: 5 per 10 minutes per IP and QR. */
+    feedback: rateLimit({
+      windowMs: 10 * 60_000,
+      limit: 5,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      keyGenerator: (req) => `${ipKey(req)}|${String(req.params.id ?? '')}`,
+      handler: jsonLimited,
+    }),
     /** Scans: 30 per minute per IP and QR (shared IPs behind CGNAT stay usable across codes). */
     scan: rateLimit({
       windowMs: 60_000,

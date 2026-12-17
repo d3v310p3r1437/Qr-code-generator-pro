@@ -6,6 +6,7 @@ import { describedBy, ErrorText, Section, SecretField, TextArea, TextField, useF
 import type { ContentState, VCardState } from './helpers';
 import { BioEditor } from './BioEditor';
 import { MenuEditor } from './MenuEditor';
+import { FeedbackEditor } from './FeedbackEditor';
 import { FileField } from './FileField';
 import { BulkForm, type BulkState } from './BulkForm';
 import { OrganizeFields, UtmFields } from './OrganizeFields';
@@ -73,6 +74,7 @@ export function ContentForm(props: ContentFormProps) {
       {type === 'menu' && (
         <MenuEditor uid={props.ownerId} menu={c.menu} onChange={(fn) => setContent((s) => ({ ...s, menu: fn(s.menu) }))} onBusy={props.onBusy} />
       )}
+      {type === 'feedback' && <FeedbackEditor value={c.feedback} onChange={(fn) => setContent((s) => ({ ...s, feedback: fn(s.feedback) }))} />}
       {type === 'file' && (
         <FileField uid={props.ownerId} qrId={props.qrId} file={c.file} onChange={(file) => setContent((s) => ({ ...s, file }))} onBusy={props.onBusy} />
       )}
