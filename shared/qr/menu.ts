@@ -85,8 +85,8 @@ export function parsePrice(input: string | number | null | undefined): number | 
   }
   const raw = input.trim().replace(/₮|төг(рөг)?\.?$/i, '').trim();
   if (!raw) return undefined;
-  if (!/^\d{1,3}([ ,. ]\d{3})*$|^\d+$/.test(raw)) return null;
-  const n = Number(raw.replace(/[ ,. ]/g, ''));
+  if (!/^\d{1,3}([ ,.\u00a0]\d{3})*$|^\d+$/.test(raw)) return null;
+  const n = Number(raw.replace(/[ ,.\u00a0]/g, ''));
   return Number.isSafeInteger(n) && n <= MENU_LIMITS.price ? n : null;
 }
 
