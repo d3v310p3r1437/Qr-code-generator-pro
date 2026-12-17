@@ -1,3 +1,4 @@
+import { InstallHint } from '../components/InstallHint';
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch, mapError } from '../lib/api';
@@ -139,6 +140,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-2">
+      <InstallHint />
       <div className="flex flex-wrap justify-between items-end gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">Миний QR кодууд</h1>
