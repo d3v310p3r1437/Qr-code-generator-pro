@@ -2,6 +2,9 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { EMPTY_ORGANIZE, organizeErrors, organizeFromRow, organizeInput, type OrganizeState } from './organize';
 import { Link } from 'react-router-dom';
 import { PageLoader } from '../ui/Spinner';
+import { useToast } from '../ui/Toast';
+import { DownloadDialog } from '../DownloadDialog';
+import { copyText } from '../qrMeta';
 import { apiFetch, ApiError, mapError } from '../../lib/api';
 import type { Me, QrInput, QrRow, QrStyle } from '../../lib/apiTypes';
 import {
@@ -171,6 +174,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   const [apiError, setApiError] = useState('');
   const [summary, setSummary] = useState<SummaryItem[] | null>(null);
   const [savedRow, setSavedRow] = useState<QrRow | null>(null);
+  const [moreFormats, setMoreFormats] = useState(false);
+  const toast = useToast();
   const [imageError, setImageError] = useState('');
   const [progress, setProgress] = useState<{ label: string; done: number; total: number; cancellable: boolean } | null>(null);
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
@@ -732,7 +737,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     return {
       heading: `«${row.title}» хадгалагдлаа`,
       note: dynamic
-        ? `Богино холбоос: ${link}. Очих хаяг, хамгаалалтыг жагсаалтаас хүссэн үедээ засна.`
+        ? 'Кодонд доорх богино холбоос бичигдсэн. Очих хаяг, хамгаалалтыг хүссэн үедээ засахад хэвлэсэн код хэвээрээ ажиллана.'
         : isEdit
           ? 'Шинэ код үүслээ. Хуучин хэвлэсэн кодын оронд үүнийг ашиглана уу.'
           : 'Код таны жагсаалтад нэмэгдлээ.',
@@ -743,6 +748,14 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       anotherLabel: isEdit ? 'Үргэлжлүүлэн засах' : 'Өөр QR үүсгэх',
       imageError,
       onRetryImage: imageError ? retryImages : undefined,
+      link: dynamic ? link : undefined,
+      onCopyLink: dynamic
+        ? async () => {
+            if (await copyText(link)) toast.success('Богино холбоос хуулагдлаа');
+            else toast.error('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.');
+          }
+        : undefined,
+      onMoreFormats: () => setMoreFormats(true),
     };
   })();
 
@@ -853,6 +866,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             saved={savedInfo}
           />
         </div>
+        <DownloadDialog row={moreFormats && phase === 'saved' ? savedRow : null} onClose={() => setMoreFormats(false)} />
         <div className="cq-mbar" role="region" aria-label="Товч үйлдэл">
           <div className="cq-mbar-qr" aria-hidden="true">
             <QrPreview data={deferredData} style={deferredStyle} size={52} dimmed={!complete} />

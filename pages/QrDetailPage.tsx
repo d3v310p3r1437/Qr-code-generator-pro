@@ -127,7 +127,7 @@ export default function QrDetailPage() {
       {back}
 
       <div className="flex flex-wrap gap-6 items-center">
-        <QrThumb row={row} size={112} alt={`«${row.title}» QR код`} />
+        <QrThumb row={row} size={144} alt={`«${row.title}» QR код`} />
         <div className="flex-[1_1_420px] flex flex-col gap-2 min-w-0">
           <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0 break-words">{row.title}</h1>
           <div className="flex flex-wrap gap-x-3 gap-y-2 items-center">

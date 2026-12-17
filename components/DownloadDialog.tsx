@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Dialog } from './ui/Dialog';
 import { useToast } from './ui/Toast';
 import type { QrRow } from '../lib/apiTypes';
@@ -33,6 +33,54 @@ const SIZES = [512, 1024, 2048];
 export async function downloadQrLazy(row: QrRow, format: Exclude<Format, 'print'>, px?: number) {
   const mod = await import('../lib/qrRender');
   await mod.downloadQr(row, format, px);
+}
+
+/**
+ * A small live picture of what will be saved: the code with its frame and
+ * label, drawn with the same renderer as the download. Label typing is
+ * debounced so the preview does not redraw on every key.
+ */
+function FilePreview({ row, frame, label }: { row: QrRow; frame: FrameId; label: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const text = frameLabel(label, row.style?.caption);
+
+  useEffect(() => {
+    const data = qrDataForRow(row);
+    if (!data) return;
+    let alive = true;
+    const t = window.setTimeout(async () => {
+      try {
+        const mod = await import('../lib/printRender');
+        const canvas = await mod.renderFramedCanvas(data, row.style, frame, text, 360);
+        if (alive) {
+          setSrc(canvas.toDataURL('image/png'));
+          setFailed(false);
+        }
+      } catch {
+        if (alive) setFailed(true);
+      }
+    }, 200);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [row, frame, text]);
+
+  return (
+    <figure className="m-0 flex flex-col items-center gap-2 rounded-xl bg-paper p-4">
+      <div className="grid place-items-center w-[180px] min-h-[180px]">
+        {src ? (
+          <img src={src} alt={frame === 'none' ? 'Татах кодны урьдчилсан харагдац' : `«${text}» бичигтэй хүрээтэй кодны урьдчилсан харагдац`} className="max-w-full h-auto max-h-[240px] object-contain" />
+        ) : failed ? (
+          <span className="text-[13px] text-muted text-center">Урьдчилж харуулж чадсангүй. Татахад нөлөөлөхгүй.</span>
+        ) : (
+          <span className="block w-[160px] h-[160px] rounded-lg bg-line/60 motion-safe:animate-pulse" aria-hidden="true" />
+        )}
+      </div>
+      <figcaption className="text-[13px] text-muted">Урьдчилсан харагдац</figcaption>
+    </figure>
+  );
 }
 
 function mm(n: number): string {
@@ -93,8 +141,8 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
       open={!!row}
       onClose={onClose}
       busy={busy}
-      title={row ? `«${row.title}»-ыг татах` : ''}
-      description="Файлын төрлөө сонгоно уу."
+      title="QR код татах"
+      description={row ? `«${row.title}». Файлын төрөл, хүрээгээ сонгоно уу.` : undefined}
       footer={
         <>
           <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>Болих</button>
@@ -104,6 +152,8 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
         </>
       }
     >
+      {row && <FilePreview row={row} frame={activeFrame} label={label} />}
+
       <fieldset className="border-0 m-0 p-0 min-w-0">
         <legend className="lbl p-0">Файлын төрөл</legend>
         <div className="grid gap-2">

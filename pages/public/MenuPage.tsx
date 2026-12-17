@@ -64,17 +64,7 @@ export default function MenuPage() {
       </header>
 
       {sections.length > 1 && (
-        <nav aria-label={ui.sections} className="sticky top-0 z-10 bg-surface border-b border-line overflow-x-auto">
-          <ul className="max-w-[640px] mx-auto flex gap-2 px-4 py-2 m-0 list-none whitespace-nowrap">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#sec-${s.id}`} className="inline-flex min-h-10 items-center px-3 rounded-full bg-paper text-[14px] font-semibold text-ink no-underline">
-                  {localizedText(s.name, lang)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SectionNav label={ui.sections} theme={theme} onTheme={onTheme} items={sections.map((s) => ({ id: s.id, name: localizedText(s.name, lang) }))} />
       )}
 
       <main id="main" className="flex-1 w-full max-w-[640px] mx-auto px-4 py-6 box-border flex flex-col gap-8">
@@ -131,5 +121,66 @@ export default function MenuPage() {
       </main>
       <footer className="text-center text-[13px] text-muted px-5 pb-7">QR Код Үүсгэгчээр бүтээв</footer>
     </div>
+  );
+}
+
+/**
+ * Sticky chips for the menu's sections. The chip of the section being read
+ * is highlighted and kept in view, so a long menu always shows where you are.
+ */
+function SectionNav({ label, items, theme, onTheme }: { label: string; items: { id: string; name: string }[]; theme: string; onTheme: string }) {
+  const [active, setActive] = useState(items[0]?.id ?? '');
+  const navRef = React.useRef<HTMLElement>(null);
+  const key = items.map((i) => i.id).join('|');
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const seen = new Map<string, boolean>();
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => seen.set(e.target.id.slice(4), e.isIntersecting));
+        const first = items.find((i) => seen.get(i.id));
+        if (first) setActive(first.id);
+      },
+      { rootMargin: '-64px 0px -55% 0px' },
+    );
+    items.forEach((i) => {
+      const el = document.getElementById(`sec-${i.id}`);
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  useEffect(() => {
+    const chip = navRef.current?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(active)}"]`);
+    const nav = navRef.current;
+    if (!chip || !nav) return;
+    const left = chip.offsetLeft - nav.clientWidth / 2 + chip.offsetWidth / 2;
+    nav.scrollTo?.({ left: Math.max(0, left), behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <nav ref={navRef} aria-label={label} className="sticky top-0 z-10 bg-surface border-b border-line overflow-x-auto">
+      <ul className="max-w-[640px] mx-auto flex gap-2 px-4 py-2 m-0 list-none whitespace-nowrap">
+        {items.map((s) => {
+          const on = s.id === active;
+          return (
+            <li key={s.id}>
+              <a
+                href={`#sec-${s.id}`}
+                data-sec={s.id}
+                aria-current={on ? 'location' : undefined}
+                onClick={() => setActive(s.id)}
+                className="inline-flex min-h-10 items-center px-3 rounded-full text-[14px] font-semibold no-underline"
+                style={on ? { background: theme, color: onTheme } : { background: 'var(--color-paper)', color: 'var(--color-ink)' }}
+              >
+                {s.name}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
