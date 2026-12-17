@@ -14,6 +14,7 @@ export const ICONS = {
   wifi: 'M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01',
   cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   sheet: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18',
+  menu: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
 } as const;
 
 export const CHECK_ICONS = {
@@ -35,6 +36,7 @@ export const TYPES: TypeDef[] = [
   { id: 'url', group: 0, label: 'Вэб холбоос', desc: 'Вэб хуудас, бүртгэлийн маяг', dyn: true, icon: ICONS.link },
   { id: 'bio', group: 0, label: 'Мини вэб', desc: 'Танилцуулга ба холбоосууд нэг хуудсанд', dyn: true, icon: ICONS.page },
   { id: 'file', group: 0, label: 'Файл, зураг', desc: 'PDF, зураг, бичлэг', dyn: true, icon: ICONS.file },
+  { id: 'menu', group: 0, label: 'Хоолны цэс', desc: 'Олон хэлтэй цэс, үнэ, зураг', dyn: true, icon: ICONS.menu },
   { id: 'app', group: 0, label: 'Апп татах', desc: 'App Store, Google Play', dyn: true, icon: ICONS.app },
   { id: 'vcard', group: 1, label: 'Нэрийн хуудас', desc: 'Утсанд харилцагчаар хадгалагдана', dyn: true, icon: ICONS.user },
   { id: 'mini_web_contact', group: 1, label: 'Мини вэб + харилцагч', desc: 'Хуудас ба «Хадгалах» товч', dyn: true, icon: ICONS.userPlus },
@@ -59,6 +61,7 @@ export const NOTES: Partial<Record<QrType, string>> = {
   vcard: 'Уншуулахад нэрийн хуудас нээгдэж, утсандаа хадгалах боломжтой.',
   mini_web_contact: 'Уншуулахад мини вэб хуудас нээгдэж, харилцагчаар хадгалах товч харагдана.',
   event: 'Уншуулахад арга хэмжээг хуанлидаа нэмэх хуудас нээгдэнэ.',
+  menu: 'Уншуулахад цэс зочны утасны хэлээр нээгдэнэ. Үнэ, «Дууссан» тэмдгийг хэвлэлтгүйгээр шинэчилнэ.',
   vcard_bulk: 'Мөр бүрт тусдаа богино холбоос үүснэ. Зураг дээр эхний мөрийн жишээ.',
   phone_bulk: 'Мөр бүрийн дугаар кодод шууд бичигдэнэ. Зураг дээр эхний мөрийн жишээ.',
 };

@@ -22,6 +22,7 @@ const FileViewer = lazy(() => import('./pages/public/FileViewer'));
 const ContactPage = lazy(() => import('./pages/public/ContactPage'));
 const EventPage = lazy(() => import('./pages/public/EventPage'));
 const AppPage = lazy(() => import('./pages/public/AppPage'));
+const MenuPage = lazy(() => import('./pages/public/MenuPage'));
 const SecureQR = lazy(() => import('./pages/public/SecureQR'));
 const QrErrorPage = lazy(() => import('./pages/public/QrErrorPage'));
 
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/view/:id" element={<FileViewer />} />
           <Route path="/c/:id" element={<ContactPage />} />
           <Route path="/e/:id" element={<EventPage />} />
+          <Route path="/m/:id" element={<MenuPage />} />
           <Route path="/a/:id" element={<AppPage />} />
           <Route path="/secure/:id" element={<SecureQR />} />
           <Route path="/qr-error" element={<QrErrorPage />} />

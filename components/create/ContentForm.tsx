@@ -5,6 +5,7 @@ import { TIME_ZONES, typeDef } from './constants';
 import { describedBy, ErrorText, Section, SecretField, TextArea, TextField, useFieldCtx } from './Field';
 import type { ContentState, VCardState } from './helpers';
 import { BioEditor } from './BioEditor';
+import { MenuEditor } from './MenuEditor';
 import { FileField } from './FileField';
 import { BulkForm, type BulkState } from './BulkForm';
 
@@ -63,6 +64,9 @@ export function ContentForm(props: ContentFormProps) {
       {type === 'app' && <AppForm c={c} setContent={setContent} />}
       {(type === 'bio' || type === 'mini_web_contact') && (
         <BioEditor type={type} uid={props.ownerId} bio={c.bio} onChange={(fn) => setContent((s) => ({ ...s, bio: fn(s.bio) }))} onBusy={props.onBusy} />
+      )}
+      {type === 'menu' && (
+        <MenuEditor uid={props.ownerId} menu={c.menu} onChange={(fn) => setContent((s) => ({ ...s, menu: fn(s.menu) }))} onBusy={props.onBusy} />
       )}
       {type === 'file' && (
         <FileField uid={props.ownerId} qrId={props.qrId} file={c.file} onChange={(file) => setContent((s) => ({ ...s, file }))} onBusy={props.onBusy} />

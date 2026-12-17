@@ -37,12 +37,49 @@ export async function uploadPublic(path: string, body: Blob, contentType: string
 }
 
 /** Logo or profile picture: png/jpeg/webp under the size limit, stored under a random name. */
-export async function uploadUserImage(uid: string, folder: 'logos' | 'bio', file: File, maxBytes: number): Promise<string> {
+export async function uploadUserImage(uid: string, folder: 'logos' | 'bio' | 'menu', file: File, maxBytes: number): Promise<string> {
   const mime = detectMime(file.name, file.type, IMAGE_MIME_BY_EXT);
   if (!mime) throw new UploadError('Зөвхөн PNG, JPG эсвэл WEBP зураг оруулна уу.');
   if (file.size > maxBytes) throw new UploadError(`Зураг ${Math.round(maxBytes / 1024 / 1024)} MB-аас ихгүй байна.`);
   const ext = fileExt(file.name) === 'jpeg' ? 'jpg' : fileExt(file.name);
   return uploadPublic(`${uid}/${folder}/${crypto.randomUUID()}.${ext}`, file, mime);
+}
+
+/** Longest side of a menu picture, enough for a phone screen. */
+const MENU_IMAGE_SIDE = 1000;
+
+/**
+ * Shrinks a photo to at most MENU_IMAGE_SIDE pixels as WebP, so a menu with
+ * many pictures stays light on mobile data and on storage. Falls back to the
+ * original file when the browser cannot encode WebP or the result is larger.
+ */
+async function shrinkImage(file: File): Promise<{ body: Blob; mime: string; ext: string } | null> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MENU_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return null;
+    return { body: blob, mime: 'image/webp', ext: 'webp' };
+  } catch {
+    return null;
+  }
+}
+
+/** A menu item picture: png/jpeg/webp, shrunk before upload, stored under `${uid}/menu/`. */
+export async function uploadMenuImage(uid: string, file: File, maxBytes: number): Promise<string> {
+  const mime = detectMime(file.name, file.type, IMAGE_MIME_BY_EXT);
+  if (!mime) throw new UploadError('Зөвхөн PNG, JPG эсвэл WEBP зураг оруулна уу.');
+  if (file.size > maxBytes) throw new UploadError(`Зураг ${Math.round(maxBytes / 1024 / 1024)} MB-аас ихгүй байна.`);
+  const small = await shrinkImage(file);
+  if (small) return uploadPublic(`${uid}/menu/${crypto.randomUUID()}.${small.ext}`, small.body, small.mime);
+  return uploadUserImage(uid, 'menu', file, maxBytes);
 }
 
 function storageBase(): { url: string; key: string } {

@@ -11,7 +11,7 @@ protect them with a password, expiry date or scan limit, and see scan statistics
 
 | Type | Kind | What the code holds |
 | --- | --- | --- |
-| Web link, mini web, file, app download, business card, mini web + contact, event, bulk business cards | Dynamic (editable) | `APP_URL/r/{id}` short link |
+| Web link, mini web, file, app download, business card, mini web + contact, event, menu, bulk business cards | Dynamic (editable) | `APP_URL/r/{id}` short link |
 | Text, phone number, Wi-Fi, bulk phone numbers | Static | The data itself (`tel:`, `WIFI:`, text) |
 
 Every payload is built by `shared/qr/payloads.ts`, used by both the browser and the server:
@@ -19,6 +19,14 @@ Wi-Fi escaping (`\ ; , : "`), RFC 3966 `tel:`, vCard 3.0 (CRLF, escaping, 75-oct
 iCalendar (PRODID, UID, DTSTAMP, UTC times), http(s)-only URLs, error correction M (H with a logo),
 a 4-module quiet zone and contrast checks. `shared/qr/payloads.test.ts` renders sample codes and decodes
 them again to prove each type scans back to the exact payload.
+
+## Menu
+
+The menu type is a restaurant or café menu at `/m/{id}`: sections, dishes with price in tögrög,
+picture and a sold-out mark. Text can be added in Mongolian (required), English, Chinese and Russian;
+the page opens in the visitor's browser language when the menu has it. Pictures are shrunk in the
+browser to 1000 px WebP before upload to `qrcodes/{uid}/menu/`. Limits: 20 sections, 200 dishes.
+Shared logic and tests live in `shared/qr/menu.ts`. No database migration is needed.
 
 ## Printing
 

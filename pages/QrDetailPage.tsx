@@ -219,6 +219,13 @@ function DetailsCard({ row }: { row: QrRow }) {
       targetTerm = 'Арга хэмжээ';
       target = <>{c.title ?? ''}. {publicLink(`/e/${row.id}`, 'Хуудсыг үзэх')}</>;
       break;
+    case 'menu': {
+      targetTerm = 'Цэс';
+      const sections: { items?: unknown[] }[] = Array.isArray(c.sections) ? c.sections : [];
+      const items = sections.reduce((n, sec) => n + (Array.isArray(sec.items) ? sec.items.length : 0), 0);
+      target = <>{c.name ? `${c.name}, ` : ''}{items} хоол. {publicLink(`/m/${row.id}`, 'Цэсийг үзэх')}</>;
+      break;
+    }
     case 'app':
       targetTerm = 'Апп';
       target = [c.iosUrl && `App Store: ${c.iosUrl}`, c.androidUrl && `Google Play: ${c.androidUrl}`].filter(Boolean).join(' · ');
