@@ -1,6 +1,7 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_ORGANIZE, organizeErrors, organizeFromRow, organizeInput, type OrganizeState } from './organize';
 import { Link } from 'react-router-dom';
+import { PageLoader } from '../ui/Spinner';
 import { apiFetch, ApiError, mapError } from '../../lib/api';
 import type { Me, QrInput, QrRow, QrStyle } from '../../lib/apiTypes';
 import {
@@ -653,11 +654,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   // -------------------------------------------------------------------------
   if (loadState !== 'ready') {
     return (
-      <main className="cq-page" aria-busy={loadState === 'loading'}>
+      <div className="cq-page" aria-busy={loadState === 'loading'}>
         <Link to="/dashboard" className="nav-link">
           ← Миний QR кодууд
         </Link>
-        {loadState === 'loading' && <p role="status">QR кодыг ачаалж байна…</p>}
+        {loadState === 'loading' && <PageLoader label="QR кодыг ачаалж байна…" />}
         {loadState === 'notfound' && (
           <p role="alert" className="cq-alert cq-alert-danger">
             Энэ QR код олдсонгүй эсвэл танд засах эрх алга.
@@ -668,7 +669,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             {loadError}
           </p>
         )}
-      </main>
+      </div>
     );
   }
 
@@ -759,7 +760,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
 
   return (
     <FieldContext.Provider value={fieldCtx}>
-      <main className="cq-page">
+      <div className="cq-page">
         <Link to={isEdit && editId ? `/qr/${editId}` : '/dashboard'} className="nav-link">
           ← {isEdit ? 'QR-ын хуудас' : 'Миний QR кодууд'}
         </Link>
@@ -877,7 +878,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             </button>
           )}
         </div>
-      </main>
+      </div>
     </FieldContext.Provider>
   );
 }

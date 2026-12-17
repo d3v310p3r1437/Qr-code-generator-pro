@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { DEFAULT_TZ, isValidTimeZone, parseDateTimeInZone, type EventContent } from '../../shared/qr/payloads';
 import { CenteredPage } from '../../components/AppLayout';
 import { Icon } from '../../components/ui/icons';
-import { fmtDate, timeIn, weekdayIn } from '../../components/qrMeta';
+import { fmtDate, timeIn, tzName, weekdayIn } from '../../components/qrMeta';
 import { usePublicQr } from './usePublicQr';
 import { PublicError, PublicLoading, text, useTitle } from './PublicBits';
 
@@ -46,7 +46,7 @@ export default function EventPage() {
             <div>
               <dt className="text-[13px] font-semibold text-ink-2">Хэзээ</dt>
               <dd className="m-0 font-semibold">{when}</dd>
-              <dd className="m-0 text-[13px] text-ink-2">Цаг: {tz}{start ? ` (${offsetLabel(start, tz)})` : ''}</dd>
+              <dd className="m-0 text-[13px] text-ink-2">Цагийн бүс: {tzName(tz)}{start ? ` (${offsetLabel(start, tz)})` : ''}</dd>
             </div>
           )}
           {text(c.location) && (

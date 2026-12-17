@@ -127,7 +127,7 @@ export default function FeedbackPage() {
                 <label className="lbl" htmlFor="fb-contact">
                   Утас эсвэл имэйл (заавал биш)
                 </label>
-                <input id="fb-contact" className="in" autoComplete="email" maxLength={FEEDBACK_LIMITS.contact} value={contact} onChange={(e) => setContact(e.target.value)} aria-describedby="fb-contact-h" />
+                <input id="fb-contact" className="in" autoComplete="off" maxLength={FEEDBACK_LIMITS.contact} value={contact} onChange={(e) => setContact(e.target.value)} aria-describedby="fb-contact-h" />
                 <p id="fb-contact-h" className="hint">
                   Хариу авахыг хүсвэл үлдээнэ үү.
                 </p>

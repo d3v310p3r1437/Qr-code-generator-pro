@@ -88,17 +88,17 @@ export default function MenuPage() {
               {s.items.map((it) => {
                 const description = localizedText(it.description, lang);
                 return (
-                  <li key={it.id} className="card p-4 flex gap-3 items-start" style={it.sold_out ? { opacity: 0.6 } : undefined}>
+                  <li key={it.id} className={`card p-4 flex gap-3 items-start ${it.sold_out ? 'bg-paper' : ''}`}>
                     {it.image_url && (
-                      <img src={it.image_url} alt="" loading="lazy" decoding="async" width={84} height={84} className="w-[84px] h-[84px] rounded-lg object-cover flex-none" />
+                      <img src={it.image_url} alt="" loading="lazy" decoding="async" width={84} height={84} className={`w-[84px] h-[84px] rounded-lg object-cover flex-none ${it.sold_out ? 'grayscale opacity-60' : ''}`} />
                     )}
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <div className="flex gap-3 items-baseline justify-between">
                         <h3 className="text-[17px] font-semibold m-0 break-words">{localizedText(it.name, lang)}</h3>
-                        {typeof it.price === 'number' && <span className="font-bold whitespace-nowrap">{formatPrice(it.price)}</span>}
+                        {typeof it.price === 'number' && <span className={`font-bold whitespace-nowrap ${it.sold_out ? 'line-through text-ink-2' : ''}`}>{formatPrice(it.price)}</span>}
                       </div>
                       {description && <p className="m-0 text-[14px] text-ink-2 whitespace-pre-line break-words">{description}</p>}
-                      {it.sold_out && <span className="text-[13px] font-semibold text-danger">{ui.soldOut}</span>}
+                      {it.sold_out && <span className="chip chip-bad self-start">{ui.soldOut}</span>}
                     </div>
                   </li>
                 );

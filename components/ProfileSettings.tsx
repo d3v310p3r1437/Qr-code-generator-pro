@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { useRequiredMe } from '../lib/profile';
-import { ablative, daysUntil, fmtDate, fmtNum, typeLabel } from './qrMeta';
-import { authErrorMessage } from './AuthView';
+import { daysUntil, fmtDate, typeLabel, usageText } from './qrMeta';
+import { authErrorMessage, WRONG_LOGIN } from './AuthView';
 
 const MIN_LEN = 8;
 
@@ -12,7 +12,7 @@ function updateErrorMessage(err: unknown): string {
   if (e?.code === 'same_password') return 'Шинэ нууц үг одоогийнхоос өөр байх ёстой.';
   if (e?.code === 'reauthentication_needed') return 'Аюулгүй байдлын үүднээс дахин нэвтэрч байгаад солино уу.';
   const msg = authErrorMessage(err);
-  return msg.startsWith('И-мэйл') ? 'Нууц үгийг сольж чадсангүй. Дахин оролдоно уу.' : msg;
+  return msg === WRONG_LOGIN ? 'Нууц үгийг сольж чадсангүй. Дахин оролдоно уу.' : msg;
 }
 
 /** Account summary and password change. */
@@ -101,7 +101,7 @@ export function ProfileSettings() {
         <dl className="grid gap-x-6 gap-y-3 m-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
           <div><dt className="text-[13px] font-semibold text-ink-2">Имэйл</dt><dd className="m-0 break-all">{me.email}</dd></div>
           <div><dt className="text-[13px] font-semibold text-ink-2">Эрх</dt><dd className="m-0">{me.role === 'admin' ? 'Админ' : 'Хэрэглэгч'}</dd></div>
-          <div><dt className="text-[13px] font-semibold text-ink-2">QR кодын хязгаар</dt><dd className="m-0">{ablative(me.qr_limit)} {fmtNum(me.qr_count)} ашигласан</dd></div>
+          <div><dt className="text-[13px] font-semibold text-ink-2">QR кодын хязгаар</dt><dd className="m-0">{usageText(me.qr_limit, me.qr_count)}</dd></div>
           <div>
             <dt className="text-[13px] font-semibold text-ink-2">Эрхийн хугацаа</dt>
             <dd className="m-0">{me.expires_at ? `${fmtDate(me.expires_at)}${left != null && left > 0 ? ` (${left} хоног үлдсэн)` : ''}` : 'Хугацаагүй'}</dd>
