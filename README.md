@@ -45,6 +45,15 @@ are checked from the top and the first match wins, otherwise the main address is
 rules saved earlier keep working. Logic and tests live in `pickRoute` in `shared/qr/payloads.ts`.
 Rules stay in the existing `routing_rules` column, so no migration is needed.
 
+## Feedback
+
+The feedback type opens a short form at `/f/{id}`: a question, 1 to 5 stars, and, if the owner turns
+them on, a comment and a contact field. Answers are stored in `feedback_responses` (migration
+`0009_feedback.sql`, run before deploying the server), readable only through the API by the code's
+owner. The detail page shows the average, the count per star, the newest 500 answers with delete,
+and a CSV export. Spam limits: 5 answers per 10 minutes per address and code, and a repeat from one
+address within a minute counts once. Only a hash of the address is stored.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG

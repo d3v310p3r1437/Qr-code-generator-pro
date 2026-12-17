@@ -18,6 +18,8 @@ import {
   shortLink, shortLinkLabel, timeIn, typeLabel,
 } from '../components/qrMeta';
 
+import { FeedbackResponses } from '../components/FeedbackResponses';
+
 const ScanChart = lazy(() => import('../components/ScanChart'));
 
 // Statistics come from a daily aggregate; every 2 minutes is enough and keeps database calls low.
@@ -146,6 +148,8 @@ export default function QrDetailPage() {
 
       <DetailsCard row={row} />
 
+      {row.type === 'feedback' && <FeedbackResponses row={row} />}
+
       {dyn ? (
         <AnalyticsSection row={row} />
       ) : (
@@ -227,6 +231,10 @@ function DetailsCard({ row }: { row: QrRow }) {
       target = <>{c.name ? `${c.name}, ` : ''}{items} хоол. {publicLink(`/m/${row.id}`, 'Цэсийг үзэх')}</>;
       break;
     }
+    case 'feedback':
+      targetTerm = 'Маягт';
+      target = <>{c.name ? `${c.name}. ` : ''}{c.question ? `«${c.question}» ` : ''}{publicLink(`/f/${row.id}`, 'Маягтыг үзэх')}</>;
+      break;
     case 'app':
       targetTerm = 'Апп';
       target = [c.iosUrl && `App Store: ${c.iosUrl}`, c.androidUrl && `Google Play: ${c.androidUrl}`].filter(Boolean).join(' · ');

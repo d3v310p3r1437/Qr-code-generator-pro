@@ -5,11 +5,12 @@ import {
 } from '../../shared/qr/payloads.js';
 import { MENU_LIMITS, countMenuItems, menuImageUrls, normalizeLanguages, type Localized, type MenuContent } from '../../shared/qr/menu.js';
 import { normalizeFolder, normalizeTags, organizeError } from '../../shared/qr/organize.js';
+import { sanitizeFeedback } from '../../shared/qr/feedback.js';
 import type { QrRow, QrStyle } from '../../lib/apiTypes.js';
 import { HttpError, zodFields } from './errors.js';
 import { FILE_MIME_ALLOWLIST, isOwnFilePath, isOwnImageUrl } from './storage.js';
 import {
-  appContent, bioContent, eventContent, fileContent, menuContent, phoneContent, styleSchema, textContent, urlContent,
+  appContent, bioContent, eventContent, feedbackContent, fileContent, menuContent, phoneContent, styleSchema, textContent, urlContent,
   vcardContent, wifiContent, type StyleInput,
 } from './validation.js';
 
@@ -267,6 +268,11 @@ export function buildContent(type: QrType, content: unknown, ctx: ContentContext
     }
     case 'menu':
       return { bio_data: buildMenu(content, ctx, p), target_url: null };
+    case 'feedback': {
+      const c = parseWith(feedbackContent, content, p);
+      if (!c.name.trim()) throw fieldError(`${p}.name`, 'Газар эсвэл арга хэмжээний нэрийг бичнэ үү');
+      return { bio_data: sanitizeFeedback(c), target_url: null };
+    }
     default:
       throw fieldError('type', 'QR төрөл буруу байна');
   }

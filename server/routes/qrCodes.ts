@@ -12,7 +12,8 @@ import {
 } from '../lib/qr.js';
 import { removeQrStorage, removeReplacedImage } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
-import { analyticsQuerySchema, bulkSchema, createQrSchema, patchQrSchema } from '../lib/validation.js';
+import { analyticsQuerySchema, bulkSchema, createQrSchema, feedbackListQuerySchema, patchQrSchema } from '../lib/validation.js';
+import { FEEDBACK_LIMITS, summarizeRatings, type FeedbackResponse } from '../../shared/qr/feedback.js';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -287,6 +288,57 @@ export function qrRouter(): Router {
       await removeQrStorage(admin, [row]);
       const { error } = await admin.from('qr_codes').delete().eq('id', row.id);
       if (error) throw error;
+      res.status(204).end();
+    }),
+  );
+
+  // ---------------------------------------------------------------- feedback
+  router.get(
+    '/qr-codes/:id/feedback',
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const q = feedbackListQuerySchema.safeParse(req.query);
+      if (!q.success) return sendError(res, 'validation', undefined, zodFields(q.error));
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row || row.type !== 'feedback') return sendError(res, 'not_found');
+      const limit = q.data.limit ?? FEEDBACK_LIMITS.page;
+      const [ratings, latest] = await Promise.all([
+        fetchAll<{ rating: number }>((from, to) =>
+          admin.from('feedback_responses').select('rating').eq('qr_code_id', row.id).order('created_at', { ascending: true }).range(from, to),
+        ),
+        admin
+          .from('feedback_responses')
+          .select('id, rating, comment, contact, created_at')
+          .eq('qr_code_id', row.id)
+          .order('created_at', { ascending: false })
+          .limit(limit),
+      ]);
+      if (latest.error) throw latest.error;
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        summary: summarizeRatings(ratings.map((r) => r.rating)),
+        responses: (latest.data ?? []) as FeedbackResponse[],
+      });
+    }),
+  );
+
+  router.delete(
+    '/qr-codes/:id/feedback/:responseId',
+    asyncHandler(async (req, res) => {
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const responseId = String(req.params.responseId);
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row || row.type !== 'feedback' || !isUuid(responseId)) return sendError(res, 'not_found');
+      const { data, error } = await admin
+        .from('feedback_responses')
+        .delete()
+        .eq('id', responseId)
+        .eq('qr_code_id', row.id)
+        .select('id');
+      if (error) throw error;
+      if (!data?.length) return sendError(res, 'not_found');
       res.status(204).end();
     }),
   );

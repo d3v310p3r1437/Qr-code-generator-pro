@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ALL_TYPES, ROUTING_DEVICES, ROUTING_LIMITS, isValidTimeZone, normalizeHttpUrl, ruleHasCondition } from '../../shared/qr/payloads.js';
 import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
 import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
+import { FEEDBACK_LIMITS } from '../../shared/qr/feedback.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
 const shortText = (max: number) => z.string().max(max);
@@ -143,6 +144,27 @@ export const menuContent = z.strictObject({
   languages: z.array(z.enum(MENU_LANGS)).min(1).max(MENU_LANGS.length),
   theme_color: hex.optional(),
   sections: z.array(menuSectionSchema).max(MENU_LIMITS.sections),
+});
+
+export const feedbackContent = z.strictObject({
+  name: z.string().max(FEEDBACK_LIMITS.name),
+  question: optText(FEEDBACK_LIMITS.question),
+  intro: optText(FEEDBACK_LIMITS.intro),
+  ask_comment: z.boolean(),
+  ask_contact: z.boolean(),
+  thanks: optText(FEEDBACK_LIMITS.thanks),
+  theme_color: hex.optional(),
+});
+
+/** One answer from the public feedback page. Longer text is cut, not refused. */
+export const feedbackAnswerSchema = z.strictObject({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(FEEDBACK_LIMITS.comment * 2).optional(),
+  contact: z.string().max(FEEDBACK_LIMITS.contact * 2).optional(),
+});
+
+export const feedbackListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(FEEDBACK_LIMITS.page).optional(),
 });
 
 // ---------------------------------------------------------------------------

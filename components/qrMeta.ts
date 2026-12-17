@@ -14,6 +14,7 @@ export const TYPE_LABELS: Record<QrType, string> = {
   wifi: 'Wi-Fi',
   event: 'Арга хэмжээ',
   menu: 'Хоолны цэс',
+  feedback: 'Санал, үнэлгээ',
   vcard_bulk: 'Нэрийн хуудас (Excel)',
   phone_bulk: 'Утасны дугаар (Excel)',
 };

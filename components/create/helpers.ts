@@ -24,6 +24,7 @@ import type { BioContent, BioLink, CornersStyle, DotsStyle, QrRow, QrStyle, Rout
 import { BULK_MAX_ROWS, ROUTING_MAX_RULES } from './constants';
 import { buildMenu, emptyMenu, menuFromContent, type MenuState } from './menuState';
 import { buildRoutingRules, ruleStateFrom, type RuleState } from './routingState';
+import { buildFeedback, emptyFeedback, feedbackFromContent, type FeedbackState } from './feedbackState';
 
 export type FieldErrors = Record<string, string>;
 
@@ -78,6 +79,7 @@ export interface ContentState {
   bio: BioState;
   file: FileState | null;
   menu: MenuState;
+  feedback: FeedbackState;
 }
 
 export type { RuleState } from './routingState';
@@ -132,6 +134,7 @@ export function emptyContent(): ContentState {
     bio: { ...DEFAULT_BIO, links: [] },
     file: null,
     menu: emptyMenu(),
+    feedback: emptyFeedback(),
   };
 }
 
@@ -338,6 +341,10 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
     case 'menu': {
       const m = buildMenu(c.menu);
       return { content: m.content, staticPayload: null, errors: m.errors };
+    }
+    case 'feedback': {
+      const f = buildFeedback(c.feedback);
+      return { content: f.content, staticPayload: null, errors: f.errors };
     }
     case 'vcard_bulk':
     case 'phone_bulk':
@@ -567,6 +574,9 @@ export function contentFromRow(row: Pick<QrRow, 'type' | 'content' | 'target_url
     }
     case 'menu':
       c.menu = menuFromContent(raw);
+      break;
+    case 'feedback':
+      c.feedback = feedbackFromContent(raw);
       break;
     case 'file':
       if (row.file_url) c.file = { fileName: str(raw.fileName) || row.file_url.split('/').pop() || 'file', size: typeof raw.size === 'number' ? raw.size : null, path: row.file_url, mime: row.file_type ?? '' };

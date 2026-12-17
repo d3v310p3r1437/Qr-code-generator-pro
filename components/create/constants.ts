@@ -15,6 +15,7 @@ export const ICONS = {
   cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   sheet: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18',
   menu: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
+  star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
 } as const;
 
 export const CHECK_ICONS = {
@@ -44,6 +45,7 @@ export const TYPES: TypeDef[] = [
   { id: 'text', group: 2, label: 'Текст', desc: 'Богино мэдээлэл, заавар', dyn: false, icon: ICONS.text },
   { id: 'wifi', group: 2, label: 'Wi-Fi', desc: 'Нууц үг бичихгүйгээр холбогдоно', dyn: false, icon: ICONS.wifi },
   { id: 'event', group: 2, label: 'Арга хэмжээ', desc: 'Хуанлид нэмнэ', dyn: true, icon: ICONS.cal },
+  { id: 'feedback', group: 2, label: 'Санал, үнэлгээ', desc: 'Одоор үнэлж, сэтгэгдэл үлдээнэ', dyn: true, icon: ICONS.star },
   { id: 'vcard_bulk', group: 3, label: 'Нэрийн хуудас', desc: 'Олон ажилтныг Excel-ээр нэг дор', dyn: true, icon: ICONS.sheet },
   { id: 'phone_bulk', group: 3, label: 'Утасны дугаар', desc: 'Олон дугаарыг Excel-ээр нэг дор', dyn: false, icon: ICONS.sheet },
 ];
@@ -61,6 +63,7 @@ export const NOTES: Partial<Record<QrType, string>> = {
   vcard: 'Уншуулахад нэрийн хуудас нээгдэж, утсандаа хадгалах боломжтой.',
   mini_web_contact: 'Уншуулахад мини вэб хуудас нээгдэж, харилцагчаар хадгалах товч харагдана.',
   event: 'Уншуулахад арга хэмжээг хуанлидаа нэмэх хуудас нээгдэнэ.',
+  feedback: 'Уншуулахад үнэлгээний маягт нээгдэнэ. Ирсэн хариуг дэлгэрэнгүй хуудаснаас харна.',
   menu: 'Уншуулахад цэс зочны утасны хэлээр нээгдэнэ. Үнэ, «Дууссан» тэмдгийг хэвлэлтгүйгээр шинэчилнэ.',
   vcard_bulk: 'Мөр бүрт тусдаа богино холбоос үүснэ. Зураг дээр эхний мөрийн жишээ.',
   phone_bulk: 'Мөр бүрийн дугаар кодод шууд бичигдэнэ. Зураг дээр эхний мөрийн жишээ.',
