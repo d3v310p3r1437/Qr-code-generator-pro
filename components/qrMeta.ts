@@ -71,7 +71,9 @@ export function fmtNum(n: number | null | undefined): string {
 }
 
 const ABL_DIGIT = ['', 'ээс', 'оос', 'аас', 'өөс', 'аас', 'аас', 'оос', 'аас', 'өөс'];
-const ABL_TENS = ['', 'аас', 'оос', 'аас', 'өөс', 'аас', 'аас', 'аас', 'аас', 'өөс'];
+// 10 арав→арваас, 20 хорь→хориос, 30 гуч→гучаас, 40 дөч→дөчөөс, 50 тавь→тавиас,
+// 60 жар→жараас, 70 дал→далаас, 80 ная→наяас, 90 ер→ерөөс.
+const ABL_TENS = ['', 'аас', 'иос', 'аас', 'өөс', 'иас', 'аас', 'аас', 'аас', 'өөс'];
 
 /**
  * Number with the Mongolian ablative suffix ("-аас/-ээс/-оос/-өөс"), which
@@ -82,11 +84,38 @@ export function ablSuffix(n: number): string {
   if (v === 0) return 'ээс';
   if (v % 10) return ABL_DIGIT[v % 10];
   if (v % 100) return ABL_TENS[(v % 100) / 10];
+  // 100 зуу→зуугаас, 1000 мянга→мянгаас.
+  if (v % 1000) return 'гаас';
   return 'аас';
 }
 
 export function ablative(n: number): string {
   return `${fmtNum(n)}-${ablSuffix(n)}`;
+}
+
+/** "10-аас 3 ашигласан", or just the count when the limit is 0 (no limit). */
+export function usageText(limit: number, count: number): string {
+  return limit > 0 ? `${ablative(limit)} ${fmtNum(count)} ашигласан` : `${fmtNum(count)} QR, хязгааргүй`;
+}
+
+const TZ_NAMES: Record<string, string> = {
+  'Asia/Ulaanbaatar': 'Улаанбаатар',
+  'Asia/Hovd': 'Ховд',
+  'Asia/Choibalsan': 'Чойбалсан',
+  'Asia/Shanghai': 'Бээжин',
+  'Asia/Seoul': 'Сөүл',
+  'Asia/Tokyo': 'Токио',
+  'Europe/Moscow': 'Москва',
+  'Europe/Berlin': 'Берлин',
+  'Europe/London': 'Лондон',
+  'America/New_York': 'Нью-Йорк',
+  UTC: 'UTC',
+};
+
+/** "Улаанбаатар" instead of "Asia/Ulaanbaatar"; unknown zones keep their city part. */
+export function tzName(tz?: string | null): string {
+  const zone = tz || DEFAULT_TZ;
+  return TZ_NAMES[zone] ?? zone.split('/').pop()!.replace(/_/g, ' ');
 }
 
 /** "2026.09.02-оос" — a formatted date with the suffix of its day number. */

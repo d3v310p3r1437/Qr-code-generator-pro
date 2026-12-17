@@ -70,6 +70,11 @@ export interface ProofPreviewProps {
     imageError?: string;
     onRetryImage?: () => void;
     extra?: React.ReactNode;
+    /** Dynamic codes: the short link shown in a copy box. */
+    link?: string;
+    onCopyLink?: () => void;
+    /** Opens the full download dialog (frames, print templates). */
+    onMoreFormats?: () => void;
   } | null;
 }
 
@@ -249,6 +254,17 @@ export function ProofPreview(p: ProofPreviewProps) {
           <div ref={savedRef} tabIndex={-1} role="status" className="cq-saved">
             <p style={{ fontWeight: 700, color: 'var(--color-success)' }}>{p.saved.heading}</p>
             <p style={{ fontSize: 14 }}>{p.saved.note}</p>
+            {p.saved.link && (
+              <div className="cq-linkbox">
+                <span className="sr-only">Богино холбоос: </span>
+                <code className="cq-linkbox-url">{p.saved.link.replace(/^https?:\/\//, '')}</code>
+                {p.saved.onCopyLink && (
+                  <button type="button" className="btn btn-s" onClick={p.saved.onCopyLink}>
+                    Хуулах
+                  </button>
+                )}
+              </div>
+            )}
             {p.saved.extra}
             {p.saved.imageError && (
               <div role="alert" className="cq-alert cq-alert-danger" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -267,6 +283,11 @@ export function ProofPreview(p: ProofPreviewProps) {
               <p role="alert" className="err" style={{ margin: 0 }}>
                 {p.dlError}
               </p>
+            )}
+            {p.saved.onMoreFormats && (
+              <button type="button" className="btn btn-s" onClick={p.saved.onMoreFormats}>
+                Хүрээтэй, хэвлэх загвараар татах
+              </button>
             )}
             {p.saved.detailHref && (
               <Link className="btn btn-s" to={p.saved.detailHref}>

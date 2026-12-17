@@ -1,6 +1,10 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_ORGANIZE, organizeErrors, organizeFromRow, organizeInput, type OrganizeState } from './organize';
 import { Link } from 'react-router-dom';
+import { PageLoader } from '../ui/Spinner';
+import { useToast } from '../ui/Toast';
+import { DownloadDialog } from '../DownloadDialog';
+import { copyText } from '../qrMeta';
 import { apiFetch, ApiError, mapError } from '../../lib/api';
 import type { Me, QrInput, QrRow, QrStyle } from '../../lib/apiTypes';
 import {
@@ -170,6 +174,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   const [apiError, setApiError] = useState('');
   const [summary, setSummary] = useState<SummaryItem[] | null>(null);
   const [savedRow, setSavedRow] = useState<QrRow | null>(null);
+  const [moreFormats, setMoreFormats] = useState(false);
+  const toast = useToast();
   const [imageError, setImageError] = useState('');
   const [progress, setProgress] = useState<{ label: string; done: number; total: number; cancellable: boolean } | null>(null);
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
@@ -653,11 +659,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   // -------------------------------------------------------------------------
   if (loadState !== 'ready') {
     return (
-      <main className="cq-page" aria-busy={loadState === 'loading'}>
+      <div className="cq-page" aria-busy={loadState === 'loading'}>
         <Link to="/dashboard" className="nav-link">
           ← Миний QR кодууд
         </Link>
-        {loadState === 'loading' && <p role="status">QR кодыг ачаалж байна…</p>}
+        {loadState === 'loading' && <PageLoader label="QR кодыг ачаалж байна…" />}
         {loadState === 'notfound' && (
           <p role="alert" className="cq-alert cq-alert-danger">
             Энэ QR код олдсонгүй эсвэл танд засах эрх алга.
@@ -668,7 +674,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             {loadError}
           </p>
         )}
-      </main>
+      </div>
     );
   }
 
@@ -731,7 +737,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     return {
       heading: `«${row.title}» хадгалагдлаа`,
       note: dynamic
-        ? `Богино холбоос: ${link}. Очих хаяг, хамгаалалтыг жагсаалтаас хүссэн үедээ засна.`
+        ? 'Кодонд доорх богино холбоос бичигдсэн. Очих хаяг, хамгаалалтыг хүссэн үедээ засахад хэвлэсэн код хэвээрээ ажиллана.'
         : isEdit
           ? 'Шинэ код үүслээ. Хуучин хэвлэсэн кодын оронд үүнийг ашиглана уу.'
           : 'Код таны жагсаалтад нэмэгдлээ.',
@@ -742,6 +748,14 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       anotherLabel: isEdit ? 'Үргэлжлүүлэн засах' : 'Өөр QR үүсгэх',
       imageError,
       onRetryImage: imageError ? retryImages : undefined,
+      link: dynamic ? link : undefined,
+      onCopyLink: dynamic
+        ? async () => {
+            if (await copyText(link)) toast.success('Богино холбоос хуулагдлаа');
+            else toast.error('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.');
+          }
+        : undefined,
+      onMoreFormats: () => setMoreFormats(true),
     };
   })();
 
@@ -759,7 +773,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
 
   return (
     <FieldContext.Provider value={fieldCtx}>
-      <main className="cq-page">
+      <div className="cq-page">
         <Link to={isEdit && editId ? `/qr/${editId}` : '/dashboard'} className="nav-link">
           ← {isEdit ? 'QR-ын хуудас' : 'Миний QR кодууд'}
         </Link>
@@ -852,6 +866,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             saved={savedInfo}
           />
         </div>
+        <DownloadDialog row={moreFormats && phase === 'saved' ? savedRow : null} onClose={() => setMoreFormats(false)} />
         <div className="cq-mbar" role="region" aria-label="Товч үйлдэл">
           <div className="cq-mbar-qr" aria-hidden="true">
             <QrPreview data={deferredData} style={deferredStyle} size={52} dimmed={!complete} />
@@ -877,7 +892,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
             </button>
           )}
         </div>
-      </main>
+      </div>
     </FieldContext.Provider>
   );
 }

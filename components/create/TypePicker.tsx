@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { Icon } from '../ui/icons';
 import type { QrType } from '../../shared/qr/payloads';
 import { GROUPS, TYPES, typeDef } from './constants';
 import { Section } from './Field';
@@ -19,9 +20,54 @@ export function TypePicker({
   const cur = typeDef(value);
   const dyn = cur.dyn;
   const visible = TYPES.filter((t) => (locked ? t.id === value : !allowed || allowed.includes(t.id)));
+  // After a pick by mouse or touch the long list folds into one line, so the
+  // next step comes into view. Arrow keys change radios too, so a keyboard
+  // pick never folds the list (it would jump away while the user browses).
+  const [folded, setFolded] = useState(false);
+  const pointerPick = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  function pick(t: QrType) {
+    onChange(t);
+    if (!pointerPick.current) return;
+    pointerPick.current = false;
+    setFolded(true);
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('s2')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
+
+  function unfold() {
+    setFolded(false);
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLInputElement>('input[name="qrtype"]:checked')?.focus());
+  }
+
+  if (!locked && folded && visible.length > 1) {
+    return (
+      <Section id="s1" step={1} title="Төрөл">
+        <div className="cq-type-sum">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>
+            <path d={cur.icon} />
+          </svg>
+          <span className="flex flex-col min-w-0 flex-1">
+            <span className="font-semibold">{cur.label}</span>
+            <span className="text-[13px] text-muted">
+              {cur.desc}. {dyn ? 'Засварлах боломжтой QR.' : 'Шууд кодлогдох QR.'}
+            </span>
+          </span>
+          <button type="button" className="btn btn-s" onClick={unfold}>
+            <Icon name="edit" size={16} />
+            Төрөл солих
+          </button>
+        </div>
+      </Section>
+    );
+  }
 
   return (
     <Section id="s1" step={1} title={locked ? 'Төрөл' : 'Төрөл сонгох'}>
+      <div ref={listRef} className="contents" onKeyDown={() => { pointerPick.current = false; }}>
       {locked && <p className="hint" style={{ marginTop: -8 }}>Хадгалсан QR-ын төрлийг солих боломжгүй.</p>}
       {!locked && visible.length === 0 && (
         <p role="alert" className="cq-alert cq-alert-danger">
@@ -36,13 +82,13 @@ export function TypePicker({
             <legend className="cq-legend">{label}</legend>
             <div className="cq-type-grid">
               {items.map((t) => (
-                <label className="opt" key={t.id}>
+                <label className="opt" key={t.id} onPointerUp={() => { pointerPick.current = true; }}>
                   <input
                     type="radio"
                     name="qrtype"
                     value={t.id}
                     checked={t.id === value}
-                    onChange={() => onChange(t.id)}
+                    onChange={() => pick(t.id)}
                     disabled={locked}
                     aria-describedby={`td-${t.id}`}
                   />
@@ -63,6 +109,7 @@ export function TypePicker({
           </fieldset>
         );
       })}
+      </div>
       <div className="cq-kind-grid">
         <div className={dyn ? 'cq-kind cq-kind-on' : 'cq-kind'}>
           <p style={{ fontWeight: 700, color: 'var(--color-primary-hover)' }}>Засварлах боломжтой QR</p>

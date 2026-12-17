@@ -1,15 +1,34 @@
-import React, { Suspense, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useMe, useSession } from '../lib/profile';
-import { Logo } from './ui/icons';
+import { Icon, Logo } from './ui/icons';
 import { PageLoader } from './ui/Spinner';
-import { ablative, fmtNum } from './qrMeta';
+import { usageText } from './qrMeta';
 
 export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч. Тусламж хэрэгтэй бол байгууллагынхаа админд хандана уу.';
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-line px-6 py-5 text-center text-[13px] text-muted">{FOOTER_TEXT}</footer>
+  );
+}
+
+/** Small usage meter: "10-аас 3 ашигласан" with a bar that turns amber near the limit. */
+export function UsageMeter({ limit, count, className = '' }: { limit: number; count: number; className?: string }) {
+  const pct = limit > 0 ? Math.min(100, Math.round((count / limit) * 100)) : 0;
+  const tone = pct >= 100 ? 'bg-danger' : pct >= 80 ? 'bg-[#B86E00]' : 'bg-primary';
+  return (
+    <span className={`flex flex-col gap-1 text-[13px] text-ink-2 ${className}`}>
+      <span>
+        <span className="sr-only">QR кодын хязгаар: </span>
+        {usageText(limit, count)}
+      </span>
+      {limit > 0 && (
+        <span aria-hidden="true" className="block h-1.5 w-full min-w-[120px] rounded-full bg-hover overflow-hidden">
+          <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(pct, 4)}%` }} />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -21,9 +40,11 @@ export function AppLayout() {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Move focus to the page on client-side navigation so screen readers announce it.
   useEffect(() => {
+    setMenuOpen(false);
     if (first.current) {
       first.current = false;
       return;
@@ -32,32 +53,70 @@ export function AppLayout() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        document.getElementById('app-menu-btn')?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   async function logout() {
     await signOut();
     navigate('/login', { replace: true });
   }
 
+  const links = (
+    <>
+      <NavLink to="/dashboard" className="nav-link">Миний QR кодууд</NavLink>
+      <NavLink to="/create" className="nav-link">Шинэ QR үүсгэх</NavLink>
+      {me?.role === 'admin' && <NavLink to="/admin" className="nav-link">Админ</NavLink>}
+    </>
+  );
+
   return (
     <div className="min-h-screen flex flex-col">
       <a href="#main" className="skip-link">Үндсэн агуулга руу шилжих</a>
-      <header className="sticky top-0 z-20 bg-surface border-b border-line">
-        <div className="max-w-[1280px] mx-auto px-6 py-2 min-h-16 box-border flex flex-wrap items-center gap-x-6 gap-y-2">
+      <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-line">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 min-h-16 box-border flex items-center gap-x-6">
           <Link to="/dashboard" className="flex items-center gap-2.5 no-underline text-ink font-bold text-[17px] min-h-11 hover:text-ink">
             <Logo />
-            QR Код Үүсгэгч
+            <span>QR Код Үүсгэгч</span>
           </Link>
-          <nav aria-label="Үндсэн цэс" className="flex flex-wrap gap-1">
-            <NavLink to="/dashboard" className="nav-link">Миний QR кодууд</NavLink>
-            <NavLink to="/create" className="nav-link">Шинэ QR үүсгэх</NavLink>
-            {me?.role === 'admin' && <NavLink to="/admin" className="nav-link">Админ</NavLink>}
-          </nav>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            {me && (
-              <span className="text-sm text-ink-2">
-                {`${ablative(me.qr_limit)} ${fmtNum(me.qr_count)} QR ашигласан`}
-              </span>
-            )}
+          <nav aria-label="Үндсэн цэс" className="hidden md:flex gap-1">{links}</nav>
+          <div className="ml-auto hidden md:flex items-center gap-3">
+            {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} />}
             <NavLink to="/settings" className="nav-link">Тохиргоо</NavLink>
+            <button type="button" className="btn btn-s" onClick={logout}>Гарах</button>
+          </div>
+          <div className="ml-auto flex md:hidden items-center gap-1">
+            <Link to="/create" className="btn btn-p cq-icon-btn" aria-label="Шинэ QR үүсгэх">
+              <Icon name="plus" strokeWidth={2.4} />
+            </Link>
+            <button
+              id="app-menu-btn"
+              type="button"
+              className="btn btn-s"
+              aria-expanded={menuOpen}
+              aria-controls="app-menu"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <Icon name={menuOpen ? 'close' : 'list'} />
+              Цэс
+            </button>
+          </div>
+        </div>
+        <div id="app-menu" hidden={!menuOpen} className="md:hidden border-t border-line px-4 pt-3 pb-4">
+          <nav aria-label="Үндсэн цэс" className="flex flex-col gap-1">
+            {links}
+            <NavLink to="/settings" className="nav-link">Тохиргоо</NavLink>
+          </nav>
+          <div className="flex items-center justify-between gap-4 mt-3 pt-3 border-t border-line">
+            {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} />}
             <button type="button" className="btn btn-s" onClick={logout}>Гарах</button>
           </div>
         </div>

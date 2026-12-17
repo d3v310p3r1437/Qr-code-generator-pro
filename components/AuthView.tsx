@@ -7,7 +7,8 @@ import { Logo } from './ui/icons';
 import { PageLoader } from './ui/Spinner';
 import { isEmail } from '../shared/qr/payloads';
 
-const WRONG = 'И-мэйл эсвэл нууц үг буруу байна. Дахин шалгана уу.';
+export const WRONG_LOGIN = 'Имэйл эсвэл нууц үг буруу байна. Дахин шалгана уу.';
+const WRONG = WRONG_LOGIN;
 
 /**
  * Maps a Supabase auth error to a safe message. Everything that could tell an

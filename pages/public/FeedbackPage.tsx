@@ -71,7 +71,12 @@ export default function FeedbackPage() {
 
       <main id="main" className="flex-1 w-full max-w-[560px] mx-auto px-4 py-6 box-border">
         {sent ? (
-          <div className="card px-6 py-10 flex flex-col items-center gap-3 text-center">
+          <div className="card px-6 py-10 flex flex-col items-center gap-4 text-center">
+            <span aria-hidden="true" className="grid place-items-center w-16 h-16 rounded-full" style={{ background: theme, color: onTheme }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
             <h2 ref={doneRef} tabIndex={-1} className="text-xl font-bold m-0 outline-none">
               {form.thanks || DEFAULT_THANKS}
             </h2>
@@ -127,7 +132,7 @@ export default function FeedbackPage() {
                 <label className="lbl" htmlFor="fb-contact">
                   Утас эсвэл имэйл (заавал биш)
                 </label>
-                <input id="fb-contact" className="in" autoComplete="email" maxLength={FEEDBACK_LIMITS.contact} value={contact} onChange={(e) => setContact(e.target.value)} aria-describedby="fb-contact-h" />
+                <input id="fb-contact" className="in" autoComplete="off" maxLength={FEEDBACK_LIMITS.contact} value={contact} onChange={(e) => setContact(e.target.value)} aria-describedby="fb-contact-h" />
                 <p id="fb-contact-h" className="hint">
                   Хариу авахыг хүсвэл үлдээнэ үү.
                 </p>

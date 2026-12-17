@@ -15,7 +15,7 @@ import { loadQrRow } from '../components/qrApi';
 import type { ChartPoint } from '../components/ScanChart';
 import {
   copyText, csvCell, dateAblative, daysUntil, deleteText, deviceLabel, downloadText, fmtDate, fmtDateTime, fmtNum, fmtRelative, isUuid, kindLabel,
-  shortLink, shortLinkLabel, timeIn, typeLabel,
+  shortLink, shortLinkLabel, timeIn, typeLabel, tzName,
 } from '../components/qrMeta';
 
 import { FeedbackResponses } from '../components/FeedbackResponses';
@@ -127,7 +127,7 @@ export default function QrDetailPage() {
       {back}
 
       <div className="flex flex-wrap gap-6 items-center">
-        <QrThumb row={row} size={112} alt={`«${row.title}» QR код`} />
+        <QrThumb row={row} size={144} alt={`«${row.title}» QR код`} />
         <div className="flex-[1_1_420px] flex flex-col gap-2 min-w-0">
           <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0 break-words">{row.title}</h1>
           <div className="flex flex-wrap gap-x-3 gap-y-2 items-center">
@@ -416,7 +416,7 @@ function AnalyticsSection({ row }: { row: QrRow }) {
         <div className="card px-5 py-[18px]">
           <p className="text-sm text-ink-2 font-semibold m-0">Өнөөдөр</p>
           <p className="stat-num m-0">{fmtNum(data.today)}</p>
-          <p className="text-[13px] text-ink-2 m-0">{row.tz} цагаар</p>
+          <p className="text-[13px] text-ink-2 m-0">Цагийн бүс: {tzName(row.tz)}</p>
         </div>
         <div className="card px-5 py-[18px]">
           <p className="text-sm text-ink-2 font-semibold m-0">Өдрийн дундаж</p>
@@ -430,7 +430,7 @@ function AnalyticsSection({ row }: { row: QrRow }) {
           <div>
             <h2 id={`${id}-ch`} className="text-xl font-bold m-0">Уншилт</h2>
             <p className="text-[13px] text-ink-2 m-0">
-              {updatedAt ? `Сүүлд шинэчилсэн: өнөөдөр ${timeIn(updatedAt, row.tz)}. ` : ''}Хуудас нээлттэй байхад 30 секунд тутам шинэчлэгдэнэ.
+              {updatedAt ? `Сүүлд шинэчилсэн: өнөөдөр ${timeIn(updatedAt, row.tz)}. ` : ''}Хуудас нээлттэй байхад 2 минут тутам шинэчлэгдэнэ.
             </p>
           </div>
           <fieldset className="border-0 m-0 p-0 min-w-0">

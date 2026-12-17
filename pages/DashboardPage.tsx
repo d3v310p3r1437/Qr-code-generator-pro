@@ -37,6 +37,7 @@ export default function DashboardPage() {
   const [toDelete, setToDelete] = useState<QrRow | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [toDownload, setToDownload] = useState<QrRow | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Миний QR кодууд | QR Код Үүсгэгч';
@@ -128,6 +129,8 @@ export default function DashboardPage() {
     else toast.error('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.');
   }
 
+  const activeFilters = (status !== 'all' ? 1 : 0) + (type !== 'all' ? 1 : 0) + (folder !== ALL ? 1 : 0) + (tag !== ALL ? 1 : 0);
+
   const filters: [StatusFilter, string, number][] = [
     ['all', 'Бүгд', live.length],
     ['active', 'Идэвхтэй', live.length - attn.length],
@@ -195,61 +198,84 @@ export default function DashboardPage() {
           <div role="search" className="flex flex-wrap gap-x-4 gap-y-3 items-end">
             <div className="flex-[1_1_280px]">
               <label className="lbl" htmlFor={`${id}-q`}>Хайх</label>
-              <input id={`${id}-q`} className="in" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Нэр эсвэл богино холбоос" aria-controls={`${id}-table`} />
+              <input id={`${id}-q`} className="in" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Нэр, хавтас, шошго, холбоос" aria-controls={`${id}-table`} />
             </div>
-            <fieldset className="border-0 m-0 p-0 min-w-0">
-              <legend className="lbl p-0">Төлөв</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {filters.map(([key, label, count]) => (
-                  <label key={key} className="opt">
-                    <input type="radio" name={`${id}-status`} checked={status === key} onChange={() => setStatus(key)} />
-                    <span className="opt-pill">{label} <span className="font-medium text-ink-2">{count}</span></span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <div className="flex-[0_1_200px]">
-              <label className="lbl" htmlFor={`${id}-ty`}>Төрөл</label>
-              <select id={`${id}-ty`} className="in" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="all">Бүх төрөл</option>
-                {typesPresent.map((t) => <option key={t} value={t}>{TYPE_LABELS[t] ?? t}</option>)}
-              </select>
-            </div>
-            {foldersPresent.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-s md:!hidden"
+              aria-expanded={filtersOpen}
+              aria-controls={`${id}-filters`}
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <Icon name="filter" />
+              Шүүлтүүр{activeFilters ? ` (${activeFilters})` : ''}
+            </button>
+            <div id={`${id}-filters`} className={`${filtersOpen ? 'flex' : 'hidden'} flex-wrap gap-x-4 gap-y-3 items-end w-full md:contents`}>
+              <fieldset className="border-0 m-0 p-0 min-w-0">
+                <legend className="lbl p-0">Төлөв</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {filters.map(([key, label, count]) => (
+                    <label key={key} className="opt">
+                      <input type="radio" name={`${id}-status`} checked={status === key} onChange={() => setStatus(key)} />
+                      <span className="opt-pill">{label} <span className="font-medium text-ink-2">{count}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div className="flex-[0_1_200px]">
-                <label className="lbl" htmlFor={`${id}-fo`}>Хавтас</label>
-                <select id={`${id}-fo`} className="in" value={folder} onChange={(e) => setFolder(e.target.value)}>
-                  <option value={ALL}>Бүх хавтас</option>
-                  {foldersPresent.map((f) => <option key={f} value={f}>{f}</option>)}
-                  {hasNoFolder && <option value={NONE}>Хавтасгүй</option>}
+                <label className="lbl" htmlFor={`${id}-ty`}>Төрөл</label>
+                <select id={`${id}-ty`} className="in" value={type} onChange={(e) => setType(e.target.value)}>
+                  <option value="all">Бүх төрөл</option>
+                  {typesPresent.map((t) => <option key={t} value={t}>{TYPE_LABELS[t] ?? t}</option>)}
                 </select>
               </div>
-            )}
-            {tagsPresent.length > 0 && (
-              <div className="flex-[0_1_180px]">
-                <label className="lbl" htmlFor={`${id}-tg`}>Шошго</label>
-                <select id={`${id}-tg`} className="in" value={tag} onChange={(e) => setTag(e.target.value)}>
-                  <option value={ALL}>Бүх шошго</option>
-                  {tagsPresent.map((t) => <option key={t} value={t}>#{t}</option>)}
+              {foldersPresent.length > 0 && (
+                <div className="flex-[0_1_200px]">
+                  <label className="lbl" htmlFor={`${id}-fo`}>Хавтас</label>
+                  <select id={`${id}-fo`} className="in" value={folder} onChange={(e) => setFolder(e.target.value)}>
+                    <option value={ALL}>Бүх хавтас</option>
+                    {foldersPresent.map((f) => <option key={f} value={f}>{f}</option>)}
+                    {hasNoFolder && <option value={NONE}>Хавтасгүй</option>}
+                  </select>
+                </div>
+              )}
+              {tagsPresent.length > 0 && (
+                <div className="flex-[0_1_180px]">
+                  <label className="lbl" htmlFor={`${id}-tg`}>Шошго</label>
+                  <select id={`${id}-tg`} className="in" value={tag} onChange={(e) => setTag(e.target.value)}>
+                    <option value={ALL}>Бүх шошго</option>
+                    {tagsPresent.map((t) => <option key={t} value={t}>#{t}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="flex-[0_1_220px]">
+                <label className="lbl" htmlFor={`${id}-so`}>Эрэмбэлэх</label>
+                <select id={`${id}-so`} className="in" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                  <option value="new">Шинэ нь эхэндээ</option>
+                  <option value="scans">Их уншилттай нь эхэндээ</option>
+                  <option value="name">Нэрээр (А-Я)</option>
                 </select>
               </div>
-            )}
-            <div className="flex-[0_1_220px]">
-              <label className="lbl" htmlFor={`${id}-so`}>Эрэмбэлэх</label>
-              <select id={`${id}-so`} className="in" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="new">Шинэ нь эхэндээ</option>
-                <option value="scans">Их уншилттай нь эхэндээ</option>
-                <option value="name">Нэрээр (А-Я)</option>
-              </select>
             </div>
           </div>
-
           <p role="status" className="text-sm text-ink-2 -mt-2">
             {shown.length === live.length ? `${live.length} QR код` : `${ablative(live.length)} ${shown.length} QR код харагдаж байна`}
           </p>
 
           {shown.length > 0 ? (
-            <div className="tbl-wrap">
+            <>
+            <ul className="lg:hidden list-none m-0 p-0 grid gap-3 sm:grid-cols-2" aria-label="QR кодуудын жагсаалт">
+              {shown.map((r) => (
+                <QrCard
+                  key={r.id}
+                  row={r}
+                  onCopy={() => copy(r)}
+                  onDownload={() => setToDownload(r)}
+                  onDelete={() => { setDeleteError(null); setToDelete(r); }}
+                />
+              ))}
+            </ul>
+            <div className="tbl-wrap hidden lg:block">
               <table id={`${id}-table`} className="tbl min-w-[980px]">
                 <caption className="sr-only">QR кодуудын жагсаалт</caption>
                 <thead>
@@ -335,6 +361,7 @@ export default function DashboardPage() {
                 </tbody>
               </table>
             </div>
+            </>
           ) : (
             <div className="card px-6 py-10 flex flex-col items-center gap-2.5 text-center">
               <h2 className="text-xl font-bold m-0">Тохирох QR код олдсонгүй</h2>
@@ -357,5 +384,46 @@ export default function DashboardPage() {
       />
       <DownloadDialog row={toDownload} onClose={() => setToDownload(null)} />
     </div>
+  );
+}
+
+/** One code as a card, for phones where the table would scroll sideways. */
+function QrCard({ row: r, onCopy, onDownload, onDelete }: { row: QrRow; onCopy: () => void; onDownload: () => void; onDelete: () => void }) {
+  const dyn = isDynamicType(r.type);
+  const st = qrStatus(r);
+  return (
+    <li className="card p-4 flex flex-col gap-3">
+      <div className="flex gap-3 items-start">
+        <QrThumb row={r} size={64} />
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <Link to={`/qr/${r.id}`} className="font-semibold text-ink no-underline hover:underline break-words leading-snug">{r.title}</Link>
+          <span className="text-[13px] text-ink-2">{typeLabel(r.type)}</span>
+          <div className="flex flex-wrap gap-x-2 gap-y-1 items-center">
+            <StatusChip row={r} />
+            {r.has_password && <PasswordChip />}
+          </div>
+        </div>
+        {dyn && (
+          <div className="flex flex-col items-end flex-none">
+            <span className="font-bold text-[20px] leading-tight tabular-nums">{fmtNum(r.scan_count)}</span>
+            <span className="text-xs text-ink-2">уншилт</span>
+          </div>
+        )}
+      </div>
+      {(r.folder || (r.tags ?? []).length > 0 || r.expires_at) && (
+        <p className="m-0 text-[13px] text-ink-2 break-words">
+          {[r.folder, (r.tags ?? []).map((t) => `#${t}`).join(' '), r.expires_at && `${st === 'expired' ? 'Дууссан' : 'Дуусах'}: ${fmtDate(r.expires_at, r.tz)}`].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-1 -mx-1 -mb-1 border-t border-line pt-2">
+        <Link className="btn btn-g btn-sm" to={`/qr/${r.id}`} aria-label={`«${r.title}»-ын ${dyn ? 'статистик' : 'дэлгэрэнгүй'}`}>{dyn ? 'Статистик' : 'Дэлгэрэнгүй'}</Link>
+        <Link className="btn btn-g btn-sm" to={`/qr/${r.id}/edit`} aria-label={`«${r.title}»-ыг засах`}>Засах</Link>
+        <button type="button" className="btn btn-g btn-sm" onClick={onDownload} aria-label={`«${r.title}»-ыг татах`}>Татах</button>
+        {dyn && <button type="button" className="btn btn-g btn-sm" onClick={onCopy} aria-label={`«${r.title}»-ын богино холбоосыг хуулах`}>Холбоос хуулах</button>}
+        <button type="button" className="btn btn-g btn-g-danger btn-sm ml-auto w-11 !p-0" onClick={onDelete} aria-label={`«${r.title}»-ыг устгах`}>
+          <Icon name="trash" />
+        </button>
+      </div>
+    </li>
   );
 }
