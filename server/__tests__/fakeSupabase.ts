@@ -328,6 +328,8 @@ export class FakeSupabase {
         qr_image_url: row.qr_image_url ?? null,
         file_url: row.file_url ?? null,
         file_type: row.file_type ?? null,
+        folder: row.folder || null,
+        tags: Array.isArray(row.tags) ? row.tags : [],
         scan_count: 0,
       },
       false,

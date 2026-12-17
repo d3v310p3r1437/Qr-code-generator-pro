@@ -28,6 +28,13 @@ the page opens in the visitor's browser language when the menu has it. Pictures 
 browser to 1000 px WebP before upload to `qrcodes/{uid}/menu/`. Limits: 20 sections, 200 dishes.
 Shared logic and tests live in `shared/qr/menu.ts`. No database migration is needed.
 
+## Folders, tags and UTM
+
+Each code can sit in one folder and carry up to 10 tags (lower case, 30 characters each); the list
+filters by both and searches them. Web links have a UTM helper that writes `utm_source`, `utm_medium`
+and `utm_campaign` into the address, so analytics tools see which poster or flyer a visit came from.
+Folders and tags need migration `0008_folders_tags.sql`, run before deploying the server that reads them.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG

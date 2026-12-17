@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ALL_TYPES, isValidTimeZone, normalizeHttpUrl } from '../../shared/qr/payloads.js';
 import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
+import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
 const shortText = (max: number) => z.string().max(max);
@@ -153,6 +154,8 @@ const commonFields = {
   qr_image_url: z.string().max(2048).nullable().optional(),
   file_url: z.string().max(2048).nullable().optional(),
   file_type: z.string().max(120).nullable().optional(),
+  folder: z.string().max(FOLDER_MAX * 2).nullable().optional(),
+  tags: z.array(z.string().max(TAG_MAX * 2)).max(TAGS_MAX * 2).optional(),
 };
 
 export const createQrSchema = z.strictObject({
@@ -182,6 +185,8 @@ export const bulkSchema = z.strictObject({
     .min(1)
     .max(500),
   style: styleSchema,
+  folder: z.string().max(FOLDER_MAX * 2).nullable().optional(),
+  tags: z.array(z.string().max(TAG_MAX * 2)).max(TAGS_MAX * 2).optional(),
 });
 
 export const unlockSchema = z.strictObject({ password: z.string().min(1).max(128) });
