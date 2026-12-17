@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { normalizeHttpUrl, pickRoutedUrl, DEFAULT_TZ } from '../../shared/qr/payloads.js';
+import { normalizeHttpUrl, pickRoute, primaryLanguage, DEFAULT_TZ, type RoutingDevice } from '../../shared/qr/payloads.js';
 import { getAdmin } from '../lib/auth.js';
 import { logError } from '../lib/errors.js';
 import { gateFailure, isUuid, loadGateRecord, type GateRecord } from '../lib/gate.js';
@@ -24,13 +24,37 @@ function fail(res: Response, reason: ErrorReason): void {
   go(res, `/qr-error?reason=${reason}`);
 }
 
+/** What a routing rule can look at for one scan. */
+export interface ScanContext {
+  ua: string;
+  now: Date;
+  acceptLanguage?: string | null;
+  country?: string | null;
+  random?: () => number;
+}
+
+/** iPadOS in desktop mode reports Macintosh, so it counts as "other" here. */
+function routingDevice(ua: string): RoutingDevice {
+  const p = detectPlatform(ua);
+  return p === 'ios' || p === 'android' ? p : 'other';
+}
+
 /** Where a scan of this row should land, or null when it has no usable target. */
-export function destinationFor(rec: GateRecord, ua: string, now: Date): string | null {
+export function destinationFor(rec: GateRecord, scan: ScanContext): string | null {
   const { row } = rec;
+  const { ua, now } = scan;
   const id = encodeURIComponent(row.id);
   switch (row.type) {
     case 'url': {
-      const routed = pickRoutedUrl(effectiveRouting(row), now, row.tz || DEFAULT_TZ);
+      const routed = pickRoute(effectiveRouting(row), {
+        now,
+        tz: row.tz || DEFAULT_TZ,
+        device: routingDevice(ua),
+        lang: primaryLanguage(scan.acceptLanguage),
+        country: scan.country,
+        scanCount: typeof row.scan_count === 'number' ? row.scan_count : null,
+        random: scan.random,
+      });
       return routed ?? normalizeHttpUrl(row.target_url);
     }
     case 'bio':
@@ -149,7 +173,12 @@ export function redirectRouter(limiters: Limiters): Router {
         return go(res, `/secure/${encodeURIComponent(rec.row.id)}`);
       }
 
-      const destination = destinationFor(rec, req.get('user-agent') || '', new Date());
+      const destination = destinationFor(rec, {
+        ua: req.get('user-agent') || '',
+        now: new Date(),
+        acceptLanguage: req.get('accept-language'),
+        country: geoFromHeaders(req).country,
+      });
       if (!destination) return fail(res, 'error');
       return go(res, destination);
     } catch (e) {

@@ -152,6 +152,7 @@
   .cq-swatch-sm { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
   .cq-icon-btn { width: 44px; min-width: 44px; padding: 0; }
   .cq-link-row, .cq-rule { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto; gap: 10px; align-items: end; padding: 12px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; }
+  .cq-rule-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; }
   .cq-drop { border: 2px dashed var(--color-line-strong); border-radius: var(--radius-md); padding: 20px; background: #fff; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .cq-drop-on { border-color: var(--color-primary); background: var(--color-primary-soft); }
   .cq-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }

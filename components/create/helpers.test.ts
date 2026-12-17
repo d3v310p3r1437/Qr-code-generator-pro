@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import QRCode from 'qrcode';
 import { buildWifiPayload } from '../../shared/qr/payloads';
 import { qrModuleCount, qrVersionFor, quietZonePx, toQrByteString, qrDataForRow, cornerTypes, dotsType } from '../../lib/qrRender';
+import { emptyRule } from './routingState';
 import {
   buildContent,
   buildProtection,
@@ -102,7 +103,7 @@ describe('protection', () => {
     expect(endOfLocalDayIso('2026-02-30')).toBeNull();
   });
   it('validates limit, password and routing', () => {
-    const p = { ...emptyProtection(), scanLimit: '0', usePw: true, password: 'abc', routing: true, rules: [{ id: 'a', startTime: '22:00', endTime: '06:00', url: 'example.mn' }] };
+    const p = { ...emptyProtection(), scanLimit: '0', usePw: true, password: 'abc', routing: true, rules: [{ ...emptyRule('a'), startTime: '22:00', endTime: '06:00', url: 'example.mn' }] };
     const r = buildProtection('url', p, { mode: 'create', hadPassword: false, today: '2026-12-15' });
     expect(Object.keys(r.errors).sort()).toEqual(['f-lim', 'f-pw']);
     expect(r.routing_rules).toEqual([{ startTime: '22:00', endTime: '06:00', url: 'https://example.mn/' }]);
