@@ -248,6 +248,11 @@ function DetailsCard({ row }: { row: QrRow }) {
     <dl className="card px-6 py-5 grid gap-x-6 gap-y-4 m-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
       {dyn && <Item term="Богино холбоос" mono>{shortLinkLabel(row.id)}</Item>}
       <Item term={targetTerm}>{target || '—'}</Item>
+      {(row.folder || (row.tags ?? []).length > 0) && (
+        <Item term="Хавтас, шошго">
+          {[row.folder, ...(row.tags ?? []).map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+        </Item>
+      )}
       {row.type === 'url' && row.routing_rules && row.routing_rules.length > 0 && (
         <Item term="Цагаар чиглүүлэх">
           <ul className="m-0 pl-4">

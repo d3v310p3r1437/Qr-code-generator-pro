@@ -84,6 +84,8 @@ export interface QrRow {
   qr_image_url: string | null;
   file_url: string | null;
   file_type: string | null;
+  folder: string | null;
+  tags: string[];
 }
 
 export interface QrInput {
@@ -102,6 +104,9 @@ export interface QrInput {
   qr_image_url?: string | null;
   file_url?: string | null;
   file_type?: string | null;
+  /** undefined = keep (PATCH), null = none */
+  folder?: string | null;
+  tags?: string[];
 }
 
 export interface Analytics {

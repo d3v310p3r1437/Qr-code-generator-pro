@@ -20,6 +20,13 @@ iCalendar (PRODID, UID, DTSTAMP, UTC times), http(s)-only URLs, error correction
 a 4-module quiet zone and contrast checks. `shared/qr/payloads.test.ts` renders sample codes and decodes
 them again to prove each type scans back to the exact payload.
 
+## Folders, tags and UTM
+
+Each code can sit in one folder and carry up to 10 tags (lower case, 30 characters each); the list
+filters by both and searches them. Web links have a UTM helper that writes `utm_source`, `utm_medium`
+and `utm_campaign` into the address, so analytics tools see which poster or flyer a visit came from.
+Folders and tags need migration `0008_folders_tags.sql`, run before deploying the server that reads them.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG
