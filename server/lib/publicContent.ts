@@ -1,3 +1,4 @@
+import { sanitizeMenu } from '../../shared/qr/menu.js';
 import { isEmail, normalizeHttpUrl, normalizePhone, type VCardContent } from '../../shared/qr/payloads.js';
 
 type Obj = Record<string, unknown>;
@@ -81,6 +82,8 @@ export function publicContent(type: string, bioData: unknown): Obj {
         .filter(Boolean);
       return out;
     }
+    case 'menu':
+      return sanitizeMenu(src) as unknown as Obj;
     default:
       return {};
   }

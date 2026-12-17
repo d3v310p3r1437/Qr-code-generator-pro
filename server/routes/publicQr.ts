@@ -13,7 +13,7 @@ import { publicFileUrl } from '../lib/storage.js';
 import { hasValidUnlock, setUnlockCookie } from '../lib/unlock.js';
 import { unlockSchema } from '../lib/validation.js';
 
-const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app']);
+const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu']);
 
 /** Applies the /r gate for the public API. Sends the error and returns null on failure. */
 async function gatedRecord(req: Request, res: Response, types: Set<string>): Promise<GateRecord | null> {

@@ -14,7 +14,7 @@
 export const DEFAULT_TZ = 'Asia/Ulaanbaatar';
 
 export const DYNAMIC_TYPES = [
-  'url', 'bio', 'file', 'app', 'vcard', 'mini_web_contact', 'event', 'vcard_bulk',
+  'url', 'bio', 'file', 'app', 'vcard', 'mini_web_contact', 'event', 'vcard_bulk', 'menu',
 ] as const;
 export const STATIC_TYPES = ['phone', 'text', 'wifi', 'phone_bulk'] as const;
 export const ALL_TYPES = [...DYNAMIC_TYPES, ...STATIC_TYPES] as const;
