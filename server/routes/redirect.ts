@@ -42,6 +42,8 @@ export function destinationFor(rec: GateRecord, ua: string, now: Date): string |
       return `/c/${id}`;
     case 'event':
       return `/e/${id}`;
+    case 'menu':
+      return `/m/${id}`;
     case 'app': {
       const c = (row.bio_data ?? {}) as { iosUrl?: string; androidUrl?: string; fallbackUrl?: string };
       const platform = detectPlatform(ua);

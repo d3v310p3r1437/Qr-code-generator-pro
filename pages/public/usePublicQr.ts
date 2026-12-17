@@ -19,6 +19,8 @@ export function publicPathFor(type: QrType, id: string): string | null {
       return `/e/${id}`;
     case 'app':
       return `/a/${id}`;
+    case 'menu':
+      return `/m/${id}`;
     default:
       return null;
   }

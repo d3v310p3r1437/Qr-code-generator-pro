@@ -119,7 +119,7 @@ describe('GET /r/:id', () => {
 
   it('routes dynamic page types to their client pages', async () => {
     const { app, db, alice } = setup();
-    const cases: [string, string][] = [['bio', '/p/'], ['mini_web_contact', '/p/'], ['file', '/view/'], ['vcard', '/c/'], ['event', '/e/']];
+    const cases: [string, string][] = [['bio', '/p/'], ['mini_web_contact', '/p/'], ['file', '/view/'], ['vcard', '/c/'], ['event', '/e/'], ['menu', '/m/']];
     for (const [type, prefix] of cases) {
       const row = db.addQr({ user_id: alice.user.id, title: type, type, bio_data: {} });
       expect((await scan(app, row.id)).headers.location).toBe(`${prefix}${row.id}`);

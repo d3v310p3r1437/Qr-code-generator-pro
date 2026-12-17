@@ -1,0 +1,135 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import {
+  MENU_LANG_LABELS, formatPrice, localizedText, pickMenuLang, sanitizeMenu, type MenuLang,
+} from '../../shared/qr/menu';
+import { normalizePhone } from '../../shared/qr/payloads';
+import { usePublicQr } from './usePublicQr';
+import { PublicError, PublicLoading, useTitle } from './PublicBits';
+import { hex, readable } from './colors';
+
+/** The page's own words, in each menu language. */
+const UI: Record<MenuLang, { soldOut: string; hours: string; address: string; call: string; language: string; sections: string; empty: string }> = {
+  mn: { soldOut: 'Дууссан', hours: 'Цагийн хуваарь', address: 'Хаяг', call: 'Залгах', language: 'Хэл', sections: 'Ангилал', empty: 'Цэс хоосон байна.' },
+  en: { soldOut: 'Sold out', hours: 'Opening hours', address: 'Address', call: 'Call', language: 'Language', sections: 'Sections', empty: 'The menu is empty.' },
+  zh: { soldOut: '已售完', hours: '营业时间', address: '地址', call: '致电', language: '语言', sections: '分类', empty: '菜单为空。' },
+  ru: { soldOut: 'Нет в наличии', hours: 'Часы работы', address: 'Адрес', call: 'Позвонить', language: 'Язык', sections: 'Разделы', empty: 'Меню пустое.' },
+};
+
+export default function MenuPage() {
+  const { id } = useParams<{ id: string }>();
+  const { qr, error, loading, retry } = usePublicQr(id, ['menu']);
+  const menu = sanitizeMenu(qr?.content);
+  const [lang, setLang] = useState<MenuLang | null>(null);
+  useTitle(menu.name || qr?.title);
+
+  useEffect(() => {
+    if (qr && !lang) setLang(pickMenuLang(typeof navigator !== 'undefined' ? navigator.languages : undefined, menu.languages));
+  }, [qr, lang, menu.languages]);
+
+  if (error) return <PublicError text={error} retry={retry} />;
+  if (loading || !qr || !lang) return <PublicLoading />;
+
+  const ui = UI[lang];
+  const theme = hex(menu.theme_color, '#B4442C');
+  const onTheme = readable('#FFFFFF', theme);
+  const intro = localizedText(menu.intro, lang);
+  const phone = menu.phone ? normalizePhone(menu.phone) : null;
+  const sections = menu.sections.filter((s) => s.items.length);
+
+  return (
+    <div lang={lang === 'zh' ? 'zh-Hans' : lang} className="min-h-screen flex flex-col bg-paper">
+      <header style={{ background: theme, color: onTheme }} className="px-5 pt-8 pb-6">
+        <div className="max-w-[640px] mx-auto flex flex-col gap-3">
+          <h1 className="text-[26px] font-bold leading-tight m-0 break-words">{menu.name || qr.title}</h1>
+          {intro && <p className="m-0 whitespace-pre-line break-words opacity-95">{intro}</p>}
+          {menu.languages.length > 1 && (
+            <div role="group" aria-label={ui.language} className="flex flex-wrap gap-2">
+              {menu.languages.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  lang={l === 'zh' ? 'zh-Hans' : l}
+                  aria-pressed={l === lang}
+                  onClick={() => setLang(l)}
+                  className="min-h-10 px-3 rounded-full text-[14px] font-semibold border"
+                  style={l === lang ? { background: onTheme, color: theme, borderColor: onTheme } : { background: 'transparent', color: onTheme, borderColor: onTheme }}
+                >
+                  {MENU_LANG_LABELS[l]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {sections.length > 1 && (
+        <nav aria-label={ui.sections} className="sticky top-0 z-10 bg-surface border-b border-line overflow-x-auto">
+          <ul className="max-w-[640px] mx-auto flex gap-2 px-4 py-2 m-0 list-none whitespace-nowrap">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#sec-${s.id}`} className="inline-flex min-h-10 items-center px-3 rounded-full bg-paper text-[14px] font-semibold text-ink no-underline">
+                  {localizedText(s.name, lang)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <main id="main" className="flex-1 w-full max-w-[640px] mx-auto px-4 py-6 box-border flex flex-col gap-8">
+        {!sections.length && <p className="text-ink-2 m-0">{ui.empty}</p>}
+        {sections.map((s) => (
+          <section key={s.id} id={`sec-${s.id}`} aria-labelledby={`sec-${s.id}-h`} className="scroll-mt-16 flex flex-col gap-3">
+            <h2 id={`sec-${s.id}-h`} className="text-[20px] font-bold m-0" style={{ color: readable(theme, '#FFFFFF', 3) }}>
+              {localizedText(s.name, lang)}
+            </h2>
+            <ul className="m-0 p-0 list-none flex flex-col gap-3">
+              {s.items.map((it) => {
+                const description = localizedText(it.description, lang);
+                return (
+                  <li key={it.id} className="card p-4 flex gap-3 items-start" style={it.sold_out ? { opacity: 0.6 } : undefined}>
+                    {it.image_url && (
+                      <img src={it.image_url} alt="" loading="lazy" decoding="async" width={84} height={84} className="w-[84px] h-[84px] rounded-lg object-cover flex-none" />
+                    )}
+                    <div className="flex-1 min-w-0 flex flex-col gap-1">
+                      <div className="flex gap-3 items-baseline justify-between">
+                        <h3 className="text-[17px] font-semibold m-0 break-words">{localizedText(it.name, lang)}</h3>
+                        {typeof it.price === 'number' && <span className="font-bold whitespace-nowrap">{formatPrice(it.price)}</span>}
+                      </div>
+                      {description && <p className="m-0 text-[14px] text-ink-2 whitespace-pre-line break-words">{description}</p>}
+                      {it.sold_out && <span className="text-[13px] font-semibold text-danger">{ui.soldOut}</span>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+
+        {(menu.hours || menu.address || phone) && (
+          <dl className="card p-4 m-0 flex flex-col gap-3">
+            {menu.hours && (
+              <div>
+                <dt className="text-[13px] font-semibold text-ink-2">{ui.hours}</dt>
+                <dd className="m-0 break-words">{menu.hours}</dd>
+              </div>
+            )}
+            {menu.address && (
+              <div>
+                <dt className="text-[13px] font-semibold text-ink-2">{ui.address}</dt>
+                <dd className="m-0 break-words">{menu.address}</dd>
+              </div>
+            )}
+            {phone && (
+              <a className="btn btn-p min-h-12" href={`tel:${phone}`}>
+                {ui.call}: {menu.phone}
+              </a>
+            )}
+          </dl>
+        )}
+      </main>
+      <footer className="text-center text-[13px] text-muted px-5 pb-7">QR Код Үүсгэгчээр бүтээв</footer>
+    </div>
+  );
+}

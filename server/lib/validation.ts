@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ALL_TYPES, isValidTimeZone, normalizeHttpUrl } from '../../shared/qr/payloads.js';
+import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
 import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
@@ -108,6 +109,32 @@ export const bioContent = z.strictObject({
   background_color: hex.optional(),
   button_color: hex.optional(),
   button_text_color: hex.optional(),
+});
+
+const localized = (max: number) =>
+  z.strictObject({ mn: optText(max), en: optText(max), zh: optText(max), ru: optText(max) });
+export const menuItemSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  name: localized(MENU_LIMITS.itemName),
+  description: localized(MENU_LIMITS.itemDescription).optional(),
+  price: z.number().int().min(0).max(MENU_LIMITS.price).optional(),
+  image_url: z.string().max(2048).optional(),
+  sold_out: z.boolean().optional(),
+});
+export const menuSectionSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  name: localized(MENU_LIMITS.sectionName),
+  items: z.array(menuItemSchema).max(MENU_LIMITS.items),
+});
+export const menuContent = z.strictObject({
+  name: z.string().max(MENU_LIMITS.name),
+  intro: localized(MENU_LIMITS.intro).optional(),
+  phone: optText(MENU_LIMITS.phone),
+  address: optText(MENU_LIMITS.address),
+  hours: optText(MENU_LIMITS.hours),
+  languages: z.array(z.enum(MENU_LANGS)).min(1).max(MENU_LANGS.length),
+  theme_color: hex.optional(),
+  sections: z.array(menuSectionSchema).max(MENU_LIMITS.sections),
 });
 
 // ---------------------------------------------------------------------------

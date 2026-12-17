@@ -3,12 +3,13 @@ import {
   DEFAULT_TZ, PayloadError, buildICalendar, buildStaticPayload, buildVCard, isDynamicType, isEmail,
   normalizeHttpUrl, normalizePhone, type QrType, type RoutingRule,
 } from '../../shared/qr/payloads.js';
+import { MENU_LIMITS, countMenuItems, menuImageUrls, normalizeLanguages, type Localized, type MenuContent } from '../../shared/qr/menu.js';
 import { normalizeFolder, normalizeTags, organizeError } from '../../shared/qr/organize.js';
 import type { QrRow, QrStyle } from '../../lib/apiTypes.js';
 import { HttpError, zodFields } from './errors.js';
 import { FILE_MIME_ALLOWLIST, isOwnFilePath, isOwnImageUrl } from './storage.js';
 import {
-  appContent, bioContent, eventContent, fileContent, phoneContent, styleSchema, textContent, urlContent,
+  appContent, bioContent, eventContent, fileContent, menuContent, phoneContent, styleSchema, textContent, urlContent,
   vcardContent, wifiContent, type StyleInput,
 } from './validation.js';
 
@@ -268,9 +269,69 @@ export function buildContent(type: QrType, content: unknown, ctx: ContentContext
       }
       return { bio_data: c, target_url: null };
     }
+    case 'menu':
+      return { bio_data: buildMenu(content, ctx, p), target_url: null };
     default:
       throw fieldError('type', 'QR төрөл буруу байна');
   }
+}
+
+/** Trimmed text per language, only for the menu's own languages; undefined when empty. */
+function menuText(v: Localized | undefined, langs: readonly string[]): Localized | undefined {
+  if (!v) return undefined;
+  const out: Localized = {};
+  for (const [k, t] of Object.entries(v)) {
+    if (typeof t === 'string' && t.trim() && langs.includes(k)) out[k as keyof Localized] = t.trim();
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function buildMenu(content: unknown, ctx: ContentContext, p: string): MenuContent {
+  const c = parseWith(menuContent, content, p);
+  const name = c.name.trim();
+  if (!name) throw fieldError(`${p}.name`, 'Газрын нэрийг бичнэ үү');
+  if (countMenuItems(c.sections) > MENU_LIMITS.items) {
+    throw fieldError(`${p}.sections`, `Цэсэнд ${MENU_LIMITS.items}-аас олон хоол оруулах боломжгүй`);
+  }
+  const languages = normalizeLanguages(c.languages);
+  const out: MenuContent = { name, languages, sections: [] };
+  const intro = menuText(c.intro, languages);
+  if (intro) out.intro = intro;
+  if (c.phone?.trim()) {
+    const phone = normalizePhone(c.phone);
+    if (!phone) throw fieldError(`${p}.phone`, 'Утасны дугаар буруу байна');
+    out.phone = phone;
+  }
+  if (c.address?.trim()) out.address = c.address.trim();
+  if (c.hours?.trim()) out.hours = c.hours.trim();
+  if (c.theme_color) out.theme_color = c.theme_color;
+  const previousImages = menuImageUrls(ctx.previous);
+  c.sections.forEach((s, si) => {
+    const sectionName = menuText(s.name, languages);
+    if (!sectionName?.mn) throw fieldError(`${p}.sections.${si}.name.mn`, 'Ангиллын нэрийг монголоор бичнэ үү');
+    out.sections.push({
+      id: s.id,
+      name: sectionName,
+      items: s.items.map((it, ii) => {
+        const f = `${p}.sections.${si}.items.${ii}`;
+        const itemName = menuText(it.name, languages);
+        if (!itemName?.mn) throw fieldError(`${f}.name.mn`, 'Хоолны нэрийг монголоор бичнэ үү');
+        const item: MenuContent['sections'][number]['items'][number] = { id: it.id, name: itemName };
+        const description = menuText(it.description, languages);
+        if (description) item.description = description;
+        if (it.price != null) item.price = it.price;
+        if (it.image_url) {
+          if (!previousImages.has(it.image_url) && !isOwnImageUrl(it.image_url, ctx.ownerId)) {
+            throw fieldError(`${f}.image_url`, 'Зургийн хаяг буруу байна');
+          }
+          item.image_url = it.image_url;
+        }
+        if (it.sold_out) item.sold_out = true;
+        return item;
+      }),
+    });
+  });
+  return out;
 }
 
 /**
