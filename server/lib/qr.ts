@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   DEFAULT_TZ, PayloadError, buildICalendar, buildStaticPayload, buildVCard, isDynamicType, isEmail,
-  normalizeHttpUrl, normalizePhone, type QrType, type RoutingRule,
+  cleanRoutingRule, normalizeHttpUrl, normalizePhone, type QrType, type RoutingRule,
 } from '../../shared/qr/payloads.js';
 import { MENU_LIMITS, countMenuItems, menuImageUrls, normalizeLanguages, type Localized, type MenuContent } from '../../shared/qr/menu.js';
 import { normalizeFolder, normalizeTags, organizeError } from '../../shared/qr/organize.js';
@@ -67,12 +67,8 @@ export function effectiveScanLimit(row: { scan_limit?: number | null; config?: u
 
 function asRules(v: unknown): RoutingRule[] | null {
   if (!Array.isArray(v)) return null;
-  const rules = v.filter(
-    (r): r is RoutingRule =>
-      !!r && typeof r === 'object' && typeof (r as RoutingRule).startTime === 'string' &&
-      typeof (r as RoutingRule).endTime === 'string' && typeof (r as RoutingRule).url === 'string',
-  );
-  return rules.length ? rules.map((r) => ({ startTime: r.startTime, endTime: r.endTime, url: r.url })) : null;
+  const rules = v.map(cleanRoutingRule).filter((r): r is RoutingRule => r !== null);
+  return rules.length ? rules : null;
 }
 
 export function effectiveRouting(row: { routing_rules?: unknown; config?: unknown; legacy_routing?: unknown }): RoutingRule[] | null {
@@ -399,7 +395,7 @@ export function checkDynamicOnly(
       if (input[f] !== undefined && input[f] !== null) fields[f] = 'Статик QR-д энэ тохиргоо ажиллахгүй';
     }
   } else if (type !== 'url' && input.routing_rules && input.routing_rules.length) {
-    fields.routing_rules = 'Цагаар чиглүүлэх нь зөвхөн URL төрөлд';
+    fields.routing_rules = 'Ухаалаг чиглүүлэлт нь зөвхөн URL төрөлд';
   }
   if (Object.keys(fields).length) throw new HttpError('validation', undefined, fields);
 }

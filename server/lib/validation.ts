@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_TYPES, isValidTimeZone, normalizeHttpUrl } from '../../shared/qr/payloads.js';
+import { ALL_TYPES, ROUTING_DEVICES, ROUTING_LIMITS, isValidTimeZone, normalizeHttpUrl, ruleHasCondition } from '../../shared/qr/payloads.js';
 import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
 import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
 
@@ -30,13 +30,21 @@ export const styleSchema = z.strictObject({
 });
 export type StyleInput = z.infer<typeof styleSchema>;
 
+const hhmmSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
 export const routingRuleSchema = z
   .strictObject({
-    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     url: z.string().max(2048).refine((u) => !!normalizeHttpUrl(u)),
+    startTime: hhmmSchema.optional(),
+    endTime: hhmmSchema.optional(),
+    devices: z.array(z.enum(ROUTING_DEVICES)).min(1).max(ROUTING_DEVICES.length).optional(),
+    langs: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(ROUTING_LIMITS.langs).optional(),
+    countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(ROUTING_LIMITS.countries).optional(),
+    maxScans: z.number().int().min(1).max(ROUTING_LIMITS.maxScans).optional(),
+    percent: z.number().int().min(1).max(99).optional(),
   })
-  .refine((r) => r.startTime !== r.endTime);
+  .refine((r) => (r.startTime === undefined) === (r.endTime === undefined) && (r.startTime === undefined || r.startTime !== r.endTime))
+  .refine((r) => ruleHasCondition(r));
 
 // ---------------------------------------------------------------------------
 // content per type
@@ -149,7 +157,7 @@ const commonFields = {
   style: styleSchema,
   expires_at: isoDateTime.nullable().optional(),
   scan_limit: z.number().int().min(1).max(100_000_000).nullable().optional(),
-  routing_rules: z.array(routingRuleSchema).max(10).nullable().optional(),
+  routing_rules: z.array(routingRuleSchema).max(ROUTING_LIMITS.rules).nullable().optional(),
   tz: tzSchema.optional(),
   qr_image_url: z.string().max(2048).nullable().optional(),
   file_url: z.string().max(2048).nullable().optional(),

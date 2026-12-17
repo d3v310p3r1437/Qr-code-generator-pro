@@ -354,41 +354,159 @@ export function buildICalendar(content: EventContent, opts: { uid: string; now?:
 }
 
 // ---------------------------------------------------------------------------
-// Time-based routing (url type)
+// Smart routing (url type)
 // ---------------------------------------------------------------------------
 
+export const ROUTING_DEVICES = ['ios', 'android', 'other'] as const;
+export type RoutingDevice = (typeof ROUTING_DEVICES)[number];
+
+export const ROUTING_LIMITS = { rules: 10, langs: 10, countries: 30, maxScans: 10_000_000 } as const;
+
+const HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const LANG_RE = /^[a-z]{2,3}$/;
+const COUNTRY_RE = /^[A-Z]{2}$/;
+
+/**
+ * One routing rule. Every condition is optional, a rule needs at least one, and a
+ * rule matches only when all of its conditions do. Rules saved before smart
+ * routing hold only startTime, endTime and url, and keep working unchanged.
+ */
 export interface RoutingRule {
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
   url: string;
+  /** HH:mm, with endTime. 22:00-06:00 crosses midnight. */
+  startTime?: string;
+  endTime?: string;
+  devices?: RoutingDevice[];
+  /** Primary language subtags of the browser's first language, like "en". */
+  langs?: string[];
+  /** ISO 3166-1 alpha-2 codes, like "MN". */
+  countries?: string[];
+  /** Matches while the QR has been scanned at most this many times, this scan included. */
+  maxScans?: number;
+  /** A/B split: matches this share (1-99 %) of the scans that meet the other conditions. */
+  percent?: number;
+}
+
+export interface RoutingContext {
+  now: Date;
+  tz?: string;
+  device?: RoutingDevice | null;
+  lang?: string | null;
+  country?: string | null;
+  scanCount?: number | null;
+  /** Returns a number in [0, 1); Math.random by default. */
+  random?: () => number;
 }
 
 function minutesOf(hhmm: string): number | null {
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+  const m = HHMM_RE.exec(hhmm);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
+/** True when the rule has at least one condition, so it can ever match. */
+export function ruleHasCondition(r: RoutingRule): boolean {
+  return (
+    (r.startTime !== undefined && r.endTime !== undefined) ||
+    !!r.devices?.length ||
+    !!r.langs?.length ||
+    !!r.countries?.length ||
+    r.maxScans !== undefined ||
+    r.percent !== undefined
+  );
+}
+
+function uniq<T>(xs: T[]): T[] {
+  return [...new Set(xs)];
+}
+
 /**
- * Picks the first rule whose window contains the current wall-clock time in
- * `tz`. Windows that cross midnight (22:00-06:00) are supported. Start is
- * inclusive, end is exclusive.
+ * Keeps only the well-formed parts of a stored rule. Returns null when the url is
+ * not http(s) or no condition is left.
  */
-export function pickRoutedUrl(rules: RoutingRule[] | null | undefined, now: Date, tz: string = DEFAULT_TZ): string | null {
-  if (!rules?.length) return null;
+export function cleanRoutingRule(raw: unknown): RoutingRule | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const url = typeof r.url === 'string' ? normalizeHttpUrl(r.url) : null;
+  if (!url) return null;
+  const out: RoutingRule = { url: r.url as string };
+  if (typeof r.startTime === 'string' && typeof r.endTime === 'string' && HHMM_RE.test(r.startTime) && HHMM_RE.test(r.endTime) && r.startTime !== r.endTime) {
+    out.startTime = r.startTime;
+    out.endTime = r.endTime;
+  }
+  const strings = (v: unknown, re: RegExp, max: number) =>
+    Array.isArray(v) ? uniq(v.filter((x): x is string => typeof x === 'string' && re.test(x))).slice(0, max) : [];
+  const devices = Array.isArray(r.devices) ? uniq(r.devices.filter((d): d is RoutingDevice => (ROUTING_DEVICES as readonly unknown[]).includes(d))) : [];
+  if (devices.length) out.devices = devices;
+  const langs = strings(r.langs, LANG_RE, ROUTING_LIMITS.langs);
+  if (langs.length) out.langs = langs;
+  const countries = strings(r.countries, COUNTRY_RE, ROUTING_LIMITS.countries);
+  if (countries.length) out.countries = countries;
+  if (typeof r.maxScans === 'number' && Number.isInteger(r.maxScans) && r.maxScans >= 1 && r.maxScans <= ROUTING_LIMITS.maxScans) out.maxScans = r.maxScans;
+  if (typeof r.percent === 'number' && Number.isInteger(r.percent) && r.percent >= 1 && r.percent <= 99) out.percent = r.percent;
+  return ruleHasCondition(out) ? out : null;
+}
+
+function localMinutes(now: Date, tz: string): number {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: isValidTimeZone(tz) ? tz : DEFAULT_TZ, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' })
     .formatToParts(now);
   const h = Number(parts.find((p) => p.type === 'hour')?.value);
   const mi = Number(parts.find((p) => p.type === 'minute')?.value);
-  const cur = h * 60 + mi;
+  return h * 60 + mi;
+}
+
+/**
+ * Picks the url of the first rule whose conditions all match the scan. A condition
+ * whose scan value is unknown (no country header, say) does not match. The A/B
+ * share is drawn last, only for a rule that meets everything else.
+ */
+export function pickRoute(rules: RoutingRule[] | null | undefined, ctx: RoutingContext): string | null {
+  if (!rules?.length) return null;
+  let cur: number | null = null;
   for (const rule of rules) {
-    const s = minutesOf(rule.startTime);
-    const e = minutesOf(rule.endTime);
     const url = normalizeHttpUrl(rule.url);
-    if (s === null || e === null || !url || s === e) continue;
-    const inside = s < e ? cur >= s && cur < e : cur >= s || cur < e;
-    if (inside) return url;
+    if (!url || !ruleHasCondition(rule)) continue;
+    if (rule.startTime !== undefined || rule.endTime !== undefined) {
+      const s = minutesOf(rule.startTime ?? '');
+      const e = minutesOf(rule.endTime ?? '');
+      if (s === null || e === null || s === e) continue;
+      cur ??= localMinutes(ctx.now, ctx.tz || DEFAULT_TZ);
+      const inside = s < e ? cur >= s && cur < e : cur >= s || cur < e;
+      if (!inside) continue;
+    }
+    if (rule.devices?.length && (!ctx.device || !rule.devices.includes(ctx.device))) continue;
+    if (rule.langs?.length && (!ctx.lang || !rule.langs.includes(ctx.lang))) continue;
+    if (rule.countries?.length && (!ctx.country || !rule.countries.includes(ctx.country.toUpperCase()))) continue;
+    if (rule.maxScans !== undefined && (typeof ctx.scanCount !== 'number' || ctx.scanCount > rule.maxScans)) continue;
+    if (rule.percent !== undefined && (ctx.random ?? Math.random)() * 100 >= rule.percent) continue;
+    return url;
   }
   return null;
+}
+
+/** Time-only form kept for callers that only know the clock. */
+export function pickRoutedUrl(rules: RoutingRule[] | null | undefined, now: Date, tz: string = DEFAULT_TZ): string | null {
+  return pickRoute(rules, { now, tz, random: () => 1 });
+}
+
+/**
+ * The primary subtag of the browser's most preferred language in an
+ * Accept-Language header: "en-US,mn;q=0.8" gives "en". Null when none.
+ */
+export function primaryLanguage(header: string | null | undefined): string | null {
+  if (!header) return null;
+  let best: { tag: string; q: number } | null = null;
+  for (const part of header.split(',').slice(0, 20)) {
+    const [rawTag, ...params] = part.trim().split(';');
+    const tag = rawTag.trim().toLowerCase().split('-')[0];
+    if (!LANG_RE.test(tag)) continue;
+    let q = 1;
+    for (const p of params) {
+      const m = /^\s*q\s*=\s*([01](?:\.\d{0,3})?)\s*$/.exec(p);
+      if (m) q = Number(m[1]);
+    }
+    if (q > 0 && (!best || q > best.q)) best = { tag, q };
+  }
+  return best?.tag ?? null;
 }
 
 // ---------------------------------------------------------------------------

@@ -23,6 +23,7 @@ import {
 import type { BioContent, BioLink, CornersStyle, DotsStyle, QrRow, QrStyle, RoutingRule } from '../../lib/apiTypes';
 import { BULK_MAX_ROWS, ROUTING_MAX_RULES } from './constants';
 import { buildMenu, emptyMenu, menuFromContent, type MenuState } from './menuState';
+import { buildRoutingRules, ruleStateFrom, type RuleState } from './routingState';
 
 export type FieldErrors = Record<string, string>;
 
@@ -79,12 +80,7 @@ export interface ContentState {
   menu: MenuState;
 }
 
-export interface RuleState {
-  id: string;
-  startTime: string;
-  endTime: string;
-  url: string;
-}
+export type { RuleState } from './routingState';
 
 export type PasswordMode = 'keep' | 'change' | 'remove';
 
@@ -417,8 +413,6 @@ export interface BuiltProtection {
   errors: FieldErrors;
 }
 
-const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
 export function buildProtection(
   type: QrType,
   p: ProtectionState,
@@ -454,16 +448,9 @@ export function buildProtection(
   let routing_rules: RoutingRule[] | null = null;
   if (type === 'url' && p.routing && p.rules.length) {
     if (p.rules.length > ROUTING_MAX_RULES) errors['r-add'] = `Дүрэм ${ROUTING_MAX_RULES}-аас олон байж болохгүй.`;
-    routing_rules = [];
-    p.rules.forEach((r, i) => {
-      const n = i + 1;
-      if (!HHMM.test(r.startTime)) errors[`r-${r.id}-a`] = `${n}-р дүрмийн эхлэх цагийг оруулна уу.`;
-      if (!HHMM.test(r.endTime)) errors[`r-${r.id}-b`] = `${n}-р дүрмийн дуусах цагийг оруулна уу.`;
-      else if (r.startTime === r.endTime) errors[`r-${r.id}-b`] = `${n}-р дүрмийн эхлэх, дуусах цаг ижил байна.`;
-      const url = normalizeHttpUrl(r.url);
-      if (!url) errors[`r-${r.id}-c`] = r.url.trim() ? `${n}-р дүрмийн хаяг буруу байна.` : `${n}-р дүрмийн очих хаягийг бичнэ үү.`;
-      if (url && HHMM.test(r.startTime) && HHMM.test(r.endTime)) routing_rules!.push({ startTime: r.startTime, endTime: r.endTime, url });
-    });
+    const built = buildRoutingRules(p.rules);
+    Object.assign(errors, built.errors);
+    routing_rules = built.rules;
   }
   return { expires_at, scan_limit, password, routing_rules, errors };
 }
@@ -606,7 +593,7 @@ export function toLocalInput(value: string, tz: string): string {
 }
 
 export function protectionFromRow(row: Pick<QrRow, 'expires_at' | 'scan_limit' | 'has_password' | 'routing_rules'>): ProtectionState {
-  const rules = (row.routing_rules ?? []).map((r, i) => ({ id: `r${i}`, startTime: r.startTime, endTime: r.endTime, url: r.url }));
+  const rules = (row.routing_rules ?? []).map((r, i) => ruleStateFrom(r, `r${i}`));
   return {
     expiresDate: localDateFromIso(row.expires_at),
     scanLimit: row.scan_limit ? String(row.scan_limit) : '',

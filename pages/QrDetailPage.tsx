@@ -4,6 +4,7 @@ import { apiFetch, ApiError, mapError } from '../lib/api';
 import type { Analytics, QrRow } from '../lib/apiTypes';
 import { useMe, useRequiredMe } from '../lib/profile';
 import { isDynamicType } from '../shared/qr/payloads';
+import { describeRule } from '../components/create/routingState';
 import { ConfirmDialog } from '../components/ui/Dialog';
 import { useToast } from '../components/ui/Toast';
 import { Icon } from '../components/ui/icons';
@@ -261,10 +262,14 @@ function DetailsCard({ row }: { row: QrRow }) {
         </Item>
       )}
       {row.type === 'url' && row.routing_rules && row.routing_rules.length > 0 && (
-        <Item term="Цагаар чиглүүлэх">
-          <ul className="m-0 pl-4">
-            {row.routing_rules.map((r, i) => <li key={i}>{r.startTime}–{r.endTime}: {r.url}</li>)}
-          </ul>
+        <Item term="Ухаалаг чиглүүлэлт">
+          <ol className="m-0 pl-4">
+            {row.routing_rules.map((r, i) => (
+              <li key={i}>
+                {describeRule(r)}: {r.url}
+              </li>
+            ))}
+          </ol>
         </Item>
       )}
       {dyn && <Item term="Дуусах огноо">{expiry}</Item>}

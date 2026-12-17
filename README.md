@@ -35,6 +35,16 @@ filters by both and searches them. Web links have a UTM helper that writes `utm_
 and `utm_campaign` into the address, so analytics tools see which poster or flyer a visit came from.
 Folders and tags need migration `0008_folders_tags.sql`, run before deploying the server that reads them.
 
+## Smart routing
+
+A web link can send each scan to a different address. Each rule has its own address and any of
+these conditions: a time window (Ulaanbaatar time, may cross midnight), device (iPhone/iPad,
+Android, computer/other), the browser's first language, country (from Vercel's IP country header),
+the first N scans, and an A/B share in percent. A rule matches when all of its conditions do; rules
+are checked from the top and the first match wins, otherwise the main address is used. Time-only
+rules saved earlier keep working. Logic and tests live in `pickRoute` in `shared/qr/payloads.ts`.
+Rules stay in the existing `routing_rules` column, so no migration is needed.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG
