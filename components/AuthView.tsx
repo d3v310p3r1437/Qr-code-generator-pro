@@ -1,3 +1,4 @@
+import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../services/supabaseClient';
@@ -35,7 +36,6 @@ export function AuthView() {
   const id = useId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<{ email?: string; password?: string }>({});
@@ -118,12 +118,9 @@ export function AuthView() {
         </div>
         <div>
           <label className="lbl" htmlFor={`${id}-pw`}>Нууц үг</label>
-          <div className="flex gap-2">
-            <input
+          <PasswordInput
               ref={passRef}
               id={`${id}-pw`}
-              className="in"
-              type={show ? 'text' : 'password'}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -131,10 +128,6 @@ export function AuthView() {
               aria-describedby={fieldErr.password ? `${id}-pw-e` : undefined}
               required
             />
-            <button type="button" className="btn btn-s flex-none min-w-[104px]" aria-pressed={show} aria-controls={`${id}-pw`} onClick={() => setShow((v) => !v)}>
-              {show ? 'Нуух' : 'Харуулах'}
-            </button>
-          </div>
           {fieldErr.password && <p id={`${id}-pw-e`} className="err">{fieldErr.password}</p>}
         </div>
         <div role="alert">{error && <p className="err m-0 text-sm">{error}</p>}</div>
