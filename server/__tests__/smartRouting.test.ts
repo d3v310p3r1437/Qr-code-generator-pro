@@ -6,8 +6,10 @@ import { destinationFor } from '../routes/redirect.js';
 const create = (app: any, token: string, body: Record<string, unknown>) =>
   request(app).post('/api/qr-codes').set(auth(token)).send({ style, title: 'S', type: 'url', content: { url: 'https://main.mn' }, ...body });
 
+let ipCounter = 0;
+// A new address per scan: repeat scans from one address within seconds are not counted.
 const scan = (app: any, id: string, headers: Record<string, string> = {}) => {
-  let r = request(app).get(`/r/${id}`).set('User-Agent', IPHONE_UA);
+  let r = request(app).get(`/r/${id}`).set('User-Agent', IPHONE_UA).set('X-Forwarded-For', `198.51.100.${++ipCounter}`);
   for (const [k, v] of Object.entries(headers)) r = r.set(k, v);
   return r;
 };
