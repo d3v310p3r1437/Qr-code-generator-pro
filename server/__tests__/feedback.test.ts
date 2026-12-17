@@ -72,7 +72,7 @@ describe('feedback QR', () => {
   it('does not accept answers for an inactive code', async () => {
     const { app, db, alice } = setup();
     const id = await makeFeedback(app, alice.token);
-    db.tables.qr_codes.find((r: any) => r.id === id).is_active = false;
+    db.tables.qr_codes.find((r: any) => r.id === id)!.is_active = false;
     expect((await answer(app, id, { rating: 5 })).status).toBe(404);
   });
 
