@@ -1,4 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { EMPTY_ORGANIZE, organizeErrors, organizeFromRow, organizeInput, type OrganizeState } from './organize';
 import { Link } from 'react-router-dom';
 import { apiFetch, ApiError, mapError } from '../../lib/api';
 import type { Me, QrInput, QrRow, QrStyle } from '../../lib/apiTypes';
@@ -76,6 +77,8 @@ const SERVER_FIELD_IDS: Record<string, string> = {
   scan_limit: 'f-lim',
   routing_rules: 'r-add',
   file_url: 'f-file',
+  folder: 'f-folder',
+  tags: 'f-tags',
 };
 
 function firstType(allowed: QrType[] | null): QrType {
@@ -100,8 +103,8 @@ function cleanStyle(s: QrStyle): QrStyle {
 }
 
 /** The request body (without password) for the current form state. */
-function makeInput(type: QrType, title: string, built: BuiltContent, style: QrStyle, prot: BuiltProtection | null, content: ContentState): QrInput {
-  const input: QrInput = { title: title.trim(), type, content: built.content, style: cleanStyle(style) };
+function makeInput(type: QrType, title: string, built: BuiltContent, style: QrStyle, prot: BuiltProtection | null, content: ContentState, org: OrganizeState): QrInput {
+  const input: QrInput = { title: title.trim(), type, content: built.content, style: cleanStyle(style), ...organizeInput(org) };
   if (prot) {
     input.expires_at = prot.expires_at;
     input.scan_limit = prot.scan_limit;
@@ -147,6 +150,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   const [qrId, setQrId] = useState<string>(() => editId ?? newId());
   const [type, setTypeState] = useState<QrType>(() => firstType(me.allowed_qr_types));
   const [title, setTitle] = useState('');
+  const [org, setOrg] = useState<OrganizeState>(EMPTY_ORGANIZE);
   const [content, setContentState] = useState<ContentState>(emptyContent);
   const [style, setStyleState] = useState<QrStyle>({ ...DEFAULT_STYLE });
   const [preset, setPreset] = useState('classic');
@@ -244,6 +248,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     setQrId(row.id);
     setTypeState(row.type);
     setTitle(row.title);
+    const o = organizeFromRow(row);
+    setOrg(o);
     setContentState(c);
     setStyleState(s);
     setPreset(presetFor(s));
@@ -252,7 +258,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     const builtP = isDynamicType(row.type)
       ? buildProtection(row.type, p, { mode: 'edit', hadPassword: row.has_password, initialExpires: localDateFromIso(row.expires_at) })
       : null;
-    const init = makeInput(row.type, row.title, builtC, s, builtP, c);
+    const init = makeInput(row.type, row.title, builtC, s, builtP, c, o);
     // A legacy row without stored content gets its content written on the first save.
     if (row.content == null) init.content = null;
     initialInput.current = init;
@@ -288,8 +294,9 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       Object.assign(e, built.errors);
       if (builtProt) Object.assign(e, builtProt.errors);
     }
+    Object.assign(e, organizeErrors(org));
     return { ...e, ...serverFields };
-  }, [isBulk, bulk, title, built, builtProt, serverFields]);
+  }, [isBulk, bulk, title, built, builtProt, serverFields, org]);
 
   const complete = isBulk ? bulk.items.length > 0 && !bulk.fatal : Object.keys(errors).length === 0;
 
@@ -488,7 +495,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   }
 
   async function saveCreate() {
-    const input: QrInput = { id: qrId, ...makeInput(type, title, built, style, builtProt, content) };
+    const input: QrInput = { id: qrId, ...makeInput(type, title, built, style, builtProt, content, org) };
     if (builtProt && builtProt.password) input.password = builtProt.password;
     let row: QrRow;
     try {
@@ -514,7 +521,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
 
   async function saveEdit() {
     if (!original || !initialInput.current) return;
-    const next = makeInput(type, title, built, style, builtProt, content);
+    const next = makeInput(type, title, built, style, builtProt, content, org);
     const patch = changedFields(initialInput.current as unknown as Record<string, unknown>, next as unknown as Record<string, unknown>) as Partial<QrInput>;
     delete patch.type;
     if (builtProt && builtProt.password !== undefined) patch.password = builtProt.password;
@@ -539,6 +546,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       type: type as BulkType,
       items: bulk.items.map(({ title: t, content: c }) => ({ title: t, content: c })),
       style: cleanStyle(style),
+      ...organizeInput(org),
     };
     let out: BulkOutcome;
     try {
@@ -787,6 +795,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
               setBulk={setBulk}
               onBusy={onBusy}
               titleRef={titleRef}
+              org={org}
+              setOrg={setOrg}
             />
             <StyleSection me={me} type={type} title={title} style={style} setStyle={setStyle} preset={preset} setPreset={setPreset} onBusy={onBusy} />
             {!isBulk && (

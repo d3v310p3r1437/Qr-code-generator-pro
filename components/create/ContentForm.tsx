@@ -7,6 +7,8 @@ import type { ContentState, VCardState } from './helpers';
 import { BioEditor } from './BioEditor';
 import { FileField } from './FileField';
 import { BulkForm, type BulkState } from './BulkForm';
+import { OrganizeFields, UtmFields } from './OrganizeFields';
+import type { OrganizeState } from './organize';
 
 export type SetContent = (fn: (c: ContentState) => ContentState) => void;
 
@@ -23,6 +25,8 @@ export interface ContentFormProps {
   setBulk: React.Dispatch<React.SetStateAction<BulkState>>;
   onBusy: (key: string, busy: boolean) => void;
   titleRef: React.Ref<HTMLInputElement>;
+  org: OrganizeState;
+  setOrg: React.Dispatch<React.SetStateAction<OrganizeState>>;
 }
 
 export function ContentForm(props: ContentFormProps) {
@@ -44,6 +48,7 @@ export function ContentForm(props: ContentFormProps) {
           hint="https:// бичихгүй байж болно, автоматаар нэмнэ. Хадгалсны дараа ч хаягийг сольж болно."
         />
       )}
+      {type === 'url' && <UtmFields url={c.url} onChange={(url) => setContent((s) => ({ ...s, url }))} />}
       {type === 'text' && <TextForm value={c.text} onChange={(text) => setContent((s) => ({ ...s, text }))} />}
       {type === 'phone' && (
         <TextField
@@ -68,6 +73,7 @@ export function ContentForm(props: ContentFormProps) {
         <FileField uid={props.ownerId} qrId={props.qrId} file={c.file} onChange={(file) => setContent((s) => ({ ...s, file }))} onBusy={props.onBusy} />
       )}
       {isBulk && <BulkForm type={type} bulk={props.bulk} setBulk={props.setBulk} me={props.me} />}
+      <OrganizeFields org={props.org} setOrg={props.setOrg} />
     </Section>
   );
 }

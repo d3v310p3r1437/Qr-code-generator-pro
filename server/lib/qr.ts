@@ -3,6 +3,7 @@ import {
   DEFAULT_TZ, PayloadError, buildICalendar, buildStaticPayload, buildVCard, isDynamicType, isEmail,
   normalizeHttpUrl, normalizePhone, type QrType, type RoutingRule,
 } from '../../shared/qr/payloads.js';
+import { normalizeFolder, normalizeTags, organizeError } from '../../shared/qr/organize.js';
 import type { QrRow, QrStyle } from '../../lib/apiTypes.js';
 import { HttpError, zodFields } from './errors.js';
 import { FILE_MIME_ALLOWLIST, isOwnFilePath, isOwnImageUrl } from './storage.js';
@@ -14,7 +15,7 @@ import {
 /** Columns read for owner/admin views. config is read whole (style + legacy fields). */
 export const QR_COLUMNS: string =
   'id, user_id, title, description, type, target_url, config, bio_data, expires_at, scan_count, created_at, ' +
-  'qr_image_url, file_url, file_type, scan_limit, is_active, tz, routing_rules';
+  'qr_image_url, file_url, file_type, scan_limit, is_active, tz, routing_rules, folder, tags';
 
 export interface DbQrRow {
   id: string;
@@ -35,6 +36,9 @@ export interface DbQrRow {
   is_active: boolean | null;
   tz: string | null;
   routing_rules: unknown;
+  /** Added by migration 0008. */
+  folder?: string | null;
+  tags?: string[] | null;
 }
 
 const LEGACY_CONFIG_KEYS = ['password', 'analytics', 'scanLimit', 'routingRules'];
@@ -122,6 +126,8 @@ export function toQrRow(row: DbQrRow, hasPassword: boolean, ownerEmail?: string 
     qr_image_url: row.qr_image_url ?? null,
     file_url: row.file_url ?? null,
     file_type: row.file_type ?? null,
+    folder: row.folder ?? null,
+    tags: Array.isArray(row.tags) ? row.tags : [],
   };
   if (ownerEmail !== undefined) out.owner_email = ownerEmail ?? undefined;
   return out;
@@ -265,6 +271,19 @@ export function buildContent(type: QrType, content: unknown, ctx: ContentContext
     default:
       throw fieldError('type', 'QR төрөл буруу байна');
   }
+}
+
+/**
+ * Cleans folder and tags from a request. `undefined` means "not sent" (keep on PATCH).
+ * Throws a field error when a limit is broken.
+ */
+export function buildOrganize(input: { folder?: string | null; tags?: string[] }): { folder?: string | null; tags?: string[] } {
+  const out: { folder?: string | null; tags?: string[] } = {};
+  if (input.folder !== undefined) out.folder = normalizeFolder(input.folder);
+  if (input.tags !== undefined) out.tags = normalizeTags(input.tags);
+  const problem = organizeError(out.folder ?? null, out.tags ?? []);
+  if (problem) throw fieldError(problem.field, problem.message);
+  return out;
 }
 
 /** Validates a style object's logo URL against the owner's folder. */

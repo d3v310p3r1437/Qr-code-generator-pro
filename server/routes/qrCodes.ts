@@ -7,7 +7,7 @@ import { getAdmin, getAuth, requireActiveAccount, type AuthContext } from '../li
 import { HttpError, asyncHandler, logError, sendError, zodFields } from '../lib/errors.js';
 import { isUuid } from '../lib/gate.js';
 import {
-  QR_COLUMNS, buildContent, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
+  QR_COLUMNS, buildContent, buildOrganize, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
   effectiveRouting, effectiveScanLimit, legacyPasswordHash, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
 import { removeQrStorage, removeReplacedImage } from '../lib/storage.js';
@@ -104,6 +104,7 @@ export function qrRouter(): Router {
       const tz = profileTz(body.tz);
       const { bio_data, target_url } = buildContent(type, body.content, { ownerId: auth.userId, tz });
       const config = buildStyle(body.style, auth.userId);
+      const organize = buildOrganize(body);
       const record = {
         id,
         title: body.title,
@@ -119,6 +120,8 @@ export function qrRouter(): Router {
         qr_image_url: checkImageUrl(body.qr_image_url, auth.userId) ?? null,
         file_url: type === 'file' ? checkFileUrl(body.file_url, auth.userId, id) ?? null : null,
         file_type: type === 'file' ? checkFileType(body.file_type) ?? null : null,
+        folder: organize.folder ?? null,
+        tags: organize.tags ?? [],
       };
       const passwordHash = isDynamicType(type) && body.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null;
 
@@ -146,6 +149,7 @@ export function qrRouter(): Router {
       if (!parsed.success) return sendError(res, 'validation', undefined, zodFields(parsed.error));
       const { type, items, style } = parsed.data;
       const config = buildStyle(style, auth.userId);
+      const organize = buildOrganize(parsed.data);
       const rows: Record<string, unknown>[] = [];
       const errors: { index: number; message: string }[] = [];
       items.forEach((item, index) => {
@@ -164,6 +168,8 @@ export function qrRouter(): Router {
             config,
             bio_data,
             tz: DEFAULT_TZ,
+            folder: organize.folder ?? null,
+            tags: organize.tags ?? [],
           });
         } catch (e) {
           if (e instanceof HttpError) {
@@ -211,6 +217,7 @@ export function qrRouter(): Router {
       if (body.description !== undefined) patch.description = body.description;
       if (body.tz !== undefined) patch.tz = body.tz;
       if (body.is_active !== undefined) patch.is_active = body.is_active;
+      Object.assign(patch, buildOrganize(body));
       if (body.content !== undefined) {
         const built = buildContent(type, body.content, { ownerId: owner, previous: row.bio_data, tz });
         patch.bio_data = built.bio_data;

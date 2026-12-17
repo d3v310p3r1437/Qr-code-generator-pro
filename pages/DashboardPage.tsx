@@ -17,6 +17,10 @@ import {
 type StatusFilter = 'all' | 'active' | 'attn';
 type Sort = 'new' | 'scans' | 'name';
 
+/** Filter values that can't be a folder or tag name (those are trimmed). */
+const ALL = ' all';
+const NONE = ' none';
+
 export default function DashboardPage() {
   const { refresh } = useMe();
   const toast = useToast();
@@ -27,6 +31,8 @@ export default function DashboardPage() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [type, setType] = useState('all');
+  const [folder, setFolder] = useState(ALL);
+  const [tag, setTag] = useState(ALL);
   const [sort, setSort] = useState<Sort>('new');
   const [toDelete, setToDelete] = useState<QrRow | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -61,6 +67,16 @@ export default function DashboardPage() {
     [live],
   );
 
+  const foldersPresent = useMemo(
+    () => Array.from(new Set(live.map((r) => r.folder).filter((f): f is string => !!f))).sort((a, b) => a.localeCompare(b, 'mn')),
+    [live],
+  );
+  const tagsPresent = useMemo(
+    () => Array.from(new Set(live.flatMap((r) => r.tags ?? []))).sort((a, b) => a.localeCompare(b, 'mn')),
+    [live],
+  );
+  const hasNoFolder = live.some((r) => !r.folder);
+
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = live.filter((r) => {
@@ -68,8 +84,10 @@ export default function DashboardPage() {
       if (status === 'active' && st !== 'active') return false;
       if (status === 'attn' && st === 'active') return false;
       if (type !== 'all' && r.type !== type) return false;
+      if (folder === NONE ? !!r.folder : folder !== ALL && r.folder !== folder) return false;
+      if (tag !== ALL && !(r.tags ?? []).includes(tag)) return false;
       if (needle) {
-        const hay = `${r.title} ${typeLabel(r.type)} ${isDynamicType(r.type) ? shortLinkLabel(r.id) : ''}`.toLowerCase();
+        const hay = `${r.title} ${typeLabel(r.type)} ${isDynamicType(r.type) ? shortLinkLabel(r.id) : ''} ${r.folder ?? ''} ${(r.tags ?? []).join(' ')}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -79,12 +97,14 @@ export default function DashboardPage() {
         : sort === 'name' ? a.title.localeCompare(b.title, 'mn')
           : b.created_at.localeCompare(a.created_at));
     return list;
-  }, [live, q, status, type, sort]);
+  }, [live, q, status, type, sort, folder, tag]);
 
   function clearFilters() {
     setQ('');
     setStatus('all');
     setType('all');
+    setFolder(ALL);
+    setTag(ALL);
   }
 
   async function confirmDelete() {
@@ -195,6 +215,25 @@ export default function DashboardPage() {
                 {typesPresent.map((t) => <option key={t} value={t}>{TYPE_LABELS[t] ?? t}</option>)}
               </select>
             </div>
+            {foldersPresent.length > 0 && (
+              <div className="flex-[0_1_200px]">
+                <label className="lbl" htmlFor={`${id}-fo`}>Хавтас</label>
+                <select id={`${id}-fo`} className="in" value={folder} onChange={(e) => setFolder(e.target.value)}>
+                  <option value={ALL}>Бүх хавтас</option>
+                  {foldersPresent.map((f) => <option key={f} value={f}>{f}</option>)}
+                  {hasNoFolder && <option value={NONE}>Хавтасгүй</option>}
+                </select>
+              </div>
+            )}
+            {tagsPresent.length > 0 && (
+              <div className="flex-[0_1_180px]">
+                <label className="lbl" htmlFor={`${id}-tg`}>Шошго</label>
+                <select id={`${id}-tg`} className="in" value={tag} onChange={(e) => setTag(e.target.value)}>
+                  <option value={ALL}>Бүх шошго</option>
+                  {tagsPresent.map((t) => <option key={t} value={t}>#{t}</option>)}
+                </select>
+              </div>
+            )}
             <div className="flex-[0_1_220px]">
               <label className="lbl" htmlFor={`${id}-so`}>Эрэмбэлэх</label>
               <select id={`${id}-so`} className="in" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -236,6 +275,13 @@ export default function DashboardPage() {
                               <span className="text-[13px] text-ink-2">
                                 {typeLabel(r.type)}. <span className={`font-semibold ${dyn ? 'text-primary-hover' : 'text-ink-2'}`}>{kindLabel(r.type)}</span>
                               </span>
+                              {(r.folder || (r.tags ?? []).length > 0) && (
+                                <span className="text-[13px] text-ink-2 break-words">
+                                  {r.folder && <span className="font-semibold">{r.folder}</span>}
+                                  {r.folder && (r.tags ?? []).length > 0 && ' · '}
+                                  {(r.tags ?? []).map((t) => `#${t}`).join(' ')}
+                                </span>
+                              )}
                               {dyn && (
                                 <span className="flex items-center gap-0.5 text-[13px]">
                                   <span className="font-mono text-ink-2 break-all">{shortLinkLabel(r.id)}</span>
