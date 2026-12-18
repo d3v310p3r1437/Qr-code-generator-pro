@@ -1,3 +1,4 @@
+import { PasswordInput } from '../ui/PasswordInput';
 import React, { createContext, useContext } from 'react';
 
 /** Which field errors are visible (after blur or a failed save). */
@@ -190,7 +191,6 @@ export function SecretField({
   hint?: React.ReactNode;
   autoComplete?: string;
 }) {
-  const [show, setShow] = React.useState(false);
   const { err, touch } = useFieldCtx();
   const error = err(id);
   return (
@@ -198,11 +198,8 @@ export function SecretField({
       <label className="lbl" htmlFor={id}>
         {label}
       </label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input
+      <PasswordInput
           id={id}
-          className="in"
-          type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => touch(id)}
@@ -210,10 +207,6 @@ export function SecretField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(hint && `${id}-h`, error && `${id}-e`)}
         />
-        <button type="button" className="btn btn-s" style={{ flex: 'none' }} aria-pressed={show} aria-controls={id} onClick={() => setShow((s) => !s)}>
-          {show ? 'Нуух' : 'Харуулах'}
-        </button>
-      </div>
       {hint && (
         <p id={`${id}-h`} className="hint">
           {hint}

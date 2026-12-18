@@ -1,3 +1,4 @@
+import { RowActions } from '../ui/RowActions';
 import React, { useRef, useState } from 'react';
 import { MENU_LANG_LABELS, MENU_LIMITS, countMenuItems, type Localized, type MenuLang } from '../../shared/qr/menu';
 import { PROFILE_MAX_BYTES } from './constants';
@@ -208,7 +209,11 @@ function SectionEditor({
 
   return (
     <fieldset className="card cq-fieldset" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <legend className="cq-legend">{index + 1}-р ангилал</legend>
+      <legend className="cq-sr">{index + 1}-р ангилал</legend>
+      <div className="row-head">
+        <span className="cq-legend" style={{ margin: 0 }} aria-hidden="true">{index + 1}-р ангилал</span>
+        <RowActions name={`${index + 1}-р ангиллыг`} index={index} count={count} onMove={onMove} onRemove={onRemove} />
+      </div>
       <LocalizedFields
         idBase={menuFieldId.sectionName(section.id)}
         label="Ангиллын нэр"
@@ -217,17 +222,6 @@ function SectionEditor({
         max={MENU_LIMITS.sectionName}
         onChange={(l, v) => onChange((s) => ({ ...s, name: { ...s.name, [l]: v } }))}
       />
-      <div className="cq-row">
-        <button type="button" className="btn btn-s" onClick={() => onMove(-1)} disabled={index === 0}>
-          Дээш
-        </button>
-        <button type="button" className="btn btn-s" onClick={() => onMove(1)} disabled={index === count - 1}>
-          Доош
-        </button>
-        <button type="button" className="btn btn-s" onClick={onRemove}>
-          Ангилал устгах
-        </button>
-      </div>
 
       {section.items.map((it, ii) => (
         <ItemEditor
@@ -305,9 +299,12 @@ function ItemEditor({
 
   return (
     <div style={{ borderTop: '1px solid var(--color-line)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span className="lbl" style={{ margin: 0 }}>
-        {sectionIndex + 1}.{index + 1}. {item.name.mn?.trim() || 'Шинэ хоол'}
-      </span>
+      <div className="row-head">
+        <span className="lbl" style={{ margin: 0 }}>
+          {sectionIndex + 1}.{index + 1}. {item.name.mn?.trim() || 'Шинэ хоол'}
+        </span>
+        <RowActions name={`${sectionIndex + 1}.${index + 1} хоолыг`} index={index} count={count} onMove={onMove} onRemove={onRemove} />
+      </div>
       <LocalizedFields
         idBase={menuFieldId.itemName(item.id)}
         label="Хоолны нэр"
@@ -361,17 +358,6 @@ function ItemEditor({
           {imgError}
         </p>
       )}
-      <div className="cq-row">
-        <button type="button" className="btn btn-s" onClick={() => onMove(-1)} disabled={index === 0}>
-          Дээш
-        </button>
-        <button type="button" className="btn btn-s" onClick={() => onMove(1)} disabled={index === count - 1}>
-          Доош
-        </button>
-        <button type="button" className="btn btn-s" onClick={onRemove}>
-          Хоол устгах
-        </button>
-      </div>
     </div>
   );
 }

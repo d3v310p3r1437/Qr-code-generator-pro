@@ -65,6 +65,13 @@
   .in { font: inherit; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-field); border-radius: var(--radius-sm); background: #fff; color: var(--color-ink); }
   .in::placeholder { color: var(--color-muted); }
   .in[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+  .pw-wrap { position: relative; }
+  .pw-in { padding-right: 48px; }
+  .pw-in::-ms-reveal, .pw-in::-ms-clear { display: none; }
+  .pw-eye { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-2); cursor: pointer; }
+  .pw-eye:hover { color: var(--color-ink); background: var(--color-hover); }
+  .pw-eye:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+  .pw-eye[aria-pressed="true"] { color: var(--color-primary); }
   .hint { font-size: 13px; color: var(--color-muted); margin-top: 6px; }
   .err { font-size: 13px; color: var(--color-danger); margin-top: 6px; font-weight: 600; }
   .card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
@@ -152,6 +159,9 @@
   .cq-chip-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; border: 0; border-left: 1px solid var(--color-line); background: transparent; cursor: pointer; color: var(--color-ink-2); }
   .cq-swatch-sm { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
   .cq-icon-btn { width: 44px; min-width: 44px; padding: 0; }
+  .row-actions { display: flex; gap: 4px; flex: none; }
+  .row-del:hover:not(:disabled) { color: var(--color-danger); border-color: var(--color-danger); }
+  .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .cq-link-row, .cq-rule { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto; gap: 10px; align-items: end; padding: 12px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; }
   .cq-rule-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; }
   .cq-drop { border: 2px dashed var(--color-line-strong); border-radius: var(--radius-md); padding: 20px; background: #fff; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }

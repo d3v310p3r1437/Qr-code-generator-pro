@@ -1,4 +1,5 @@
 import { InstallHint } from './InstallHint';
+import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { useRequiredMe } from '../lib/profile';
@@ -77,11 +78,11 @@ export function ProfileSettings() {
   const field = (key: 'current' | 'next' | 'confirm', label: string, value: string, set: (v: string) => void, auto: string, hint?: string) => (
     <div>
       <label className="lbl" htmlFor={`${id}-${key}`}>{label}</label>
-      <input
+      <PasswordInput
         ref={refs[key]}
         id={`${id}-${key}`}
-        className="in"
-        type={show ? 'text' : 'password'}
+        shown={show}
+        onShownChange={setShow}
         autoComplete={auto}
         value={value}
         onChange={(e) => set(e.target.value)}
@@ -131,10 +132,6 @@ export function ProfileSettings() {
           {field('current', 'Одоогийн нууц үг', current, setCurrent, 'current-password')}
           {field('next', 'Шинэ нууц үг', next, setNext, 'new-password', `${MIN_LEN}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.`)}
           {field('confirm', 'Шинэ нууц үгээ давтах', confirm, setConfirm, 'new-password')}
-          <label className="flex gap-2.5 items-center min-h-11 font-semibold w-fit">
-            <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="w-[18px] h-[18px]" />
-            Нууц үгийг харуулах
-          </label>
           <div role="status">
             {result?.ok && <p className="m-0 p-3 rounded-lg font-semibold text-sm bg-success-soft text-success">{result.text}</p>}
           </div>

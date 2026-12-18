@@ -1,3 +1,4 @@
+import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { apiFetch, ApiError, mapError } from '../lib/api';
 import { ALL_TYPES, isEmail, type QrType } from '../shared/qr/payloads';
@@ -22,7 +23,6 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
   const creating = user === null;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
   const [role, setRole] = useState<'user' | 'admin'>('user');
   const [limit, setLimit] = useState('10');
   const [expires, setExpires] = useState('');
@@ -35,7 +35,6 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
     if (!open) return;
     setEmail(user?.email ?? '');
     setPassword('');
-    setShowPw(false);
     setRole(user?.role ?? 'user');
     setLimit(String(user?.qr_limit ?? 10));
     setExpires(isoToDateInput(user?.expires_at));
@@ -116,10 +115,7 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
             </div>
             <div>
               <label className="lbl" htmlFor={`${id}-password`}>Анхны нууц үг</label>
-              <div className="flex gap-2">
-                <input id={`${id}-password`} className="in" type={showPw ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={desc('password', 'h')} />
-                <button type="button" className="btn btn-s flex-none" aria-pressed={showPw} aria-controls={`${id}-password`} onClick={() => setShowPw((v) => !v)}>{showPw ? 'Нуух' : 'Харуулах'}</button>
-              </div>
+              <PasswordInput id={`${id}-password`} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={desc('password', 'h')} />
               <p id={`${id}-password-h`} className="hint">8-аас доошгүй тэмдэгт.</p>
               {errors.password && <p id={`${id}-password-e`} className="err">{errors.password}</p>}
             </div>
