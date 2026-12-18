@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
+import { setupPwa } from './lib/pwa';
+
+setupPwa(import.meta.env.PROD);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

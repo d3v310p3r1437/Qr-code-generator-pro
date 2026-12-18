@@ -1,3 +1,4 @@
+import { InstallHint } from './InstallHint';
 import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
@@ -112,6 +113,14 @@ export function ProfileSettings() {
           <p className="text-[13px] font-semibold text-ink-2 m-0 mb-1">Үүсгэх боломжтой төрөл</p>
           <p className="m-0 text-sm">{me.allowed_qr_types && me.allowed_qr_types.length ? me.allowed_qr_types.map(typeLabel).join(', ') : 'Бүх төрөл'}</p>
         </div>
+      </section>
+
+      <section className="card p-6 flex flex-col gap-3" aria-labelledby={`${id}-app`}>
+        <div>
+          <h2 id={`${id}-app`} className="text-xl font-bold m-0">Утсандаа апп болгон суулгах</h2>
+          <p className="text-sm text-ink-2 m-0">Нүүр дэлгэцэнд нэмбэл бусад апп шиг нэг товшилтоор, бүтэн дэлгэцээр нээгдэнэ.</p>
+        </div>
+        <InstallHint inline />
       </section>
 
       <section className="card p-6" aria-labelledby={`${id}-pw`}>
