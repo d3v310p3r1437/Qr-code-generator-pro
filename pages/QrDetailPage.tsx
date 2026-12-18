@@ -491,12 +491,21 @@ function AnalyticsSection({ row }: { row: QrRow }) {
             <h2 id={`${id}-rs`} className="text-xl font-bold m-0">Сүүлийн уншилтууд</h2>
             <p className="text-[13px] text-ink-2 m-0">Хувийн нууцыг хамгаалах үүднээс IP хаягийг харуулахгүй.</p>
           </div>
-          <button type="button" className="btn btn-s" onClick={exportCsv} disabled={data.recent.length === 0}>CSV-ээр татах</button>
+          <button type="button" className="btn btn-s" onClick={exportCsv} disabled={data.recent.length === 0}>CSV татах</button>
         </div>
         {data.recent.length === 0 ? (
           <p className="px-6 pb-4 text-ink-2 m-0">Одоогоор уншилт алга.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="sm:hidden list-none m-0 px-6 pb-4 flex flex-col divide-y divide-line">
+            {data.recent.map((r, i) => (
+              <li key={`${r.scanned_at}-${i}`} className="py-3 flex flex-col gap-0.5">
+                <span className="text-sm font-semibold">{fmtRelative(r.scanned_at, row.tz)} · {r.city || r.country || 'Тодорхойгүй'}</span>
+                <span className="text-[13px] text-ink-2">{[deviceLabel(r.device_type), r.os_name, r.browser_name].filter(Boolean).join(', ') || 'Төхөөрөмж тодорхойгүй'}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="overflow-x-auto hidden sm:block">
             <table className="tbl min-w-[640px]">
               <caption className="sr-only">Сүүлийн {data.recent.length} уншилт</caption>
               <thead>
@@ -519,6 +528,7 @@ function AnalyticsSection({ row }: { row: QrRow }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </>

@@ -1,3 +1,4 @@
+import { RowActions } from '../ui/RowActions';
 import React, { useRef, useState } from 'react';
 import type { BioLink } from '../../lib/apiTypes';
 import { contrastRatio } from '../../shared/qr/payloads';
@@ -140,16 +141,8 @@ export function BioEditor({
             <li key={l.id} className="cq-link-row">
               <LinkInput id={`b-link-${l.id}-label`} label={`${i + 1}. Товчны нэр`} placeholder="Цэс үзэх" value={l.label} onChange={(label) => updateLink(l.id, { label })} />
               <LinkInput id={`b-link-${l.id}-url`} label="Холбоос, утас эсвэл имэйл" placeholder="example.mn/tses" value={l.url} onChange={(url) => updateLink(l.id, { url })} inputMode="url" />
-              <div className="cq-row" style={{ gap: 4, alignSelf: 'end' }}>
-                <button type="button" id={`b-link-up-${i}`} className="btn btn-s cq-icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${i + 1}-р холбоосыг дээш зөөх`}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-                </button>
-                <button type="button" id={`b-link-down-${i}`} className="btn btn-s cq-icon-btn" onClick={() => move(i, 1)} disabled={i === bio.links.length - 1} aria-label={`${i + 1}-р холбоосыг доош зөөх`}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7" /></svg>
-                </button>
-                <button type="button" className="btn btn-s cq-icon-btn" onClick={() => removeLink(i)} aria-label={`${i + 1}-р холбоосыг устгах`}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                </button>
+              <div style={{ alignSelf: 'end' }}>
+                <RowActions name={`${i + 1}-р холбоосыг`} index={i} count={bio.links.length} onMove={(d) => move(i, d)} ids={{ up: `b-link-up-${i}`, down: `b-link-down-${i}` }} onRemove={() => removeLink(i)} />
               </div>
             </li>
           ))}

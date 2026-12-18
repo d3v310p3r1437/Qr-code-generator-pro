@@ -1,3 +1,4 @@
+import { RowActions } from '../ui/RowActions';
 import React from 'react';
 import { ROUTING_DEVICES, type RoutingDevice } from '../../shared/qr/payloads';
 import { ROUTING_MAX_RULES } from './constants';
@@ -45,16 +46,7 @@ export function RoutingRules({
           <li key={r.id} className="cq-rule-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, flex: 1 }}>{i + 1}-р дүрэм</h4>
-              {i > 0 && (
-                <button type="button" id={`r-${r.id}-up`} className="btn btn-s" onClick={() => moveUp(i)} aria-label={`${i + 1}-р дүрмийг дээш зөөх`}>
-                  Дээш
-                </button>
-              )}
-              <button type="button" className="btn btn-s cq-icon-btn" onClick={() => remove(i)} aria-label={`${i + 1}-р дүрмийг устгах`}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
+              <RowActions name={`${i + 1}-р дүрмийг`} index={i} count={rules.length} onMove={() => moveUp(i)} hideDown ids={{ up: `r-${r.id}-up` }} onRemove={() => remove(i)} />
             </div>
             <TextField
               id={`r-${r.id}-c`}

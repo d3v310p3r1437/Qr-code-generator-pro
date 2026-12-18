@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../components/ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -15,7 +16,6 @@ export default function SecureQR() {
   const navigate = useNavigate();
   const fid = useId();
   const [pw, setPw] = useState('');
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -81,12 +81,10 @@ export default function SecureQR() {
           </div>
           <div>
             <label htmlFor={`${fid}-pw`} className="lbl">Нууц үг</label>
-            <div className="flex">
-              <input
+            <PasswordInput
                 ref={inputRef}
                 id={`${fid}-pw`}
-                className="in min-h-12 !rounded-r-none"
-                type={show ? 'text' : 'password'}
+                inputClassName="min-h-12"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
                 autoComplete="off"
@@ -95,16 +93,6 @@ export default function SecureQR() {
                 aria-invalid={err ? true : undefined}
                 aria-describedby={`${fid}-e`}
               />
-              <button
-                type="button"
-                onClick={() => setShow((v) => !v)}
-                aria-pressed={show}
-                aria-controls={`${fid}-pw`}
-                className="font-semibold text-sm min-h-12 min-w-[92px] px-3 border border-field border-l-0 rounded-r-lg bg-white text-ink cursor-pointer hover:bg-hover"
-              >
-                {show ? 'Нуух' : 'Харуулах'}
-              </button>
-            </div>
             <div id={`${fid}-e`} role="alert">
               {err && <p className="text-sm text-danger font-semibold mt-2 mb-0">{err}</p>}
             </div>
