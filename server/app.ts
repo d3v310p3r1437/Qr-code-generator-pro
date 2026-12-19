@@ -23,6 +23,32 @@ export interface AppOptions {
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+let warm = false;
+
+/**
+ * Adds a Server-Timing header (visible in the browser's DevTools → Network → Timing):
+ * total time spent in the function, its Vercel region, and whether this
+ * request started a new (cold) instance.
+ */
+function serverTiming(_req: Request, res: Response, next: NextFunction): void {
+  const start = process.hrtime.bigint();
+  const cold = !warm;
+  warm = true;
+  const writeHead = res.writeHead;
+  res.writeHead = function patched(this: Response, ...args: Parameters<Response['writeHead']>) {
+    if (!res.headersSent) {
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      const parts = [`app;dur=${ms.toFixed(1)}`];
+      const region = process.env.VERCEL_REGION;
+      if (region && /^[a-z0-9]{2,8}$/.test(region)) parts.push(`region;desc=${region}`);
+      if (cold) parts.push('cold');
+      res.setHeader('Server-Timing', parts.join(', '));
+    }
+    return writeHead.apply(this, args);
+  } as Response['writeHead'];
+  next();
+}
+
 /** Same-origin only: a cross-site Origin on a state-changing request is refused. No CORS headers are ever sent. */
 function sameOrigin(req: Request, res: Response, next: NextFunction): void {
   const origin = req.get('origin');
@@ -41,6 +67,7 @@ export function createApp(opts: AppOptions = {}): express.Express {
   app.set('trust proxy', 1);
   app.set('query parser', 'simple');
   app.disable('x-powered-by');
+  app.use(serverTiming);
 
   const apiHelmet = helmet({
     contentSecurityPolicy: {
@@ -64,9 +91,28 @@ export function createApp(opts: AppOptions = {}): express.Express {
   api.use(express.json({ limit: '1mb' }));
   api.use(cookieParser());
 
-  api.get('/ping', (_req, res) => {
+  api.get('/ping', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ ok: true });
+    const region = process.env.VERCEL_REGION;
+    const body: Record<string, unknown> = { ok: true };
+    if (region && /^[a-z0-9]{2,8}$/.test(region)) body.region = region;
+    // /api/ping?db=1 times one tiny query: the round trip between this
+    // function's region and the database, the cost every API call pays.
+    if (req.query.db === '1') {
+      const client = (() => {
+        try {
+          return factory();
+        } catch {
+          return null;
+        }
+      })();
+      if (client) {
+        const t = process.hrtime.bigint();
+        const { error } = await client.from('profiles').select('id').limit(1);
+        body.db_ms = error ? null : Math.round(Number(process.hrtime.bigint() - t) / 1e6);
+      }
+    }
+    res.json(body);
   });
 
   api.use(withAdmin(factory));

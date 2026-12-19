@@ -53,6 +53,23 @@ function normalizeAllowed(v: unknown): string[] | null {
   return null;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The `sub` claim of a JWT, read WITHOUT checking the signature. Only a hint
+ * for starting the profile read early; never used to decide access.
+ */
+export function unverifiedSubject(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[1].length > 4096) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as { sub?: unknown };
+    return typeof payload.sub === 'string' && UUID_RE.test(payload.sub) ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Bearer token → user (via Supabase) → profile. Generic 401 on any token problem; 403 no_profile without a profile row. */
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -60,11 +77,24 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const m = /^Bearer\s+([A-Za-z0-9._~+/=-]{10,4096})$/.exec(header);
     if (!m) return sendError(res, 'unauthorized');
     const admin = getAdmin(res);
-    const { data, error } = await admin.auth.getUser(m[1]);
+    const token = m[1];
+    // The profile row is read at the same time as the token is checked, keyed
+    // by the token's unverified `sub`. It is used only when Supabase confirms
+    // that the token belongs to that same user, so nothing is trusted early;
+    // it just saves one database round trip on every signed-in request.
+    const claimedId = unverifiedSubject(token);
+    const loadProfile = (id: string) => admin.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
+    // Promise.resolve runs the query builder exactly once (each .then() on a
+    // builder would send a new request).
+    const early = claimedId ? Promise.resolve(loadProfile(claimedId)) : null;
+    // A failed early read must not surface as an unhandled rejection.
+    early?.catch(() => undefined);
+
+    const { data, error } = await admin.auth.getUser(token);
     const user = data?.user;
     if (error || !user?.id) return sendError(res, 'unauthorized');
 
-    const { data: prof, error: profError } = await admin.from('profiles').select(PROFILE_COLUMNS).eq('id', user.id).maybeSingle();
+    const { data: prof, error: profError } = await (early && claimedId === user.id ? early : loadProfile(user.id));
     if (profError) {
       logError('auth.profile', profError);
       return sendError(res, 'server_error');

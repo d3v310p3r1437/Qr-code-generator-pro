@@ -7,7 +7,7 @@ import { getAdmin, getAuth, requireActiveAccount, type AuthContext } from '../li
 import { HttpError, asyncHandler, logError, sendError, zodFields } from '../lib/errors.js';
 import { isUuid } from '../lib/gate.js';
 import {
-  QR_COLUMNS, buildContent, buildOrganize, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
+  QR_COLUMNS, QR_COLUMNS_WITH_SECRET, buildContent, embeddedHasSecret, buildOrganize, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
   effectiveRouting, effectiveScanLimit, legacyPasswordHash, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
 import { removeQrStorage, removeReplacedImage } from '../lib/storage.js';
@@ -40,14 +40,24 @@ export async function idsWithSecrets(admin: AdminClient, ids: string[]): Promise
 }
 
 export async function rowsToApi(admin: AdminClient, rows: DbQrRow[], emails?: Map<string, string | null>): Promise<QrRow[]> {
-  const secrets = await idsWithSecrets(admin, rows.map((r) => r.id));
-  return rows.map((r) => toQrRow(r, secrets.has(r.id), emails ? emails.get(r.user_id) ?? null : undefined));
+  // Rows read with QR_COLUMNS_WITH_SECRET already say whether a password is set.
+  const embedded = rows.every((r) => embeddedHasSecret(r) !== undefined);
+  const secrets = embedded ? null : await idsWithSecrets(admin, rows.map((r) => r.id));
+  return rows.map((r) =>
+    toQrRow(r, secrets ? secrets.has(r.id) : embeddedHasSecret(r) === true, emails ? emails.get(r.user_id) ?? null : undefined),
+  );
+}
+
+/** True when PostgREST cannot use the qr_secrets relationship (schema cache): read without it. */
+function isEmbedError(error: { code?: string } | null | undefined): boolean {
+  return !!error && (error.code === 'PGRST200' || error.code === 'PGRST201');
 }
 
 /** Row by id if the caller owns it or is admin; null otherwise (callers answer 404). */
-async function loadOwnedRow(admin: AdminClient, auth: AuthContext, id: string): Promise<DbQrRow | null> {
+async function loadOwnedRow(admin: AdminClient, auth: AuthContext, id: string, withSecret = false): Promise<DbQrRow | null> {
   if (!isUuid(id)) return null;
-  const { data, error } = await admin.from('qr_codes').select(QR_COLUMNS).eq('id', id).maybeSingle();
+  let { data, error } = await admin.from('qr_codes').select(withSecret ? QR_COLUMNS_WITH_SECRET : QR_COLUMNS).eq('id', id).maybeSingle();
+  if (withSecret && isEmbedError(error)) ({ data, error } = await admin.from('qr_codes').select(QR_COLUMNS).eq('id', id).maybeSingle());
   if (error) throw error;
   const row = data as DbQrRow | null;
   if (!row) return null;
@@ -68,9 +78,18 @@ export function qrRouter(): Router {
     asyncHandler(async (_req, res) => {
       const admin = getAdmin(res);
       const auth = getAuth(res);
-      const rows = await fetchAll<DbQrRow>((from, to) =>
-        admin.from('qr_codes').select(QR_COLUMNS).eq('user_id', auth.userId).order('created_at', { ascending: false }).range(from, to),
-      );
+      const list = (cols: string) =>
+        fetchAll<DbQrRow>((from, to) =>
+          admin.from('qr_codes').select(cols).eq('user_id', auth.userId).order('created_at', { ascending: false }).range(from, to),
+        );
+      // One request instead of two: the password flag comes embedded.
+      let rows: DbQrRow[];
+      try {
+        rows = await list(QR_COLUMNS_WITH_SECRET);
+      } catch (e) {
+        if (!isEmbedError(e as { code?: string })) throw e;
+        rows = await list(QR_COLUMNS);
+      }
       res.json(await rowsToApi(admin, rows));
     }),
   );
@@ -81,7 +100,7 @@ export function qrRouter(): Router {
     asyncHandler(async (req, res) => {
       const admin = getAdmin(res);
       const auth = getAuth(res);
-      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      const row = await loadOwnedRow(admin, auth, String(req.params.id), true);
       if (!row) return sendError(res, 'not_found');
       const [out] = await rowsToApi(admin, [row]);
       res.json(out);

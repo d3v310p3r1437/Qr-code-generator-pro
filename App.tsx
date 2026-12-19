@@ -1,45 +1,34 @@
 import React, { Suspense, lazy } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { SessionProvider, useSession } from './lib/profile';
+import { Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ui/Toast';
 import { PageLoader } from './components/ui/Spinner';
-import { RequireAdmin, RequireAuth } from './components/RequireAuth';
+import { pages } from './lib/routes';
 
-// Every page is its own chunk: recharts, jspdf, the Excel readers and
-// qr-code-styling load only on the pages that use them.
-const AuthView = lazy(() => import('./components/AuthView'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const QrDetailPage = lazy(() => import('./pages/QrDetailPage'));
-const CreatePage = lazy(() => import('./pages/CreateRoute').then((m) => ({ default: m.CreateRoute })));
-const EditPage = lazy(() => import('./pages/CreateRoute').then((m) => ({ default: m.EditRoute })));
-const ProfileSettings = lazy(() => import('./components/ProfileSettings'));
-const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+// Every page is its own chunk: recharts, jspdf, the Excel readers,
+// qr-code-styling and the Supabase client load only on the pages that use them.
+const AuthView = lazy(pages.auth);
+const DashboardPage = lazy(pages.dashboard);
+const QrDetailPage = lazy(pages.detail);
+const CreatePage = lazy(() => pages.create().then((m) => ({ default: m.CreateRoute })));
+const EditPage = lazy(() => pages.create().then((m) => ({ default: m.EditRoute })));
+const ProfileSettings = lazy(pages.settings);
+const AdminDashboard = lazy(pages.admin);
+const NotFoundPage = lazy(pages.notFound);
+const SessionRoot = lazy(() => pages.session().then((m) => ({ default: m.SessionRoot })));
+const HomeRedirect = lazy(() => pages.session().then((m) => ({ default: m.HomeRedirect })));
+const RequireAuth = lazy(() => pages.requireAuth().then((m) => ({ default: m.RequireAuth })));
+const RequireAdmin = lazy(() => pages.requireAuth().then((m) => ({ default: m.RequireAdmin })));
 
 // Public pages people reach by scanning a code. They never wait for the auth session.
-const BioPage = lazy(() => import('./pages/public/BioPage'));
-const FileViewer = lazy(() => import('./pages/public/FileViewer'));
-const ContactPage = lazy(() => import('./pages/public/ContactPage'));
-const EventPage = lazy(() => import('./pages/public/EventPage'));
-const AppPage = lazy(() => import('./pages/public/AppPage'));
-const MenuPage = lazy(() => import('./pages/public/MenuPage'));
-const FeedbackPage = lazy(() => import('./pages/public/FeedbackPage'));
-const SecureQR = lazy(() => import('./pages/public/SecureQR'));
-const QrErrorPage = lazy(() => import('./pages/public/QrErrorPage'));
-
-function SessionRoot() {
-  return (
-    <SessionProvider>
-      <Outlet />
-    </SessionProvider>
-  );
-}
-
-function HomeRedirect() {
-  const { session, loading } = useSession();
-  if (loading) return <PageLoader />;
-  return <Navigate to={session ? '/dashboard' : '/login'} replace />;
-}
+const BioPage = lazy(pages.bio);
+const FileViewer = lazy(pages.file);
+const ContactPage = lazy(pages.contact);
+const EventPage = lazy(pages.event);
+const AppPage = lazy(pages.app);
+const MenuPage = lazy(pages.menu);
+const FeedbackPage = lazy(pages.feedback);
+const SecureQR = lazy(pages.secure);
+const QrErrorPage = lazy(pages.qrError);
 
 export default function App() {
   return (
