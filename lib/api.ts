@@ -1,4 +1,3 @@
-import { supabase } from '../services/supabaseClient';
 
 /** Error codes the API returns (see server). */
 export type ApiErrorCode =
@@ -47,6 +46,9 @@ export function mapError(err: unknown): string {
 }
 
 async function authHeader(): Promise<Record<string, string>> {
+  // Imported on demand: public pages call the API without a token and must
+  // not download the Supabase client (~46 KB gzipped).
+  const { supabase } = await import('../services/supabaseClient');
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   return token ? { Authorization: `Bearer ${token}` } : {};

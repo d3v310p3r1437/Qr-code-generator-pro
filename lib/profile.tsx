@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { apiFetch, ApiError } from './api';
+import { takePrefetched } from './prefetch';
 import type { Me } from './apiTypes';
 
 // ---------------------------------------------------------------------------
@@ -92,7 +93,8 @@ export function MeProvider({ userId, children }: { userId: string; children: Rea
     const n = ++seq.current;
     if (!quiet) setLoading(true);
     try {
-      const data = await apiFetch<Me>('/api/me');
+      // The first load may already be on its way (started in index.tsx).
+      const data = await ((!quiet && takePrefetched<Me>('/api/me')) || apiFetch<Me>('/api/me'));
       if (n !== seq.current) return;
       setMe(data);
       setError(null);

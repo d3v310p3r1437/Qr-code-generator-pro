@@ -2,6 +2,7 @@ import { InstallHint } from '../components/InstallHint';
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch, mapError } from '../lib/api';
+import { takePrefetched } from '../lib/prefetch';
 import type { QrRow } from '../lib/apiTypes';
 import { useMe } from '../lib/profile';
 import { isDynamicType } from '../shared/qr/payloads';
@@ -48,7 +49,7 @@ export default function DashboardPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      setRows(await apiFetch<QrRow[]>('/api/qr-codes'));
+      setRows(await (takePrefetched<QrRow[]>('/api/qr-codes') ?? apiFetch<QrRow[]>('/api/qr-codes')));
     } catch (err) {
       setLoadError(mapError(err));
     } finally {

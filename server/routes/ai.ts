@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { GoogleGenAI } from '@google/genai';
 import { requireActiveAccount } from '../lib/auth.js';
 import { geminiApiKey, geminiModel } from '../lib/env.js';
 import { asyncHandler, logError, sendError, zodFields } from '../lib/errors.js';
@@ -18,6 +17,9 @@ const TYPE_LABELS: Record<string, string> = {
 export type CaptionGenerator = (prompt: string) => Promise<string>;
 
 export const geminiGenerator: CaptionGenerator = async (prompt) => {
+  // Loaded on first use only: the SDK adds ~100 ms to every cold start of the
+  // function that also serves scans and the whole API.
+  const { GoogleGenAI } = await import('@google/genai');
   const ai = new GoogleGenAI({ apiKey: geminiApiKey() ?? '' });
   const response = await ai.models.generateContent({
     model: geminiModel(),

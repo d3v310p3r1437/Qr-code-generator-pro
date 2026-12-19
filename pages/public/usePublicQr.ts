@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError, mapError } from '../../lib/api';
+import { publicKey } from '../../lib/boot';
+import { takePrefetched } from '../../lib/prefetch';
 import type { PublicQr, QrType } from '../../lib/apiTypes';
 import { isUuid } from '../../components/qrMeta';
 
@@ -50,7 +52,8 @@ export function usePublicQr(id: string | undefined, accepts: QrType[]) {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<PublicQr>(`/api/public/qr-codes/${encodeURIComponent(id)}`, { auth: false, signal });
+      const data = await (takePrefetched<PublicQr>(publicKey(id)) ??
+        apiFetch<PublicQr>(`/api/public/qr-codes/${encodeURIComponent(id)}`, { auth: false, signal }));
       if (!accepts.includes(data.type)) {
         const path = publicPathFor(data.type, id);
         navigate(path ?? errorPath('static'), { replace: true });

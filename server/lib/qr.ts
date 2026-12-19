@@ -19,6 +19,13 @@ export const QR_COLUMNS: string =
   'id, user_id, title, description, type, target_url, config, bio_data, expires_at, scan_count, created_at, ' +
   'qr_image_url, file_url, file_type, scan_limit, is_active, tz, routing_rules, folder, tags';
 
+/**
+ * QR_COLUMNS plus whether a password row exists, read in the same request
+ * (qr_secrets.qr_code_id is a foreign key to qr_codes.id). Only the key is
+ * read, never the hash.
+ */
+export const QR_COLUMNS_WITH_SECRET: string = `${QR_COLUMNS}, qr_secrets(qr_code_id)`;
+
 export interface DbQrRow {
   id: string;
   user_id: string;
@@ -41,6 +48,15 @@ export interface DbQrRow {
   /** Added by migration 0008. */
   folder?: string | null;
   tags?: string[] | null;
+  /** Present only when read with QR_COLUMNS_WITH_SECRET: an object (one-to-one) or an array. */
+  qr_secrets?: { qr_code_id: string } | { qr_code_id: string }[] | null;
+}
+
+/** Whether an embedded qr_secrets value marks a password; undefined when it was not read. */
+export function embeddedHasSecret(row: DbQrRow): boolean | undefined {
+  if (!('qr_secrets' in row)) return undefined;
+  const v = row.qr_secrets;
+  return Array.isArray(v) ? v.length > 0 : !!v;
 }
 
 const LEGACY_CONFIG_KEYS = ['password', 'analytics', 'scanLimit', 'routingRules'];

@@ -60,11 +60,20 @@ class Query implements PromiseLike<Result> {
   private from_: number | null = null;
   private to_: number | null = null;
   private mode: 'many' | 'single' | 'maybe' = 'many';
+  /** One-to-one embeds such as `qr_secrets(qr_code_id)`: child table joined on its FK to this row's id. */
+  private embeds: { table: string; cols: string }[] = [];
+  private embedError: Err = null;
 
   constructor(private db: FakeSupabase, private table: string) {}
 
   select(cols?: string, opts?: { count?: string; head?: boolean }) {
     if (this.op === 'select') {
+      const embedRe = /,?\s*(\w+)\(([^)]*)\)/g;
+      this.embeds = [...(cols ?? '').matchAll(embedRe)].map((m) => ({ table: m[1], cols: m[2] }));
+      if (this.embeds.length && this.db.failEmbeds) {
+        this.embedError = { code: 'PGRST200', message: 'Could not find a relationship' };
+      }
+      cols = cols?.replace(embedRe, '');
       this.projector = parseSelect(cols);
       this.countMode = !!opts?.count;
       this.headOnly = !!opts?.head;
@@ -164,8 +173,17 @@ class Query implements PromiseLike<Result> {
     }
     if (this.from_ !== null) out = out.slice(this.from_, (this.to_ ?? out.length) + 1);
     if (this.lim !== null) out = out.slice(0, this.lim);
+    if (this.embedError) return { data: null, error: this.embedError };
     const proj = this.projector;
-    const data = out.map((r) => clone(proj ? proj(r) : r));
+    const data = out.map((r) => {
+      const o = clone(proj ? proj(r) : r);
+      for (const e of this.embeds) {
+        const fk = PK[e.table] ?? 'id';
+        const child = this.db.rows(e.table).find((c) => c[fk] === r.id);
+        o[e.table] = child ? (parseSelect(e.cols) ?? ((x: Row) => x))(child) : null;
+      }
+      return o;
+    });
     if (this.headOnly) return { data: null, error: null, count: count ?? rows.length };
     if (this.mode === 'single') {
       if (data.length !== 1) return { data: null, error: { code: 'PGRST116', message: 'not single' } };
@@ -233,6 +251,8 @@ export class FakeSupabase {
     ['qrfiles', new Set()],
   ]);
   missingRpcs = new Set<string>();
+  /** Simulates a PostgREST schema cache without the qr_secrets relationship. */
+  failEmbeds = false;
   failTables = new Map<string, Err>();
   rpcCalls: { name: string; args: any }[] = [];
   private logSeq = 0;
@@ -277,7 +297,11 @@ export class FakeSupabase {
     }
   }
 
+  /** Every table a test request read or wrote, in order. */
+  fromCalls: string[] = [];
+
   from(table: string) {
+    this.fromCalls.push(table);
     return new Query(this, table);
   }
 
