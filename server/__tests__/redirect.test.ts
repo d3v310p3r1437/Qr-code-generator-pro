@@ -277,7 +277,7 @@ describe('password protection', () => {
     try {
       const res = await request(app).post(`/api/public/qr-codes/${row.id}/unlock`).send({ password: 'open-sesame' });
       expect(res.status).toBe(500);
-      expect(res.body).toEqual({ error: 'server_error' });
+      expect(res.body).toEqual({ error: 'server_error', ref: expect.stringMatching(/^[0-9a-f]{8}$/) });
       // No cookie: still the password page (which cannot unlock); any cookie: an error, never the target.
       expect((await scan(app, row.id)).headers.location).toBe(`/secure/${row.id}`);
       const withCookie = await scan(app, row.id).set('Cookie', `qru_${row.id}=${Math.floor(Date.now() / 1000) + 60}.abc`);

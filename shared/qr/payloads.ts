@@ -634,6 +634,37 @@ export function safeFileName(value: string): string {
   return value.replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/^\.+/, '').slice(0, 80) || 'file';
 }
 
+const MN_LATIN: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch',
+  ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: 'i', э: 'e', ю: 'yu', я: 'ya',
+};
+
+/**
+ * A file name that Supabase Storage accepts as part of an object key.
+ * Storage rejects keys with non-ASCII letters (for example "Зураг 1.png"), so
+ * Mongolian Cyrillic is written in Latin letters and anything else outside
+ * [A-Za-z0-9._-] becomes "_". The extension is kept. The person's own file
+ * name is stored separately and shown everywhere; this is only the key.
+ */
+export function storageKeyName(value: string): string {
+  const latin = Array.from(value.normalize('NFC'))
+    .map((ch) => {
+      const lower = ch.toLowerCase();
+      const t = MN_LATIN[lower];
+      if (t === undefined) return ch;
+      return ch !== lower && t ? t[0].toUpperCase() + t.slice(1) : t;
+    })
+    .join('');
+  const cleaned = latin.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const dot = cleaned.lastIndexOf('.');
+  const rawBase = dot > 0 ? cleaned.slice(0, dot) : cleaned;
+  const rawExt = dot > 0 ? cleaned.slice(dot + 1) : '';
+  const ext = rawExt.replace(/[^A-Za-z0-9]+/g, '').slice(0, 10).toLowerCase();
+  const base = rawBase.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 60) || 'file';
+  return ext ? `${base}.${ext}` : base;
+}
+
 export class PayloadError extends Error {
   constructor(public field: string, message: string) {
     super(message);

@@ -80,8 +80,14 @@ export async function apiFetch<T = unknown>(path: string, opts: ApiOptions = {})
     try { data = JSON.parse(text); } catch { data = null; }
   }
   if (!res.ok) {
-    const code = (data?.error as ApiErrorCode) || (res.status === 401 ? 'unauthorized' : res.status === 404 ? 'not_found' : res.status === 429 ? 'rate_limited' : 'server_error');
-    throw new ApiError(code, res.status, data?.message || MESSAGES[code] || MESSAGES.server_error, data?.fields);
+    const code =
+      (data?.error as ApiErrorCode) ||
+      (res.status === 401 ? 'unauthorized' : res.status === 404 ? 'not_found' : res.status === 413 ? 'payload_too_large' : res.status === 429 ? 'rate_limited' : 'server_error');
+    let message: string = data?.message || MESSAGES[code] || MESSAGES.server_error;
+    // A short reference the server also logged, so the cause can be found later.
+    if (code === 'server_error' && typeof data?.ref === 'string' && /^[0-9a-f]{8}$/.test(data.ref)) message = `${message} (Алдааны код: ${data.ref})`;
+    else if (code === 'server_error' && !data) message = `${message} (HTTP ${res.status})`;
+    throw new ApiError(code, res.status, message, data?.fields);
   }
   return data as T;
 }

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ZodError } from 'zod';
 import { PayloadError } from '../../shared/qr/payloads.js';
@@ -46,6 +47,10 @@ export class HttpError extends Error {
 }
 
 export function sendError(res: Response, code: ErrorCode, message?: string, fields?: Record<string, string>): void {
+  if (code === 'server_error') {
+    sendServerError(res.req, res, code);
+    return;
+  }
   const body: { error: ErrorCode; message?: string; fields?: Record<string, string> } = { error: code };
   if (message) body.message = message;
   if (fields && Object.keys(fields).length) body.fields = fields;
@@ -85,6 +90,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
   const e = err as { type?: string; status?: number } | null;
   if (err instanceof HttpError) {
+    if (err.code === 'server_error') {
+      sendServerError(req, res, err.code);
+      return;
+    }
     res.status(err.status).json({ error: err.code, ...(err.safeMessage ? { message: err.safeMessage } : {}), ...(err.fields ? { fields: err.fields } : {}) });
     return;
   }
@@ -110,5 +119,16 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   } else {
     logError(`${req.method} ${req.path}`, err);
   }
-  sendError(res, 'server_error');
+  sendServerError(req, res, 'server_error');
+}
+
+/**
+ * A 5xx answer with a short reference. The same reference is written to the
+ * server log next to the error, so the person can quote it and the cause can
+ * be found in the hosting logs. The reference carries no detail of the error.
+ */
+function sendServerError(req: Request | undefined, res: Response, code: ErrorCode): void {
+  const ref = crypto.randomBytes(4).toString('hex');
+  console.error(`[error ref=${ref}]`, req?.method ?? '', req?.path ?? '', code);
+  res.status(STATUS[code]).json({ error: code, ref });
 }

@@ -88,7 +88,7 @@ describe('POST /api/qr-codes', () => {
     db.missingRpcs.add('create_qr_code');
     const res = await create(app, alice.token, { title: 'A', type: 'text', content: { text: '1' } });
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: 'server_error' });
+    expect(res.body).toEqual({ error: 'server_error', ref: expect.stringMatching(/^[0-9a-f]{8}$/) });
     expect(db.tables.qr_codes).toHaveLength(0);
   });
 
