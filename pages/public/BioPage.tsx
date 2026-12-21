@@ -49,7 +49,7 @@ export default function BioPage() {
   if (loading || !qr || !c) return <PublicLoading />;
 
   const bg = hex(c.background_color, '#F4F5F7');
-  const theme = hex(c.theme_color, '#2B44D6');
+  const theme = hex(c.theme_color, '#2F3BB0');
   const headText = readable('#FFFFFF', theme);
   const bodyText = readable(c.text_color, bg);
   const btnBg = hex(c.button_color, '#FFFFFF');

@@ -85,7 +85,7 @@ export default function QrDetailPage() {
   }
 
   const back = (
-    <nav aria-label="Байршил">
+    <nav aria-label="Байршил" className="hidden md:block">
       <Link to="/dashboard" className="text-sm font-semibold inline-flex gap-1.5 items-center min-h-11">
         <Icon name="back" size={16} />
         Миний QR кодууд

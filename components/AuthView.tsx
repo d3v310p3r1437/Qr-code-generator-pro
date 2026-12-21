@@ -3,7 +3,6 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../services/supabaseClient';
 import { useSession } from '../lib/profile';
-import { CenteredPage } from './AppLayout';
 import { Logo } from './ui/icons';
 import { PageLoader } from './ui/Spinner';
 import { isEmail } from '../shared/qr/payloads';
@@ -84,12 +83,16 @@ export function AuthView() {
   }
 
   return (
-    <CenteredPage footer="© 2026 QR Код Үүсгэгч">
-      <form onSubmit={submit} noValidate className="card p-7 flex flex-col gap-4" aria-labelledby={`${id}-h`}>
-        <div className="flex items-center gap-2.5 font-bold text-[17px]">
-          <Logo />
-          QR Код Үүсгэгч
-        </div>
+    <div className="auth-bg">
+      <main id="main" className="flex-1 flex flex-col items-center px-4 pt-10 pb-10 box-border">
+      <div className="w-full max-w-[440px] flex flex-col gap-6">
+      <div className="flex flex-col items-center gap-3 text-white text-center">
+        <span className="rounded-[26px] shadow-[0_14px_30px_rgba(0,0,0,0.3)] ring-1 ring-white/15">
+          <Logo size={88} />
+        </span>
+        <p className="m-0 font-bold text-[22px] tracking-[-0.01em]">QR Код Үүсгэгч</p>
+      </div>
+      <form onSubmit={submit} noValidate className="card p-7 flex flex-col gap-4 shadow-[0_18px_40px_rgba(21,23,28,0.12)]" aria-labelledby={`${id}-h`}>
         <div className="flex flex-col gap-1">
           <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">Нэвтрэх</h1>
           <p className="text-ink-2 m-0">Байгууллагаас олгосон имэйл, нууц үгээ оруулна уу.</p>
@@ -136,7 +139,10 @@ export function AuthView() {
         </button>
         <p className="hint m-0">Нууц үгээ мартсан эсвэл бүртгэлгүй бол байгууллагынхаа админд хандана уу.</p>
       </form>
-    </CenteredPage>
+      </div>
+      </main>
+      <footer className="text-center text-[13px] text-muted px-5 pb-[calc(28px+env(safe-area-inset-bottom))]">© 2026 QR Код Үүсгэгч</footer>
+    </div>
   );
 }
 

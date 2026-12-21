@@ -115,7 +115,7 @@ export const DEFAULT_BIO: BioState = {
   website: '',
   address: '',
   links: [],
-  theme_color: '#2B44D6',
+  theme_color: '#2F3BB0',
   text_color: '#15171C',
   background_color: '#F4F5F7',
   button_color: '#FFFFFF',
