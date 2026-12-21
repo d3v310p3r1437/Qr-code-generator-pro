@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { safeFileName } from '../../shared/qr/payloads';
+import { storageKeyName } from '../../shared/qr/payloads';
 import { FILE_MAX_BYTES, FILE_MIME_BY_EXT } from './constants';
 import { describedBy, ErrorText, useFieldCtx } from './Field';
 import { detectMime, formatBytes, type FileState } from './helpers';
@@ -47,7 +47,7 @@ export function FileField({
       setError('Файл хоосон байна.');
       return;
     }
-    const path = `${uid}/${qrId}/${safeFileName(f.name)}`;
+    const path = `${uid}/${qrId}/${storageKeyName(f.name)}`;
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setCurrent(f.name);

@@ -69,7 +69,7 @@ describe('authentication and hardening', () => {
     const app = createApp({ adminFactory: () => null });
     const res = await request(app).get('/api/qr-codes').set(auth('tok_abcdefghijkl'));
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: 'server_error' });
+    expect(res.body).toEqual({ error: 'server_error', ref: expect.stringMatching(/^[0-9a-f]{8}$/) });
     const scan = await request(app).get('/r/3f1c2b9e-1111-4aaa-8bbb-123456789abc');
     expect(scan.status).toBe(302);
     expect(scan.headers.location).toBe('/qr-error?reason=error');
