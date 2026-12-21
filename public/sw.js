@@ -12,11 +12,11 @@
  * - Hashed build files under /assets/ never change, so they are cache-first;
  *   icons and the offline page are precached.
  */
-const VERSION = 'v1';
+const VERSION = 'v2'; // v2: Toono logo and colours
 const STATIC_CACHE = `qr-static-${VERSION}`;
 const ASSET_CACHE = `qr-assets-${VERSION}`;
 const ASSET_LIMIT = 80;
-const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/favicon-32.png', '/manifest.webmanifest'];
+const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/favicon-32.png', '/icons/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

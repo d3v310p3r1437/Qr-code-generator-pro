@@ -660,7 +660,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   if (loadState !== 'ready') {
     return (
       <div className="cq-page" aria-busy={loadState === 'loading'}>
-        <Link to="/dashboard" className="nav-link">
+        <Link to="/dashboard" className="nav-link hidden md:inline-block">
           ← Миний QR кодууд
         </Link>
         {loadState === 'loading' && <PageLoader label="QR кодыг ачаалж байна…" />}
@@ -774,7 +774,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   return (
     <FieldContext.Provider value={fieldCtx}>
       <div className="cq-page">
-        <Link to={isEdit && editId ? `/qr/${editId}` : '/dashboard'} className="nav-link">
+        <Link to={isEdit && editId ? `/qr/${editId}` : '/dashboard'} className="nav-link hidden md:inline-block">
           ← {isEdit ? 'QR-ын хуудас' : 'Миний QR кодууд'}
         </Link>
         <header style={{ margin: '12px 0 24px' }}>

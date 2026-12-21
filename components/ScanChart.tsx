@@ -21,7 +21,7 @@ export default function ScanChart({ data }: { data: ChartPoint[] }) {
             labelFormatter={(_l, payload) => (payload?.[0]?.payload as ChartPoint | undefined)?.full ?? ''}
             contentStyle={{ borderRadius: 8, border: '1px solid #DDE1E7', fontFamily: 'inherit' }}
           />
-          <Bar dataKey="count" fill="#2B44D6" radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+          <Bar dataKey="count" fill="#2F3BB0" radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

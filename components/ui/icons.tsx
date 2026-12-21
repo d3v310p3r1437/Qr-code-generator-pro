@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 /** Small inline icons from the design (stroke icons, always decorative). */
 const P = {
@@ -33,6 +33,13 @@ const P = {
   filter: 'M3 5h18M6 12h12M10 19h4',
   print: 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z',
   sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h2M20 14v2',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  chevronLeft: 'M15 18l-6-6 6-6',
+  chevronRight: 'M9 18l6-6-6-6',
 } as const;
 
 export type IconName = keyof typeof P;
@@ -58,15 +65,46 @@ export function Icon({ name, size = 18, strokeWidth = 2, className }: { name: Ic
   );
 }
 
-/** The product mark from the design header. */
-export function Logo({ size = 28, muted }: { size?: number; muted?: boolean }) {
+/** Brand colours of the Toono mark (kept in step with index.css and public/icons). */
+export const BRAND = { deep: '#1E2672', gold: '#F6B53A' } as const;
+
+const RAYS = Array.from({ length: 16 }, (_, i) => {
+  const a = (i * Math.PI) / 8;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return `M${(256 + 66 * c).toFixed(1)} ${(256 + 66 * s).toFixed(1)}L${(256 + 200 * c).toFixed(1)} ${(256 + 200 * s).toFixed(1)}`;
+}).join('');
+
+/**
+ * The product mark, "Toono": a QR finder square with a ger's roof ring in the
+ * middle. Small sizes drop the roof poles and use heavier strokes so the mark
+ * stays legible; `muted` is the grey outline used in empty states.
+ */
+export function Logo({ size = 28, muted, plain }: { size?: number; muted?: boolean; plain?: boolean }) {
+  const small = size < 40;
+  const frame = small ? 40 : 34;
+  const ring = small ? { r: 60, w: 24, cross: 16 } : { r: 50, w: 18, cross: 12 };
+  const arm = ring.r - 8;
+  const ink = muted ? '#C9CED6' : '#FFFFFF';
+  const gold = muted ? '#C9CED6' : BRAND.gold;
+  const scale = small ? 1.2 : 1;
+  const clip = `toono-${useId().replace(/:/g, '')}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" focusable="false" style={{ flex: 'none' }}>
-      {!muted && <rect width="28" height="28" rx="7" fill="#2B44D6" />}
-      <path
-        d="M6 6h7v7H6zM15 6h7v7h-7zM6 15h7v7H6zM16 16h2v2h-2zM20 16h2v2h-2zM18 18h2v2h-2zM16 20h2v2h-2zM20 20h2v2h-2z"
-        fill={muted ? '#C9CED6' : '#FFFFFF'}
-      />
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" style={{ flex: 'none' }}>
+      {!muted && !plain && <rect width="512" height="512" rx="115" fill={BRAND.deep} />}
+      <g transform={`translate(256 256) scale(${scale}) translate(-256 -256)`}>
+        {!small && !muted && (
+          <>
+            <clipPath id={clip}>
+              <rect x="138" y="138" width="236" height="236" rx="48" />
+            </clipPath>
+            <path d={RAYS} clipPath={`url(#${clip})`} stroke={gold} strokeOpacity="0.55" strokeWidth="7" strokeLinecap="round" />
+          </>
+        )}
+        <rect x={104 + frame / 2} y={104 + frame / 2} width={304 - frame} height={304 - frame} rx="64" fill="none" stroke={ink} strokeWidth={frame} />
+        <circle cx="256" cy="256" r={ring.r} fill="none" stroke={gold} strokeWidth={ring.w} />
+        <path d={`M${256 - arm} 256H${256 + arm}M256 ${256 - arm}V${256 + arm}`} stroke={gold} strokeWidth={ring.cross} />
+      </g>
     </svg>
   );
 }

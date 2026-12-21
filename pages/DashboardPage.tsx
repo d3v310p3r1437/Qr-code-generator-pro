@@ -151,7 +151,8 @@ export default function DashboardPage() {
             </p>
           )}
         </div>
-        <Link className="btn btn-p" to="/create">
+        {/* On phones the raised "Шинэ QR" tab does this. */}
+        <Link className="btn btn-p hidden md:inline-flex" to="/create">
           <Icon name="plus" strokeWidth={2.2} />
           Шинэ QR үүсгэх
         </Link>
