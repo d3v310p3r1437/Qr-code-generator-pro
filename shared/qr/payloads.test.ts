@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import {
   buildICalendar,
+  storageKeyName,
   buildStaticPayload,
   buildTelPayload,
   buildTextPayload,
@@ -267,5 +268,28 @@ describe('static dispatcher', () => {
     expect(buildStaticPayload({ type: 'phone', phone: '99112233' })).toBe('tel:99112233');
     expect(buildStaticPayload({ type: 'phone_bulk', phone: '+97688112233' })).toBe('tel:+97688112233');
     expect(buildStaticPayload({ type: 'wifi', ssid: 'Net', password: '12345678', encryption: 'WPA' })).toBe('WIFI:T:WPA;S:Net;P:12345678;;');
+  });
+});
+
+describe('storageKeyName', () => {
+  it('keeps plain ASCII names', () => {
+    expect(storageKeyName('photo.png')).toBe('photo.png');
+    expect(storageKeyName('IMG_0001.JPG')).toBe('IMG_0001.jpg');
+  });
+  it('writes Mongolian Cyrillic in Latin letters', () => {
+    expect(storageKeyName('Зураг 1.png')).toBe('Zurag_1.png');
+    expect(storageKeyName('Өдрийн хөтөлбөр.pdf')).toBe('Odriin_khotolbor.pdf');
+    expect(storageKeyName('Үнийн санал.docx')).toBe('Uniin_sanal.docx');
+  });
+  it('replaces other characters and keeps a name', () => {
+    expect(storageKeyName('写真 #1 (2).jpeg')).toBe('1_2.jpeg');
+    expect(storageKeyName('日本.png')).toBe('file.png');
+    expect(storageKeyName('...')).toBe('file');
+    expect(storageKeyName('café.pdf')).toBe('cafe.pdf');
+  });
+  it('only uses characters Supabase Storage accepts', () => {
+    for (const n of ['Зураг 1.png', 'a/b\\\\c?.pdf', '😀.png', 'x'.repeat(300) + '.pdf']) {
+      expect(storageKeyName(n)).toMatch(/^[A-Za-z0-9._-]{1,71}$/);
+    }
   });
 });

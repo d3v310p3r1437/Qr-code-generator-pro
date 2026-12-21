@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "regions": ["syd1"],
   "crons": [{ "path": "/api/cron/maintenance", "schedule": "0 19 * * *" }],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/server.ts" },
