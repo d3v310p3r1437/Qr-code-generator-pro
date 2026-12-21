@@ -14,6 +14,9 @@ Try them on a staging project or a copy first.
 | — | deploy the new server | Set the env vars from `.env.example` (in production `QR_UNLOCK_SECRET` is required) and deploy. |
 | 6 | `migrations/0006_strip_legacy_config.sql` | **After** the new server is live: re-copies anything new, then removes `password`, `analytics`, `scanLimit` and `routingRules` from `qr_codes.config`. Until this runs, the server still reads those legacy fields as a fallback. |
 | 7 | `migrations/0007_scan_load.sql` | Before deploying the load-reduction server (the old server keeps working with it): daily `scan_daily` aggregate (backfilled from `scan_logs`), one-call `scan_resolve`, `purge_scan_logs`, per-user file quota (`profiles.file_quota_mb`, default 50 MB) and a 10 MB per-file limit. Set `CRON_SECRET` (16+ chars) in Vercel so the daily cleanup runs. |
+| 8 | `migrations/0008_folders_tags.sql` | Adds `qr_codes.folder` and `qr_codes.tags` (folders, tags). |
+| 9 | `migrations/0009_feedback.sql` | Adds `feedback_responses` for the feedback QR type (service role only). |
+| 10 | `migrations/0010_nullable_columns.sql` | Lets optional `qr_codes` columns be empty (`target_url`, `bio_data`, `file_url`, ...). Needed where the database started from the first app version with `target_url not null`: without it, file, bio, vCard, event, app, menu and feedback codes cannot be saved. |
 
 Realtime: the `supabase_realtime` publication is not changed. With RLS on, subscribers only
 receive rows their policies allow (owners their own QR rows, admins everything).
