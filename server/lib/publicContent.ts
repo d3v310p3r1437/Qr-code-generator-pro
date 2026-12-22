@@ -1,5 +1,6 @@
 import { sanitizeMenu } from '../../shared/qr/menu.js';
 import { sanitizeFeedback } from '../../shared/qr/feedback.js';
+import { publicSequence } from '../../shared/qr/imageSequence.js';
 import { isEmail, normalizeHttpUrl, normalizePhone, type VCardContent } from '../../shared/qr/payloads.js';
 
 type Obj = Record<string, unknown>;
@@ -87,6 +88,8 @@ export function publicContent(type: string, bioData: unknown): Obj {
       return sanitizeMenu(src) as unknown as Obj;
     case 'feedback':
       return sanitizeFeedback(src) as unknown as Obj;
+    case 'image_sequence':
+      return publicSequence(src) as unknown as Obj;
     default:
       return {};
   }

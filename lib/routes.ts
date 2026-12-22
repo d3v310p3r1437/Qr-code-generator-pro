@@ -21,6 +21,7 @@ export const pages = {
   app: () => import('../pages/public/AppPage'),
   menu: () => import('../pages/public/MenuPage'),
   feedback: () => import('../pages/public/FeedbackPage'),
+  sequence: () => import('../pages/public/SequencePage'),
   secure: () => import('../pages/public/SecureQR'),
   qrError: () => import('../pages/public/QrErrorPage'),
 } as const;
@@ -28,11 +29,11 @@ export const pages = {
 export type PageKey = keyof typeof pages;
 
 const PUBLIC: Record<string, PageKey> = {
-  p: 'bio', view: 'file', c: 'contact', e: 'event', a: 'app', m: 'menu', f: 'feedback', secure: 'secure',
+  p: 'bio', view: 'file', c: 'contact', e: 'event', a: 'app', m: 'menu', f: 'feedback', g: 'sequence', secure: 'secure',
 };
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const PUBLIC_RE = new RegExp(`^/(p|view|c|e|a|m|f|secure)/(${UUID})/?$`, 'i');
+const PUBLIC_RE = new RegExp(`^/(p|view|c|e|a|m|f|g|secure)/(${UUID})/?$`, 'i');
 
 export type RouteMatch =
   | { kind: 'public'; page: PageKey; id: string }

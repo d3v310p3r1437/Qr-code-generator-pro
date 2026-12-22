@@ -4,6 +4,7 @@
  * RPCs mirror supabase/migrations/0004_rpc.sql.
  */
 import crypto from 'node:crypto';
+import { pickVariant, seqImages } from '../../shared/qr/imageSequence.js';
 
 type Row = Record<string, any>;
 type Err = { code: string; message: string; status?: number } | null;
@@ -361,17 +362,37 @@ export class FakeSupabase {
     );
   }
 
-  /** Mirrors _record_scan_core in 0007: limit, 10-second repeat skip, raw log without user agent, daily aggregate. */
-  recordScanCore(args: any): boolean {
+  /** Mirrors _record_scan_v in 0011: limit, 10-second repeat skip, picture choice, raw log, daily aggregate. */
+  recordScanV(args: any): { ok: boolean; counted: boolean; variant: string | null } {
+    const no = { ok: false, counted: false, variant: null };
     const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
-    if (!q || q.is_active === false) return false;
-    if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return false;
+    if (!q || q.is_active === false) return no;
+    if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return no;
     let lim = q.scan_limit;
     const legacy = q.config?.scanLimit;
     if (lim == null && /^[0-9]{1,9}$/.test(String(legacy ?? ''))) lim = Number(legacy) || null;
-    if (lim != null && (q.scan_count ?? 0) >= lim) return false;
-    if (args.p_ip_hash && this.rows('scan_logs').some((s) => s.qr_code_id === q.id && s.ip_hash === args.p_ip_hash && Date.now() - Date.parse(s.scanned_at) < 10_000)) {
-      return true;
+    if (lim != null && (q.scan_count ?? 0) >= lim) return no;
+    if (args.p_ip_hash) {
+      const prev = this.rows('scan_logs')
+        .filter((s) => s.qr_code_id === q.id && s.ip_hash === args.p_ip_hash && Date.now() - Date.parse(s.scanned_at) < 10_000)
+        .sort((a, b) => Date.parse(b.scanned_at) - Date.parse(a.scanned_at))[0];
+      if (prev) return { ok: true, counted: false, variant: prev.variant_id ?? null };
+    }
+    let pick: string | null = null;
+    if (q.type === 'image_sequence') {
+      const images = seqImages(q.bio_data);
+      if (!images.length) return no;
+      const counts: Record<string, number> = { ...(q.variant_state?.counts ?? {}) };
+      pick = pickVariant(images, counts, {
+        repeat: q.bio_data?.repeat === true,
+        order: q.bio_data?.order === 'sequence' ? 'sequence' : 'shuffle',
+        last: q.variant_state?.last ?? null,
+        random: this.random,
+      });
+      if (!pick) return no;
+      const next: Record<string, number> = {};
+      for (const img of images) next[img.id] = (counts[img.id] ?? 0) + (img.id === pick ? 1 : 0);
+      q.variant_state = { counts: next, last: pick };
     }
     q.scan_count = (q.scan_count ?? 0) + 1;
     this.insertRow(
@@ -379,6 +400,7 @@ export class FakeSupabase {
       {
         qr_code_id: q.id, ip_address: args.p_ip_anon, ip_hash: args.p_ip_hash, user_agent: null,
         device_type: args.p_device, os_name: args.p_os, browser_name: args.p_browser, country: args.p_country, city: args.p_city,
+        variant_id: pick,
       },
       false,
     );
@@ -386,7 +408,14 @@ export class FakeSupabase {
       qr_code_id: q.id, day: zoneDay(new Date(), q.tz || 'Asia/Ulaanbaatar'), country: args.p_country ?? '', city: args.p_city ?? '',
       device: args.p_device ?? '', os: args.p_os ?? '', browser: args.p_browser ?? '', n: 1,
     });
-    return true;
+    return { ok: true, counted: true, variant: pick };
+  }
+
+  /** Random source for picture choice; tests may replace it. */
+  random: () => number = Math.random;
+
+  recordScanCore(args: any): boolean {
+    return this.recordScanV(args).ok;
   }
 
   addScanDaily(r: { qr_code_id: string; day: string; country?: string; city?: string; device?: string; os?: string; browser?: string; n: number }): void {
@@ -430,17 +459,23 @@ export class FakeSupabase {
         const legacyPw = typeof q.config?.password === 'string' && q.config.password !== '';
         const hasPassword = legacyPw || this.rows('qr_secrets').some((s) => s.qr_code_id === q.id);
         let recorded: boolean | null = null;
+        let variant: string | null = null;
+        const before = q.scan_count ?? 0;
+        let counted = false;
         const live = q.is_active !== false && !(q.expires_at && Date.parse(q.expires_at) <= Date.now());
         if (args.p_record && live && !['text', 'phone', 'wifi', 'phone_bulk'].includes(q.type) && (!hasPassword || args.p_unlocked)) {
-          recorded = this.recordScanCore(args);
+          const r = this.recordScanV(args);
+          recorded = r.ok;
+          variant = r.variant;
+          counted = r.counted;
         }
         const row = {
           id: q.id, type: q.type, title: q.title ?? null, target_url: q.target_url ?? null, bio_data: clone(q.bio_data ?? null),
-          expires_at: q.expires_at ?? null, scan_count: q.scan_count ?? 0, scan_limit: q.scan_limit ?? null, is_active: q.is_active ?? true,
+          expires_at: q.expires_at ?? null, scan_count: before + (counted ? 1 : 0), scan_limit: q.scan_limit ?? null, is_active: q.is_active ?? true,
           tz: q.tz ?? null, routing_rules: clone(q.routing_rules ?? null), file_url: q.file_url ?? null, file_type: q.file_type ?? null,
           legacy_password: null, legacy_scan_limit: q.config?.scanLimit ?? null, legacy_routing: clone(q.config?.routingRules ?? null),
         };
-        return { data: { row, has_password: hasPassword, recorded }, error: null };
+        return { data: { row, has_password: hasPassword, recorded, variant }, error: null };
       }
       case 'sync_scan_counts': {
         let n = 0;

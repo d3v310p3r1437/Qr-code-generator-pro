@@ -25,6 +25,8 @@ export function publicPathFor(type: QrType, id: string): string | null {
       return `/m/${id}`;
     case 'feedback':
       return `/f/${id}`;
+    case 'image_sequence':
+      return `/g/${id}`;
     default:
       return null;
   }
@@ -38,7 +40,7 @@ export function errorPath(reason: 'not_found' | 'expired' | 'limit' | 'static' |
  * Loads GET /api/public/qr-codes/:id without credentials and applies the same
  * gate as the scan redirect. Does not count a scan (only /r/:id does).
  */
-export function usePublicQr(id: string | undefined, accepts: QrType[]) {
+export function usePublicQr(id: string | undefined, accepts: QrType[], token?: string | null) {
   const navigate = useNavigate();
   const [qr, setQr] = useState<PublicQr | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +54,9 @@ export function usePublicQr(id: string | undefined, accepts: QrType[]) {
     setLoading(true);
     setError(null);
     try {
-      const data = await (takePrefetched<PublicQr>(publicKey(id)) ??
-        apiFetch<PublicQr>(`/api/public/qr-codes/${encodeURIComponent(id)}`, { auth: false, signal }));
+      const query = token ? `?t=${encodeURIComponent(token)}` : '';
+      const data = await ((token ? null : takePrefetched<PublicQr>(publicKey(id))) ??
+        apiFetch<PublicQr>(`/api/public/qr-codes/${encodeURIComponent(id)}${query}`, { auth: false, signal }));
       if (!accepts.includes(data.type)) {
         const path = publicPathFor(data.type, id);
         navigate(path ?? errorPath('static'), { replace: true });
@@ -77,7 +80,7 @@ export function usePublicQr(id: string | undefined, accepts: QrType[]) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, navigate]);
+  }, [id, token, navigate]);
 
   useEffect(() => {
     const ac = new AbortController();

@@ -8,12 +8,13 @@ import { HttpError, asyncHandler, logError, sendError, zodFields } from '../lib/
 import { isUuid } from '../lib/gate.js';
 import {
   QR_COLUMNS, QR_COLUMNS_WITH_SECRET, buildContent, embeddedHasSecret, buildOrganize, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
-  effectiveRouting, effectiveScanLimit, legacyPasswordHash, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
+  effectiveRouting, effectiveScanLimit, legacyPasswordHash, sequenceScanLimit, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
-import { removeQrStorage, removeReplacedImage } from '../lib/storage.js';
+import { publicFileUrl, removeDroppedImages, removeQrStorage, removeReplacedImage } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
 import { analyticsQuerySchema, bulkSchema, createQrSchema, feedbackListQuerySchema, patchQrSchema } from '../lib/validation.js';
 import { FEEDBACK_LIMITS, summarizeRatings, type FeedbackResponse } from '../../shared/qr/feedback.js';
+import { sanitizeSequence, seqCounts } from '../../shared/qr/imageSequence.js';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -122,7 +123,9 @@ export function qrRouter(): Router {
 
       const id = body.id ?? crypto.randomUUID();
       const tz = profileTz(body.tz);
-      const { bio_data, target_url } = buildContent(type, body.content, { ownerId: auth.userId, tz });
+      const { bio_data, target_url } = buildContent(type, body.content, { ownerId: auth.userId, qrId: id, tz });
+      let scanLimit = isDynamicType(type) ? body.scan_limit ?? null : null;
+      if (type === 'image_sequence') scanLimit = sequenceScanLimit(bio_data, scanLimit);
       const config = buildStyle(body.style, auth.userId);
       const organize = buildOrganize(body);
       const record = {
@@ -134,7 +137,7 @@ export function qrRouter(): Router {
         config,
         bio_data,
         expires_at: isDynamicType(type) ? body.expires_at ?? null : null,
-        scan_limit: isDynamicType(type) ? body.scan_limit ?? null : null,
+        scan_limit: scanLimit,
         routing_rules: type === 'url' && body.routing_rules?.length ? body.routing_rules : null,
         tz,
         qr_image_url: checkImageUrl(body.qr_image_url, auth.userId) ?? null,
@@ -239,7 +242,7 @@ export function qrRouter(): Router {
       if (body.is_active !== undefined) patch.is_active = body.is_active;
       Object.assign(patch, buildOrganize(body));
       if (body.content !== undefined) {
-        const built = buildContent(type, body.content, { ownerId: owner, previous: row.bio_data, tz });
+        const built = buildContent(type, body.content, { ownerId: owner, qrId: row.id, previous: row.bio_data, tz });
         patch.bio_data = built.bio_data;
         patch.target_url = built.target_url;
       }
@@ -251,6 +254,14 @@ export function qrRouter(): Router {
         if (type === 'url') {
           const rules = body.routing_rules !== undefined ? body.routing_rules : effectiveRouting(row);
           patch.routing_rules = rules && rules.length ? rules : null;
+        }
+        if (type === 'image_sequence') {
+          // A limit equal to the picture count without repeats was set by us ("each picture once"):
+          // when the request leaves the limit alone, follow the new picture count.
+          let limit = (patch.scan_limit as number | null) ?? null;
+          const before = sanitizeSequence(row.bio_data);
+          if (body.scan_limit === undefined && !before.repeat && limit === before.images.length) limit = null;
+          patch.scan_limit = sequenceScanLimit(patch.bio_data !== undefined ? patch.bio_data : row.bio_data, limit);
         }
       }
       if (body.qr_image_url !== undefined) patch.qr_image_url = checkImageUrl(body.qr_image_url, owner, row.qr_image_url);
@@ -292,6 +303,8 @@ export function qrRouter(): Router {
       if (!data) return sendError(res, 'not_found');
       // A new picture gets a new file name (long browser/CDN cache): drop the old file.
       if (patch.qr_image_url !== undefined) await removeReplacedImage(admin, owner, row.id, row.qr_image_url, patch.qr_image_url as string | null);
+      // Pictures taken out of an image sequence: drop their files.
+      if (type === 'image_sequence' && patch.bio_data !== undefined) await removeDroppedImages(admin, owner, row.id, row.bio_data, patch.bio_data);
       res.json(toQrRow(data as unknown as DbQrRow, hasPassword));
     }),
   );
@@ -308,6 +321,32 @@ export function qrRouter(): Router {
       const { error } = await admin.from('qr_codes').delete().eq('id', row.id);
       if (error) throw error;
       res.status(204).end();
+    }),
+  );
+
+  // ---------------------------------------------------------------- image sequence pictures
+  // Pictures with 10-minute signed links (private bucket) and how many times each was shown.
+  router.get(
+    '/qr-codes/:id/images',
+    asyncHandler(async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const admin = getAdmin(res);
+      const auth = getAuth(res);
+      const row = await loadOwnedRow(admin, auth, String(req.params.id));
+      if (!row || row.type !== 'image_sequence') return sendError(res, 'not_found');
+      const seq = sanitizeSequence(row.bio_data);
+      // variant_state comes with migration 0011; before it, every count is 0.
+      const st = await admin.from('qr_codes').select('variant_state').eq('id', row.id).maybeSingle();
+      const state = st.error ? null : (st.data as { variant_state?: unknown } | null)?.variant_state ?? null;
+      const counts = seqCounts(state, seq.images);
+      const urls = await Promise.all(seq.images.map((img) => publicFileUrl(admin, img.path)));
+      const last = state && typeof state === 'object' ? (state as { last?: unknown }).last : null;
+      res.json({
+        images: seq.images.map((img, i) => ({ id: img.id, name: img.name, mime: img.mime, size: img.size ?? null, url: urls[i], count: counts[i] })),
+        last: typeof last === 'string' ? last : null,
+        repeat: seq.repeat,
+        order: seq.order,
+      });
     }),
   );
 

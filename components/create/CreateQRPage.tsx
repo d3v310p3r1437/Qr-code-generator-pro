@@ -250,6 +250,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     const c = contentFromRow(row);
     const s = styleFromRow(row.style);
     const p = protectionFromRow(row);
+    // "Each picture once" without a typed limit is stored as the picture count: show it empty again.
+    if (row.type === 'image_sequence' && !c.seq.repeat && row.scan_limit === c.seq.images.length) p.scanLimit = '';
     setOriginal(row);
     setQrId(row.id);
     setTypeState(row.type);
@@ -811,6 +813,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
               titleRef={titleRef}
               org={org}
               setOrg={setOrg}
+              scanLimit={prot.scanLimit}
             />
             <StyleSection me={me} type={type} title={title} style={style} setStyle={setStyle} preset={preset} setPreset={setPreset} onBusy={onBusy} />
             {!isBulk && (

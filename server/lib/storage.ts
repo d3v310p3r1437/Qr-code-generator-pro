@@ -3,6 +3,7 @@ import { chunk } from './supabase.js';
 import { supabaseUrl } from './env.js';
 import { normalizeHttpUrl } from '../../shared/qr/payloads.js';
 import { logError } from './errors.js';
+import { seqImages } from '../../shared/qr/imageSequence.js';
 
 export const IMAGE_BUCKET = 'qrcodes';
 export const FILE_BUCKET = 'qrfiles';
@@ -187,4 +188,16 @@ export async function removeReplacedImage(
   const isQrPicture = name === `${qrId}.png` || (name.startsWith(`${qrId}-`) && /^-\d{1,16}\.png$/.test(name.slice(qrId.length)));
   if (!isQrPicture) return;
   await removePaths(admin, IMAGE_BUCKET, [oldPath]);
+}
+
+/**
+ * After an image sequence is edited, removes the private files of pictures that are no
+ * longer in it. Only paths under `${uid}/${id}/` are touched.
+ */
+export async function removeDroppedImages(admin: AdminClient, ownerId: string, qrId: string, before: unknown, after: unknown): Promise<void> {
+  const keep = new Set(seqImages(after).map((i) => i.path));
+  const dropped = seqImages(before)
+    .map((i) => i.path)
+    .filter((path) => !keep.has(path) && isStoragePath(path) && isOwnFilePath(path, ownerId, qrId));
+  await removePaths(admin, FILE_BUCKET, dropped);
 }

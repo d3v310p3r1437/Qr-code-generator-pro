@@ -7,6 +7,7 @@ import type { ContentState, VCardState } from './helpers';
 import { BioEditor } from './BioEditor';
 import { MenuEditor } from './MenuEditor';
 import { FeedbackEditor } from './FeedbackEditor';
+import { ImageSequenceEditor } from './ImageSequenceEditor';
 import { FileField } from './FileField';
 import { BulkForm, type BulkState } from './BulkForm';
 import { OrganizeFields, UtmFields } from './OrganizeFields';
@@ -29,6 +30,8 @@ export interface ContentFormProps {
   titleRef: React.Ref<HTMLInputElement>;
   org: OrganizeState;
   setOrg: React.Dispatch<React.SetStateAction<OrganizeState>>;
+  /** The scan limit typed in the protection step ('' when empty). */
+  scanLimit?: string;
 }
 
 export function ContentForm(props: ContentFormProps) {
@@ -75,6 +78,16 @@ export function ContentForm(props: ContentFormProps) {
         <MenuEditor uid={props.ownerId} menu={c.menu} onChange={(fn) => setContent((s) => ({ ...s, menu: fn(s.menu) }))} onBusy={props.onBusy} />
       )}
       {type === 'feedback' && <FeedbackEditor value={c.feedback} onChange={(fn) => setContent((s) => ({ ...s, feedback: fn(s.feedback) }))} />}
+      {type === 'image_sequence' && (
+        <ImageSequenceEditor
+          uid={props.ownerId}
+          qrId={props.qrId}
+          value={c.seq}
+          onChange={(fn) => setContent((s) => ({ ...s, seq: fn(s.seq) }))}
+          onBusy={props.onBusy}
+          scanLimit={props.scanLimit ?? ''}
+        />
+      )}
       {type === 'file' && (
         <FileField uid={props.ownerId} qrId={props.qrId} file={c.file} onChange={(file) => setContent((s) => ({ ...s, file }))} onBusy={props.onBusy} />
       )}

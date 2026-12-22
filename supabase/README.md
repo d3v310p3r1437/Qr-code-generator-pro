@@ -17,6 +17,7 @@ Try them on a staging project or a copy first.
 | 8 | `migrations/0008_folders_tags.sql` | Adds `qr_codes.folder` and `qr_codes.tags` (folders, tags). |
 | 9 | `migrations/0009_feedback.sql` | Adds `feedback_responses` for the feedback QR type (service role only). |
 | 10 | `migrations/0010_nullable_columns.sql` | Lets optional `qr_codes` columns be empty (`target_url`, `bio_data`, `file_url`, ...). Needed where the database started from the first app version with `target_url not null`: without it, file, bio, vCard, event, app, menu and feedback codes cannot be saved. |
+| 11 | `migrations/0011_image_sequence.sql` | Image sequence type («Ээлжит зураг»): `qr_codes.variant_state`, `scan_logs.variant_id`, and a scan function that picks one picture per counted scan under the row lock. `scan_resolve` returns the picture and no longer counts a 10-second repeat in the count it returns. |
 
 Realtime: the `supabase_realtime` publication is not changed. With RLS on, subscribers only
 receive rows their policies allow (owners their own QR rows, admins everything).

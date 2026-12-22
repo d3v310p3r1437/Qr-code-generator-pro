@@ -135,4 +135,6 @@ export interface PublicQr {
   content: any;
   file_url?: string | null;
   file_type?: string | null;
+  /** Image sequence: the picture of this scan, null when opened without a valid scan token. */
+  image?: { url: string; mime: string } | null;
 }

@@ -59,7 +59,7 @@ export function ProtectionSection({
           inputMode="numeric"
           value={p.scanLimit}
           onChange={(scanLimit) => set({ scanLimit })}
-          hint={scanCount !== null ? `Хоосон бол хязгааргүй. Одоогоор ${scanCount} удаа уншуулсан.` : 'Хоосон бол хязгааргүй.'}
+          hint={`${type === 'image_sequence' ? 'Хоосон бол: давхардахгүй горимд зургийн тоо, давхардах горимд хязгааргүй.' : 'Хоосон бол хязгааргүй.'}${scanCount !== null ? ` Одоогоор ${scanCount} удаа уншуулсан.` : ''}`}
         />
       </div>
 
