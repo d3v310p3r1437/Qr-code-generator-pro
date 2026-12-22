@@ -3,6 +3,7 @@ import { ALL_TYPES, ROUTING_DEVICES, ROUTING_LIMITS, isValidTimeZone, normalizeH
 import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
 import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
 import { FEEDBACK_LIMITS } from '../../shared/qr/feedback.js';
+import { SEQ_LIMITS, SEQ_MIME } from '../../shared/qr/imageSequence.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
 const shortText = (max: number) => z.string().max(max);
@@ -154,6 +155,22 @@ export const feedbackContent = z.strictObject({
   ask_contact: z.boolean(),
   thanks: optText(FEEDBACK_LIMITS.thanks),
   theme_color: hex.optional(),
+});
+
+/** Image sequence: pictures in the private bucket, shown one per counted scan. */
+export const seqImageSchema = z.strictObject({
+  id: uuidSchema,
+  path: z.string().min(1).max(400),
+  name: z.string().max(SEQ_LIMITS.name),
+  mime: z.enum(SEQ_MIME),
+  size: z.number().int().min(0).max(SEQ_LIMITS.bytes).optional(),
+});
+export const imageSequenceContent = z.strictObject({
+  heading: optText(SEQ_LIMITS.heading),
+  caption: optText(SEQ_LIMITS.caption),
+  images: z.array(seqImageSchema).max(SEQ_LIMITS.images),
+  repeat: z.boolean(),
+  order: z.enum(['shuffle', 'sequence']),
 });
 
 /** One answer from the public feedback page. Longer text is cut, not refused. */

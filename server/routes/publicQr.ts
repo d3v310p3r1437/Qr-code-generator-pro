@@ -11,11 +11,13 @@ import { attachmentHeader, publicContent, vcardSource } from '../lib/publicConte
 import type { Limiters } from '../lib/rateLimits.js';
 import { publicFileUrl } from '../lib/storage.js';
 import { hasValidUnlock, setUnlockCookie } from '../lib/unlock.js';
+import { verifySeqToken } from '../lib/seqToken.js';
+import { publicSequence, seqImages } from '../../shared/qr/imageSequence.js';
 import { feedbackAnswerSchema, unlockSchema } from '../lib/validation.js';
 import { clientIp, hashIp } from '../lib/scan.js';
 import { FEEDBACK_LIMITS, cleanAnswerText, sanitizeFeedback } from '../../shared/qr/feedback.js';
 
-const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu', 'feedback']);
+const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu', 'feedback', 'image_sequence']);
 
 /** Two answers from one address within this time count as one (a double tap). */
 const FEEDBACK_REPEAT_MS = 60_000;
@@ -48,6 +50,39 @@ async function gatedRecord(req: Request, res: Response, types: Set<string>): Pro
   return rec;
 }
 
+/**
+ * An image sequence page opened from /r with its token: the scan was already counted (and
+ * unlocked when a password is set), so the scan limit does not hide its own picture.
+ * Answers and returns true, or returns false to fall back to the normal gate.
+ */
+async function sequenceWithToken(req: Request, res: Response, token: string): Promise<boolean> {
+  res.set('Cache-Control', 'no-store');
+  const admin = getAdmin(res);
+  const rec = await loadGateRecord(admin, String(req.params.id));
+  if (!rec || rec.row.type !== 'image_sequence') return false;
+  const imageId = verifySeqToken(rec.row.id, token);
+  if (!imageId) return false;
+  const failure = gateFailure(rec);
+  if (failure === 'not_found') {
+    sendError(res, 'not_found');
+    return true;
+  }
+  if (failure === 'expired') {
+    sendError(res, 'expired');
+    return true;
+  }
+  const img = seqImages(rec.row.bio_data).find((i) => i.id === imageId);
+  const url = img ? await publicFileUrl(admin, img.path) : null;
+  res.json({
+    id: rec.row.id,
+    type: rec.row.type,
+    title: rec.row.title ?? '',
+    content: publicSequence(rec.row.bio_data),
+    image: img && url ? { url, mime: img.mime } : null,
+  });
+  return true;
+}
+
 /** vCard text, dropping fields a legacy row stored in a form the builder rejects. */
 export function lenientVCard(content: VCardContent): string | null {
   const c: Record<string, string | undefined> = { ...content };
@@ -68,6 +103,8 @@ export function publicRouter(limiters: Limiters): Router {
   router.get(
     '/public/qr-codes/:id',
     asyncHandler(async (req, res) => {
+      const token = typeof req.query.t === 'string' ? req.query.t : '';
+      if (token && (await sequenceWithToken(req, res, token))) return;
       const rec = await gatedRecord(req, res, PAGE_TYPES);
       if (!rec) return;
       const { row } = rec;
@@ -81,6 +118,8 @@ export function publicRouter(limiters: Limiters): Router {
         body.file_url = await publicFileUrl(getAdmin(res), row.file_url);
         body.file_type = row.file_type ?? null;
       }
+      // Opened without a scan (or with an expired token): no picture, the page asks to scan.
+      if (row.type === 'image_sequence') body.image = null;
       res.json(body);
     }),
   );

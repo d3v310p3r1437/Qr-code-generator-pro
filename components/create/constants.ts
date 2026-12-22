@@ -16,6 +16,7 @@ export const ICONS = {
   sheet: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18',
   menu: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
   star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
+  images: 'M8 3h12a1 1 0 0 1 1 1v12M4 7h12a1 1 0 0 1 1 1v12H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM3 17l4-4 3 3 2-2 5 5',
 } as const;
 
 export const CHECK_ICONS = {
@@ -37,6 +38,7 @@ export const TYPES: TypeDef[] = [
   { id: 'url', group: 0, label: 'Вэб холбоос', desc: 'Вэб хуудас, бүртгэлийн маяг', dyn: true, icon: ICONS.link },
   { id: 'bio', group: 0, label: 'Мини вэб', desc: 'Танилцуулга ба холбоосууд нэг хуудсанд', dyn: true, icon: ICONS.page },
   { id: 'file', group: 0, label: 'Файл, зураг', desc: 'PDF, зураг, бичлэг', dyn: true, icon: ICONS.file },
+  { id: 'image_sequence', group: 0, label: 'Ээлжит зураг', desc: 'Уншилт бүрт өөр зураг, лимиттэй', dyn: true, icon: ICONS.images },
   { id: 'menu', group: 0, label: 'Хоолны цэс', desc: 'Олон хэлтэй цэс, үнэ, зураг', dyn: true, icon: ICONS.menu },
   { id: 'app', group: 0, label: 'Апп татах', desc: 'App Store, Google Play', dyn: true, icon: ICONS.app },
   { id: 'vcard', group: 1, label: 'Нэрийн хуудас', desc: 'Утсанд харилцагчаар хадгалагдана', dyn: true, icon: ICONS.user },
@@ -63,6 +65,7 @@ export const NOTES: Partial<Record<QrType, string>> = {
   vcard: 'Уншуулахад нэрийн хуудас нээгдэж, утсандаа хадгалах боломжтой.',
   mini_web_contact: 'Уншуулахад мини вэб хуудас нээгдэж, харилцагчаар хадгалах товч харагдана.',
   event: 'Уншуулахад арга хэмжээг хуанлидаа нэмэх хуудас нээгдэнэ.',
+  image_sequence: 'Уншуулах бүрт таны оруулсан зургуудын нэг нь гарна. Хуудсыг дахин нээх эсвэл холбоосыг дамжуулахад шинэ зураг гарахгүй.',
   feedback: 'Уншуулахад үнэлгээний маягт нээгдэнэ. Ирсэн хариуг дэлгэрэнгүй хуудаснаас харна.',
   menu: 'Уншуулахад цэс зочны утасны хэлээр нээгдэнэ. Үнэ, «Дууссан» тэмдгийг хэвлэлтгүйгээр шинэчилнэ.',
   vcard_bulk: 'Мөр бүрт тусдаа богино холбоос үүснэ. Зураг дээр эхний мөрийн жишээ.',

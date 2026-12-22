@@ -6,11 +6,12 @@ import {
 import { MENU_LIMITS, countMenuItems, menuImageUrls, normalizeLanguages, type Localized, type MenuContent } from '../../shared/qr/menu.js';
 import { normalizeFolder, normalizeTags, organizeError } from '../../shared/qr/organize.js';
 import { sanitizeFeedback } from '../../shared/qr/feedback.js';
+import { seqEffectiveLimit, seqImages, seqLimitError, type ImageSequenceContent } from '../../shared/qr/imageSequence.js';
 import type { QrRow, QrStyle } from '../../lib/apiTypes.js';
 import { HttpError, zodFields } from './errors.js';
 import { FILE_MIME_ALLOWLIST, isOwnFilePath, isOwnImageUrl } from './storage.js';
 import {
-  appContent, bioContent, eventContent, feedbackContent, fileContent, menuContent, phoneContent, styleSchema, textContent, urlContent,
+  appContent, bioContent, eventContent, feedbackContent, fileContent, imageSequenceContent, menuContent, phoneContent, styleSchema, textContent, urlContent,
   vcardContent, wifiContent, type StyleInput,
 } from './validation.js';
 
@@ -188,6 +189,8 @@ function trimObj<T extends Record<string, unknown>>(obj: T): T {
 export interface ContentContext {
   /** Owner of the row: storage URLs must live under this folder. */
   ownerId: string;
+  /** The row's id: private files must live under `${ownerId}/${qrId}/`. */
+  qrId?: string;
   /** Existing stored content, for legacy URLs that are allowed only if unchanged. */
   previous?: unknown;
   tz: string;
@@ -289,6 +292,8 @@ export function buildContent(type: QrType, content: unknown, ctx: ContentContext
       if (!c.name.trim()) throw fieldError(`${p}.name`, 'Газар эсвэл арга хэмжээний нэрийг бичнэ үү');
       return { bio_data: sanitizeFeedback(c), target_url: null };
     }
+    case 'image_sequence':
+      return { bio_data: buildSequence(content, ctx, p), target_url: null };
     default:
       throw fieldError('type', 'QR төрөл буруу байна');
   }
@@ -349,6 +354,30 @@ function buildMenu(content: unknown, ctx: ContentContext, p: string): MenuConten
       }),
     });
   });
+  return out;
+}
+
+function buildSequence(content: unknown, ctx: ContentContext, p: string): ImageSequenceContent {
+  const c = parseWith(imageSequenceContent, content, p);
+  if (!c.images.length) throw fieldError(`${p}.images`, 'Дор хаяж нэг зураг оруулна уу');
+  const previous = new Map(seqImages(ctx.previous).map((i) => [i.id, i.path]));
+  const seen = new Set<string>();
+  const images = c.images.map((img, i) => {
+    const f = `${p}.images.${i}`;
+    const id = img.id.toLowerCase();
+    if (seen.has(id)) throw fieldError(`${f}.id`, 'Зураг давхардсан байна');
+    seen.add(id);
+    const unchanged = previous.get(id) === img.path;
+    if (!unchanged && (!ctx.qrId || !isOwnFilePath(img.path, ctx.ownerId, ctx.qrId))) {
+      throw fieldError(`${f}.path`, 'Зургийн зам буруу байна');
+    }
+    const out: ImageSequenceContent['images'][number] = { id, path: img.path, name: img.name.trim() || 'image', mime: img.mime };
+    if (img.size !== undefined) out.size = img.size;
+    return out;
+  });
+  const out: ImageSequenceContent = { images, repeat: c.repeat, order: c.order };
+  if (c.heading?.trim()) out.heading = c.heading.trim();
+  if (c.caption?.trim()) out.caption = c.caption.trim();
   return out;
 }
 
@@ -420,6 +449,18 @@ export function checkDynamicOnly(
     fields.routing_rules = 'Ухаалаг чиглүүлэлт нь зөвхөн URL төрөлд';
   }
   if (Object.keys(fields).length) throw new HttpError('validation', undefined, fields);
+}
+
+/**
+ * For an image sequence: checks the scan limit against the pictures and returns the
+ * limit to store (without repeats and without a limit, the picture count).
+ */
+export function sequenceScanLimit(bioData: unknown, scanLimit: number | null): number | null {
+  const s = bioData as ImageSequenceContent;
+  const count = Array.isArray(s?.images) ? s.images.length : 0;
+  const problem = seqLimitError(s?.repeat === true, count, scanLimit);
+  if (problem) throw fieldError(count < 1 ? 'content.images' : 'scan_limit', problem);
+  return seqEffectiveLimit(s?.repeat === true, count, scanLimit);
 }
 
 /** The type stored on the row (bulk types create their single counterpart). */

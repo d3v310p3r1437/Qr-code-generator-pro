@@ -10,7 +10,7 @@ export const CAPTION_MAX = 40;
 const TYPE_LABELS: Record<string, string> = {
   url: 'вэб холбоос', text: 'текст', phone: 'утасны дугаар', phone_bulk: 'утасны дугаар', wifi: 'Wi-Fi сүлжээ',
   vcard: 'нэрийн хуудас', vcard_bulk: 'нэрийн хуудас', mini_web_contact: 'холбоо барих хуудас', bio: 'био хуудас',
-  file: 'файл', app: 'аппликейшн татах', event: 'арга хэмжээ', menu: 'хоолны цэс', feedback: 'санал хүсэлт, үнэлгээ',
+  file: 'файл', app: 'аппликейшн татах', event: 'арга хэмжээ', menu: 'хоолны цэс', feedback: 'санал хүсэлт, үнэлгээ', image_sequence: 'уншилт бүрт өөр зураг',
 };
 
 /** Produces raw model text for a prompt. Injected in tests. */

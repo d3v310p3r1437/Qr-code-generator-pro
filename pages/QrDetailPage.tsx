@@ -19,6 +19,7 @@ import {
 } from '../components/qrMeta';
 
 import { FeedbackResponses } from '../components/FeedbackResponses';
+import { SequenceImages } from '../components/SequenceImages';
 
 const ScanChart = lazy(() => import('../components/ScanChart'));
 
@@ -149,6 +150,7 @@ export default function QrDetailPage() {
       <DetailsCard row={row} />
 
       {row.type === 'feedback' && <FeedbackResponses row={row} />}
+      {row.type === 'image_sequence' && <SequenceImages row={row} />}
 
       {dyn ? (
         <AnalyticsSection row={row} />
@@ -229,6 +231,12 @@ function DetailsCard({ row }: { row: QrRow }) {
       const sections: { items?: unknown[] }[] = Array.isArray(c.sections) ? c.sections : [];
       const items = sections.reduce((n, sec) => n + (Array.isArray(sec.items) ? sec.items.length : 0), 0);
       target = <>{c.name ? `${c.name}, ` : ''}{items} хоол. {publicLink(`/m/${row.id}`, 'Цэсийг үзэх')}</>;
+      break;
+    }
+    case 'image_sequence': {
+      targetTerm = 'Зургууд';
+      const n = Array.isArray(c.images) ? c.images.length : 0;
+      target = <>{n} зураг, {c.repeat ? 'давхардаж болно' : 'давхардахгүй'}, {c.order === 'sequence' ? 'дарааллаар' : 'холимог'}. {publicLink(`/g/${row.id}`, 'Хуудсыг үзэх')}</>;
       break;
     }
     case 'feedback':

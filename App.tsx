@@ -27,6 +27,7 @@ const EventPage = lazy(pages.event);
 const AppPage = lazy(pages.app);
 const MenuPage = lazy(pages.menu);
 const FeedbackPage = lazy(pages.feedback);
+const SequencePage = lazy(pages.sequence);
 const SecureQR = lazy(pages.secure);
 const QrErrorPage = lazy(pages.qrError);
 
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/e/:id" element={<EventPage />} />
           <Route path="/m/:id" element={<MenuPage />} />
           <Route path="/f/:id" element={<FeedbackPage />} />
+          <Route path="/g/:id" element={<SequencePage />} />
           <Route path="/a/:id" element={<AppPage />} />
           <Route path="/secure/:id" element={<SecureQR />} />
           <Route path="/qr-error" element={<QrErrorPage />} />

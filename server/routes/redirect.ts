@@ -8,6 +8,8 @@ import {
   anonymizeIp, clientIp, detectPlatform, geoFromHeaders, hashIp, isNonHumanRequest, parseUserAgent,
 } from '../lib/scan.js';
 import { hasValidUnlock } from '../lib/unlock.js';
+import { createSeqToken } from '../lib/seqToken.js';
+import { isSeqImageId } from '../../shared/qr/imageSequence.js';
 import type { Limiters } from '../lib/rateLimits.js';
 
 const STATIC_TYPES = new Set(['text', 'phone', 'wifi', 'phone_bulk']);
@@ -31,6 +33,8 @@ export interface ScanContext {
   acceptLanguage?: string | null;
   country?: string | null;
   random?: () => number;
+  /** Image sequence: the picture this counted scan got, if any. */
+  variant?: string | null;
 }
 
 /** iPadOS in desktop mode reports Macintosh, so it counts as "other" here. */
@@ -70,6 +74,9 @@ export function destinationFor(rec: GateRecord, scan: ScanContext): string | nul
       return `/f/${id}`;
     case 'menu':
       return `/m/${id}`;
+    case 'image_sequence':
+      // Without a counted scan (link preview, refused record) the page asks to scan the code.
+      return scan.variant ? `/g/${id}?t=${encodeURIComponent(createSeqToken(row.id, scan.variant))}` : `/g/${id}`;
     case 'app': {
       const c = (row.bio_data ?? {}) as { iosUrl?: string; androidUrl?: string; fallbackUrl?: string };
       const platform = detectPlatform(ua);
@@ -95,6 +102,8 @@ interface ScanResolveResult {
   row: GateRecord['row'];
   has_password: boolean;
   recorded: boolean | null;
+  /** Migration 0011: the image sequence picture of this scan. */
+  variant?: string | null;
 }
 
 /** True when the database does not have the function yet (0007 not run): use the two-step path. */
@@ -110,7 +119,7 @@ async function resolveAndRecord(
   admin: ReturnType<typeof getAdmin>,
   req: Request,
   id: string,
-): Promise<{ rec: GateRecord | null; recorded: boolean | null; recordError: unknown }> {
+): Promise<{ rec: GateRecord | null; recorded: boolean | null; recordError: unknown; variant?: string | null }> {
   const human = !isNonHumanRequest(req);
   const unlocked = hasValidUnlock(req.cookies, id);
   const ua = req.get('user-agent') || '';
@@ -131,7 +140,12 @@ async function resolveAndRecord(
   if (!error) {
     const r = data as ScanResolveResult | null;
     if (!r || !r.row) return { rec: null, recorded: null, recordError: null };
-    return { rec: { row: r.row, passwordHash: r.has_password ? 'set' : null }, recorded: r.recorded, recordError: null };
+    return {
+      rec: { row: r.row, passwordHash: r.has_password ? 'set' : null },
+      recorded: r.recorded,
+      recordError: null,
+      variant: typeof r.variant === 'string' && isSeqImageId(r.variant) ? r.variant : null,
+    };
   }
   if (!isMissingFunction(error)) throw error;
 
@@ -152,7 +166,7 @@ export function redirectRouter(limiters: Limiters): Router {
     try {
       if (!isUuid(id)) return fail(res, 'not_found');
       const admin = getAdmin(res);
-      const { rec, recorded, recordError } = await resolveAndRecord(admin, req, id);
+      const { rec, recorded, recordError, variant } = await resolveAndRecord(admin, req, id);
       if (rec && STATIC_TYPES.has(rec.row.type) && rec.row.is_active !== false) return fail(res, 'static');
 
       if (recordError) {
@@ -180,6 +194,7 @@ export function redirectRouter(limiters: Limiters): Router {
         now: new Date(),
         acceptLanguage: req.get('accept-language'),
         country: geoFromHeaders(req).country,
+        variant: recorded === true ? variant ?? null : null,
       });
       if (!destination) return fail(res, 'error');
       return go(res, destination);

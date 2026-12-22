@@ -53,10 +53,10 @@ const MENU_IMAGE_SIDE = 1000;
  * many pictures stays light on mobile data and on storage. Falls back to the
  * original file when the browser cannot encode WebP or the result is larger.
  */
-async function shrinkImage(file: File): Promise<{ body: Blob; mime: string; ext: string } | null> {
+export async function shrinkImage(file: File, side = MENU_IMAGE_SIDE): Promise<{ body: Blob; mime: string; ext: string } | null> {
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MENU_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -97,7 +97,7 @@ function storageBase(): { url: string; key: string } {
  */
 export async function uploadPrivateFile(
   path: string,
-  file: File,
+  file: Blob,
   mime: string,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,

@@ -31,6 +31,8 @@ export function startEarlyLoads(pathname: string, storage?: Pick<Storage, 'lengt
   switch (m.kind) {
     case 'public':
       quiet(pages[m.page]());
+      // The picture page needs its ?t= token, which this address does not carry: it loads itself.
+      if (m.page === 'sequence') return;
       prefetch(publicKey(m.id), () => apiFetch(`/api/public/qr-codes/${encodeURIComponent(m.id)}`, { auth: false }));
       return;
     case 'error':

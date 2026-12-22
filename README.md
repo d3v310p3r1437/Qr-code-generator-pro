@@ -54,6 +54,30 @@ owner. The detail page shows the average, the count per star, the newest 500 ans
 and a CSV export. Spam limits: 5 answers per 10 minutes per address and code, and a repeat from one
 address within a minute counts once. Only a hash of the address is stored.
 
+## Image sequence («Ээлжит зураг»)
+
+The owner uploads up to 20 pictures (shrunk in the browser to 1600 px WebP, GIFs kept as they are)
+into the private `qrfiles` bucket under `{uid}/{qrId}/`. Each counted scan of `/r/{id}` shows one of
+them at `/g/{id}?t=...`:
+
+- **Choice:** among the pictures shown the fewest times, the first in the owner's order
+  (`order: "sequence"`) or a random one that avoids the last shown (`order: "shuffle"`). The choice
+  is made inside `_record_scan_v` under the same row lock that counts the scan, so two people
+  scanning at once never get the same picture by mistake, and no extra query runs per scan.
+- **Repeats:** with `repeat: false` each picture shows once; the scan limit may not be above the
+  picture count, and an empty limit is stored as the picture count. With `repeat: true` pictures
+  start again once all were shown, so 10 scans of 3 pictures show them 4, 3 and 3 times.
+- **Token:** `/r` signs `{qr id, picture id, 30-minute expiry}` with the unlock secret. The public API
+  returns the picture (a 10-minute signed link) only with a valid token, also for the last allowed
+  scan; opening `/g/{id}` without a scan, or sharing the page after the token expires, shows no
+  picture. A repeat of the same visitor within 10 seconds is not counted and sees the same picture.
+- **Counts:** `qr_codes.variant_state` keeps how many times each picture was shown; the detail page
+  reads it through `GET /api/qr-codes/{id}/images`. Pictures removed in an edit are deleted from
+  storage.
+
+Migration `0011_image_sequence.sql` adds `qr_codes.variant_state`, `scan_logs.variant_id` and the new
+scan function. Run it before deploying the server.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG
