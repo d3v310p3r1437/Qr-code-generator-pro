@@ -19,7 +19,7 @@ async function makeSequence(
   app: any,
   token: string,
   uid: string,
-  opts: { n?: number; repeat?: boolean; order?: 'shuffle' | 'sequence'; scan_limit?: number | null; password?: string } = {},
+  opts: { n?: number; repeat?: boolean; order?: 'shuffle' | 'sequence'; scan_limit?: number | null; password?: string; db?: any } = {},
 ) {
   const id = crypto.randomUUID();
   const imgs = images(uid, id, opts.n ?? 3);
@@ -32,6 +32,9 @@ async function makeSequence(
   };
   if (opts.scan_limit !== undefined) body.scan_limit = opts.scan_limit;
   if (opts.password) body.password = opts.password;
+  // The browser uploads before saving: put the files in the fake bucket.
+  const bucket = opts.db?.storageObjects.get('qrfiles');
+  for (const img of imgs) bucket?.add(img.path);
   const res = await request(app).post('/api/qr-codes').set(auth(token)).send(body);
   return { res, id, imgs };
 }
@@ -72,7 +75,7 @@ describe('image sequence QR', () => {
     expect(bad.res.status).toBe(400);
     expect(bad.res.body.fields?.scan_limit).toBeTruthy();
 
-    const { res, id, imgs } = await makeSequence(app, alice.token, alice.user.id, { scan_limit: 10, repeat: true, order: 'sequence' });
+    const { res, id, imgs } = await makeSequence(app, alice.token, alice.user.id, { scan_limit: 10, repeat: true, order: 'sequence', db });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const order: string[] = [];
     for (let i = 0; i < 10; i++) order.push(verifySeqToken(id, tokenOf((await scan(app, id)).headers.location))!);
@@ -88,8 +91,8 @@ describe('image sequence QR', () => {
   });
 
   it('serves the picture only with a valid token, also for the last allowed scan', async () => {
-    const { app, alice } = setup();
-    const { id, imgs } = await makeSequence(app, alice.token, alice.user.id, { n: 1 });
+    const { app, db, alice } = setup();
+    const { id, imgs } = await makeSequence(app, alice.token, alice.user.id, { n: 1, db });
     const r = await scan(app, id);
     const t = tokenOf(r.headers.location);
     const pub = await request(app).get(`/api/public/qr-codes/${id}`).query({ t });
@@ -142,8 +145,8 @@ describe('image sequence QR', () => {
   });
 
   it('follows the picture count when pictures are added to a code with each picture once', async () => {
-    const { app, alice } = setup();
-    const { id, imgs } = await makeSequence(app, alice.token, alice.user.id, { n: 2 });
+    const { app, db, alice } = setup();
+    const { id, imgs } = await makeSequence(app, alice.token, alice.user.id, { n: 2, db });
     const more = [...imgs, ...images(alice.user.id, id, 1).map((i) => ({ ...i, path: `${alice.user.id}/${id}/new.webp` }))];
     const res = await request(app)
       .patch(`/api/qr-codes/${id}`)
@@ -156,6 +159,14 @@ describe('image sequence QR', () => {
       .set(auth(alice.token))
       .send({ content: { images: more.slice(0, 1), repeat: false, order: 'shuffle' }, scan_limit: 2 });
     expect(fewer.status).toBe(400);
+    // Taking a picture out deletes its file.
+    const dropped = await request(app)
+      .patch(`/api/qr-codes/${id}`)
+      .set(auth(alice.token))
+      .send({ content: { images: more.slice(1), repeat: true, order: 'shuffle' } });
+    expect(dropped.status, JSON.stringify(dropped.body)).toBe(200);
+    expect(db.storageObjects.get('qrfiles')!.has(imgs[0].path)).toBe(false);
+    expect(db.storageObjects.get('qrfiles')!.has(imgs[1].path)).toBe(true);
   });
 });
 
