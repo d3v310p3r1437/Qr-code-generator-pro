@@ -1,4 +1,5 @@
 import { InstallHint } from './InstallHint';
+import { ThemeSwitch } from './ThemeSwitch';
 import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
@@ -113,6 +114,14 @@ export function ProfileSettings() {
           <p className="text-[13px] font-semibold text-ink-2 m-0 mb-1">Үүсгэх боломжтой төрөл</p>
           <p className="m-0 text-sm">{me.allowed_qr_types && me.allowed_qr_types.length ? me.allowed_qr_types.map(typeLabel).join(', ') : 'Бүх төрөл'}</p>
         </div>
+      </section>
+
+      <section className="card p-6 flex flex-col gap-3" aria-labelledby={`${id}-look`}>
+        <div>
+          <h2 id={`${id}-look`} className="text-xl font-bold m-0">Харагдах байдал</h2>
+          <p className="text-sm text-ink-2 m-0">«Систем» нь утас, компьютерынхаа тохиргоог дагана. Сонголт энэ төхөөрөмж дээр хадгалагдана.</p>
+        </div>
+        <ThemeSwitch label="Харагдах байдал" />
       </section>
 
       <section className="card p-6 flex flex-col gap-3" aria-labelledby={`${id}-app`}>

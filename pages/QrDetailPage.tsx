@@ -482,7 +482,7 @@ function AnalyticsSection({ row }: { row: QrRow }) {
                       <span className="font-semibold">{it.name}</span>
                       <span className="tabular-nums text-ink-2">{fmtNum(it.n)} ({it.p}%)</span>
                     </div>
-                    <div aria-hidden="true" className="h-2 bg-[#EAECF0] rounded overflow-hidden">
+                    <div aria-hidden="true" className="h-2 bg-[var(--color-row-line)] rounded overflow-hidden">
                       <div className="h-full bg-primary rounded" style={{ width: `${it.p}%` }} />
                     </div>
                   </li>

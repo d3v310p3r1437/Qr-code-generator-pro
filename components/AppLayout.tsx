@@ -5,6 +5,7 @@ import { Icon, Logo } from './ui/icons';
 import { PageLoader } from './ui/Spinner';
 import { Dialog } from './ui/Dialog';
 import { usageText } from './qrMeta';
+import { ThemeCycleButton, ThemeSwitch } from './ThemeSwitch';
 
 export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч. Тусламж хэрэгтэй бол байгууллагынхаа админд хандана уу.';
 
@@ -113,6 +114,7 @@ export function AppLayout() {
           </nav>
           <div className="ml-auto hidden md:flex items-center gap-3">
             {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} onDark />}
+            <ThemeCycleButton />
             <NavLink to="/settings" className="nav-dark">Тохиргоо</NavLink>
             <button type="button" className="btn btn-on-dark" onClick={logout}>Гарах</button>
           </div>
@@ -150,6 +152,10 @@ export function AppLayout() {
         description={me?.email}
       >
         {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} className="py-1" />}
+        <div className="flex flex-col gap-2">
+          <p className="m-0 text-[13px] font-semibold text-ink-2">Харагдах байдал</p>
+          <ThemeSwitch className="w-full [&>.seg-opt]:flex-1 [&_.seg-b]:w-full" />
+        </div>
         <nav aria-label="Бүртгэлийн цэс" className="flex flex-col -mx-2">
           <Link to="/settings" className="sheet-row">
             <Icon name="settings" size={20} />

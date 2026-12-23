@@ -5,9 +5,11 @@ import App from './App';
 import './index.css';
 import { setupPwa } from './lib/pwa';
 import { startEarlyLoads } from './lib/boot';
+import { startTheme } from './lib/theme';
 
 // First: start the current page's code and data downloads in parallel.
 startEarlyLoads(window.location.pathname);
+startTheme();
 setupPwa(import.meta.env.PROD);
 
 const rootElement = document.getElementById('root');

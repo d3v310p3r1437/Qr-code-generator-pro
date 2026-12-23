@@ -40,6 +40,9 @@ const P = {
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   chevronLeft: 'M15 18l-6-6 6-6',
   chevronRight: 'M9 18l6-6-6-6',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
 } as const;
 
 export type IconName = keyof typeof P;
@@ -85,25 +88,26 @@ export function Logo({ size = 28, muted, plain }: { size?: number; muted?: boole
   const frame = small ? 40 : 34;
   const ring = small ? { r: 60, w: 24, cross: 16 } : { r: 50, w: 18, cross: 12 };
   const arm = ring.r - 8;
-  const ink = muted ? '#C9CED6' : '#FFFFFF';
-  const gold = muted ? '#C9CED6' : BRAND.gold;
+  // Muted marks follow the theme's line colour, so they stay quiet on light and dark pages.
+  const ink = muted ? 'var(--color-line-strong)' : '#FFFFFF';
+  const gold = muted ? 'var(--color-line-strong)' : BRAND.gold;
   const scale = small ? 1.2 : 1;
   const clip = `toono-${useId().replace(/:/g, '')}`;
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" style={{ flex: 'none' }}>
-      {!muted && !plain && <rect width="512" height="512" rx="115" fill={BRAND.deep} />}
+      {!muted && !plain && <rect className="logo-tile" x="4" y="4" width="504" height="504" rx="112" fill={BRAND.deep} />}
       <g transform={`translate(256 256) scale(${scale}) translate(-256 -256)`}>
         {!small && !muted && (
           <>
             <clipPath id={clip}>
               <rect x="138" y="138" width="236" height="236" rx="48" />
             </clipPath>
-            <path d={RAYS} clipPath={`url(#${clip})`} stroke={gold} strokeOpacity="0.55" strokeWidth="7" strokeLinecap="round" />
+            <path d={RAYS} clipPath={`url(#${clip})`} style={{ stroke: gold }} strokeOpacity="0.55" strokeWidth="7" strokeLinecap="round" />
           </>
         )}
-        <rect x={104 + frame / 2} y={104 + frame / 2} width={304 - frame} height={304 - frame} rx="64" fill="none" stroke={ink} strokeWidth={frame} />
-        <circle cx="256" cy="256" r={ring.r} fill="none" stroke={gold} strokeWidth={ring.w} />
-        <path d={`M${256 - arm} 256H${256 + arm}M256 ${256 - arm}V${256 + arm}`} stroke={gold} strokeWidth={ring.cross} />
+        <rect x={104 + frame / 2} y={104 + frame / 2} width={304 - frame} height={304 - frame} rx="64" fill="none" style={{ stroke: ink }} strokeWidth={frame} />
+        <circle cx="256" cy="256" r={ring.r} fill="none" style={{ stroke: gold }} strokeWidth={ring.w} />
+        <path d={`M${256 - arm} 256H${256 + arm}M256 ${256 - arm}V${256 + arm}`} style={{ stroke: gold }} strokeWidth={ring.cross} />
       </g>
     </svg>
   );

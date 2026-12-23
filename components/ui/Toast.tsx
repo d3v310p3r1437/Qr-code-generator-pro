@@ -66,7 +66,7 @@ function ToastView({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
       <button
         type="button"
         onClick={() => onDismiss(item.id)}
-        className="ml-1 inline-grid place-items-center w-11 h-11 -my-2 -mr-3 rounded-md bg-transparent border-0 text-white cursor-pointer hover:bg-white/15"
+        className="ml-1 inline-grid place-items-center w-11 h-11 -my-2 -mr-3 rounded-md bg-transparent border-0 text-inherit cursor-pointer hover:bg-current/15"
         aria-label="Мэдэгдлийг хаах"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

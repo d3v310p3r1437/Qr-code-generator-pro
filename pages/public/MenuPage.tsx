@@ -7,6 +7,7 @@ import { normalizePhone } from '../../shared/qr/payloads';
 import { usePublicQr } from './usePublicQr';
 import { PublicError, PublicLoading, useTitle } from './PublicBits';
 import { hex, readable } from './colors';
+import { PAPER, useTheme } from '../../lib/theme';
 
 /** The page's own words, in each menu language. */
 const UI: Record<MenuLang, { soldOut: string; hours: string; address: string; call: string; language: string; sections: string; empty: string }> = {
@@ -21,6 +22,7 @@ export default function MenuPage() {
   const { qr, error, loading, retry } = usePublicQr(id, ['menu']);
   const menu = sanitizeMenu(qr?.content);
   const [lang, setLang] = useState<MenuLang | null>(null);
+  const mode = useTheme().theme;
   useTitle(menu.name || qr?.title);
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function MenuPage() {
         {!sections.length && <p className="text-ink-2 m-0">{ui.empty}</p>}
         {sections.map((s) => (
           <section key={s.id} id={`sec-${s.id}`} aria-labelledby={`sec-${s.id}-h`} className="scroll-mt-16 flex flex-col gap-3">
-            <h2 id={`sec-${s.id}-h`} className="text-[20px] font-bold m-0" style={{ color: readable(theme, '#FFFFFF', 3) }}>
+            <h2 id={`sec-${s.id}-h`} className="text-[20px] font-bold m-0" style={{ color: readable(theme, PAPER[mode], 3) }}>
               {localizedText(s.name, lang)}
             </h2>
             <ul className="m-0 p-0 list-none flex flex-col gap-3">

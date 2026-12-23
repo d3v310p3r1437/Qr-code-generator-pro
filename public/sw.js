@@ -15,7 +15,7 @@
  *   orientation override) reaches installed apps on their next launch
  *   instead of waiting behind an old cached copy.
  */
-const VERSION = 'v3'; // v3: manifest no longer forces rotation; v2: Toono logo and colours
+const VERSION = 'v4'; // v4: offline page follows dark mode; v3: manifest no longer forces rotation; v2: Toono logo and colours
 const STATIC_CACHE = `qr-static-${VERSION}`;
 const ASSET_CACHE = `qr-assets-${VERSION}`;
 const ASSET_LIMIT = 80;
