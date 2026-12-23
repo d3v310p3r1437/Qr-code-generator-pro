@@ -11,8 +11,11 @@
  *   served from cache, so nobody sees a stale menu or form.
  * - Hashed build files under /assets/ never change, so they are cache-first;
  *   icons and the offline page are precached.
+ * - The manifest is network-first, so a change to it (like dropping the
+ *   orientation override) reaches installed apps on their next launch
+ *   instead of waiting behind an old cached copy.
  */
-const VERSION = 'v2'; // v2: Toono logo and colours
+const VERSION = 'v3'; // v3: manifest no longer forces rotation; v2: Toono logo and colours
 const STATIC_CACHE = `qr-static-${VERSION}`;
 const ASSET_CACHE = `qr-assets-${VERSION}`;
 const ASSET_LIMIT = 80;
@@ -56,6 +59,20 @@ async function assetFirst(request) {
   return res;
 }
 
+async function networkFirst(request) {
+  try {
+    const res = await fetch(request);
+    if (res.ok) {
+      const cache = await caches.open(STATIC_CACHE);
+      await cache.put(request, res.clone());
+    }
+    return res;
+  } catch {
+    const hit = await caches.match(request);
+    return hit || Response.error();
+  }
+}
+
 // No navigation preload: it would send a second request for /r/ scans that
 // this worker leaves alone, and each /r/ request counts as a scan.
 async function page(request) {
@@ -80,6 +97,10 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(assetFirst(request));
+    return;
+  }
+  if (url.pathname === '/manifest.webmanifest') {
+    event.respondWith(networkFirst(request));
     return;
   }
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith('/icons/')) {
