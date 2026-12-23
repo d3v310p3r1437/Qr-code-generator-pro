@@ -8,7 +8,6 @@
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "orientation": "any",
   "background_color": "#1E2672",
   "theme_color": "#1E2672",
   "categories": ["business", "productivity", "utilities"],
