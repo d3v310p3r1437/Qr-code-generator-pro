@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1E2672" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1E2672" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14172A" media="(prefers-color-scheme: dark)" />
     <title>Интернэт холболтгүй байна | QR Код Үүсгэгч</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <style>
@@ -16,6 +18,14 @@
       a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #2F3BB0; color: #fff; font-weight: 600; text-decoration: none; }
       a:hover { background: #232C8C; }
       a:focus-visible { outline: 3px solid #15171C; outline-offset: 2px; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0F1117; color: #E9EBF1; }
+        main { background: #181B24; border-color: #2C313D; }
+        p { color: #BCC2CD; }
+        a { background: #9EA7FF; color: #10133A; }
+        a:hover { background: #BCC2FF; }
+        a:focus-visible { outline-color: #E9EBF1; }
+      }
     </style>
   </head>
   <body>

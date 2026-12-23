@@ -184,7 +184,7 @@ export default function DashboardPage() {
           {attn.length > 0 && status !== 'attn' && (
             <div role="region" aria-label="Анхаарах зүйл" className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-warning-soft rounded-xl px-[18px] py-3.5">
               <span className="text-warning"><Icon name="warn" size={20} strokeWidth={2.2} /></span>
-              <p className="flex-[1_1_420px] text-[#5E3300] m-0">
+              <p className="flex-[1_1_420px] text-[var(--color-warning-ink)] m-0">
                 <strong>{attn.length} код ажиллахгүй байна.</strong>{' '}
                 {attn.slice(0, 3).map((r, i) => (
                   <React.Fragment key={r.id}>

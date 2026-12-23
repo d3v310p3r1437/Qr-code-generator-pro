@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
 import { httpsUrl, PublicError, PublicLoading, text, useTitle } from './PublicBits';
 import { hex, readable } from './colors';
+import { useForcedTheme } from '../../lib/theme';
 
 /** Only http(s), tel: and mailto: links survive; anything else is dropped. */
 export function safeHref(raw: unknown, icon?: string): string | null {
@@ -44,6 +45,8 @@ export default function BioPage() {
   const { qr, error, loading, retry } = usePublicQr(id, ['bio', 'mini_web_contact']);
   const c = (qr?.content ?? null) as BioContent | null;
   useTitle(c?.name || qr?.title);
+  // The owner picked every colour on this page, so it shows as designed in dark mode too.
+  useForcedTheme('light');
 
   if (error) return <PublicError text={error} retry={retry} />;
   if (loading || !qr || !c) return <PublicLoading />;

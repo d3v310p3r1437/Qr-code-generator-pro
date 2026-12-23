@@ -5,6 +5,7 @@ import { DEFAULT_THANKS, FEEDBACK_LIMITS, RATING_LABELS, sanitizeFeedback } from
 import { usePublicQr } from './usePublicQr';
 import { PublicError, PublicLoading, useTitle } from './PublicBits';
 import { hex, readable } from './colors';
+import { SURFACE, useTheme } from '../../lib/theme';
 
 function Star({ filled }: { filled: boolean }) {
   return (
@@ -20,6 +21,7 @@ export default function FeedbackPage() {
   const form = sanitizeFeedback(qr?.content);
   useTitle(form.name || qr?.title);
 
+  const mode = useTheme().theme;
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [contact, setContact] = useState('');
@@ -85,11 +87,11 @@ export default function FeedbackPage() {
           <form className="card px-5 py-6 flex flex-col gap-6" onSubmit={submit} noValidate>
             <fieldset className="border-0 m-0 p-0 min-w-0" aria-describedby={needRating && !rating ? 'fb-rating-e' : undefined}>
               <legend className="text-[18px] font-bold mb-3 p-0">{form.question}</legend>
-              <div ref={starsRef} className="flex gap-1" style={{ color: theme }}>
+              <div ref={starsRef} className="flex gap-1" style={{ color: readable(theme, SURFACE[mode], 3) }}>
                 {RATING_LABELS.map((label, i) => {
                   const value = i + 1;
                   return (
-                    <label key={value} className="cursor-pointer rounded-md focus-within:outline focus-within:outline-2" style={{ outlineColor: theme }}>
+                    <label key={value} className="cursor-pointer rounded-md focus-within:outline focus-within:outline-2" style={{ outlineColor: readable(theme, SURFACE[mode], 3) }}>
                       <input
                         type="radio"
                         name="rating"

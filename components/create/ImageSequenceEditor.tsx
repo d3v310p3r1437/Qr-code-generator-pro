@@ -190,7 +190,7 @@ export function ImageSequenceEditor({
         <ol aria-label="Зургууд" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
           {value.images.map((img, i) => (
             <li key={img.id} className="card" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ aspectRatio: '1 / 1', borderRadius: 8, overflow: 'hidden', background: 'var(--color-surface-2, #f1f2f4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ aspectRatio: '1 / 1', borderRadius: 8, overflow: 'hidden', background: 'var(--color-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {img.preview ? (
                   <img src={img.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (

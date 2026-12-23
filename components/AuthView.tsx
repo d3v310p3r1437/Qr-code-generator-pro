@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../services/supabaseClient';
 import { useSession } from '../lib/profile';
 import { Logo } from './ui/icons';
+import { ThemeCycleButton } from './ThemeSwitch';
 import { PageLoader } from './ui/Spinner';
 import { isEmail } from '../shared/qr/payloads';
 
@@ -83,7 +84,10 @@ export function AuthView() {
   }
 
   return (
-    <div className="auth-bg">
+    <div className="auth-bg relative">
+      <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+8px)]">
+        <ThemeCycleButton />
+      </div>
       <main id="main" className="flex-1 flex flex-col items-center px-4 pt-10 pb-10 box-border">
       <div className="w-full max-w-[440px] flex flex-col gap-6">
       <div className="flex flex-col items-center gap-3 text-white text-center">
