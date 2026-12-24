@@ -112,6 +112,7 @@ function makeInput(type: QrType, title: string, built: BuiltContent, style: QrSt
   if (prot) {
     input.expires_at = prot.expires_at;
     input.scan_limit = prot.scan_limit;
+    input.once_per_device = prot.once_per_device;
     if (type === 'url') input.routing_rules = prot.routing_rules;
   }
   if (type === 'event') input.tz = content.event.tz;

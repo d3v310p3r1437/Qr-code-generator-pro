@@ -92,6 +92,8 @@ export interface ProtectionState {
   /** YYYY-MM-DD in the browser's time zone, or '' */
   expiresDate: string;
   scanLimit: string;
+  /** One scan per device: a second scan from the same browser shows "already scanned". */
+  oncePerDevice: boolean;
   usePw: boolean;
   password: string;
   /** Edit mode, when the row already has a password. */
@@ -142,7 +144,7 @@ export function emptyContent(): ContentState {
 }
 
 export function emptyProtection(): ProtectionState {
-  return { expiresDate: '', scanLimit: '', usePw: false, password: '', pwMode: 'keep', routing: false, rules: [] };
+  return { expiresDate: '', scanLimit: '', oncePerDevice: false, usePw: false, password: '', pwMode: 'keep', routing: false, rules: [] };
 }
 
 export const DEFAULT_STYLE: QrStyle = {
@@ -421,6 +423,7 @@ export function maskPayload(payload: string): string {
 export interface BuiltProtection {
   expires_at: string | null;
   scan_limit: number | null;
+  once_per_device: boolean;
   /** undefined = keep, null = remove, string = set */
   password: string | null | undefined;
   routing_rules: RoutingRule[] | null;
@@ -466,7 +469,7 @@ export function buildProtection(
     Object.assign(errors, built.errors);
     routing_rules = built.rules;
   }
-  return { expires_at, scan_limit, password, routing_rules, errors };
+  return { expires_at, scan_limit, once_per_device: p.oncePerDevice, password, routing_rules, errors };
 }
 
 // ---------------------------------------------------------------------------
@@ -612,11 +615,14 @@ export function toLocalInput(value: string, tz: string): string {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
-export function protectionFromRow(row: Pick<QrRow, 'expires_at' | 'scan_limit' | 'has_password' | 'routing_rules'>): ProtectionState {
+export function protectionFromRow(
+  row: Pick<QrRow, 'expires_at' | 'scan_limit' | 'has_password' | 'routing_rules' | 'once_per_device'>,
+): ProtectionState {
   const rules = (row.routing_rules ?? []).map((r, i) => ruleStateFrom(r, `r${i}`));
   return {
     expiresDate: localDateFromIso(row.expires_at),
     scanLimit: row.scan_limit ? String(row.scan_limit) : '',
+    oncePerDevice: row.once_per_device === true,
     usePw: row.has_password,
     password: '',
     pwMode: 'keep',

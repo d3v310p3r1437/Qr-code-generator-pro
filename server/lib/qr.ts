@@ -18,7 +18,7 @@ import {
 /** Columns read for owner/admin views. config is read whole (style + legacy fields). */
 export const QR_COLUMNS: string =
   'id, user_id, title, description, type, target_url, config, bio_data, expires_at, scan_count, created_at, ' +
-  'qr_image_url, file_url, file_type, scan_limit, is_active, tz, routing_rules, folder, tags';
+  'qr_image_url, file_url, file_type, scan_limit, is_active, tz, routing_rules, folder, tags, once_per_device';
 
 /**
  * QR_COLUMNS plus whether a password row exists, read in the same request
@@ -49,6 +49,8 @@ export interface DbQrRow {
   /** Added by migration 0008. */
   folder?: string | null;
   tags?: string[] | null;
+  /** Added by migration 0012. */
+  once_per_device?: boolean | null;
   /** Present only when read with QR_COLUMNS_WITH_SECRET: an object (one-to-one) or an array. */
   qr_secrets?: { qr_code_id: string } | { qr_code_id: string }[] | null;
 }
@@ -143,6 +145,7 @@ export function toQrRow(row: DbQrRow, hasPassword: boolean, ownerEmail?: string 
     file_type: row.file_type ?? null,
     folder: row.folder ?? null,
     tags: Array.isArray(row.tags) ? row.tags : [],
+    once_per_device: row.once_per_device === true,
   };
   if (ownerEmail !== undefined) out.owner_email = ownerEmail ?? undefined;
   return out;
@@ -438,13 +441,20 @@ export function checkFileType(value: string | null | undefined, previous?: strin
 /** Password, expiry, scan limit and routing exist only for dynamic types; routing only for url. */
 export function checkDynamicOnly(
   type: QrType,
-  input: { password?: string | null; expires_at?: string | null; scan_limit?: number | null; routing_rules?: unknown[] | null },
+  input: {
+    password?: string | null;
+    expires_at?: string | null;
+    scan_limit?: number | null;
+    routing_rules?: unknown[] | null;
+    once_per_device?: boolean;
+  },
 ): void {
   const fields: Record<string, string> = {};
   if (!isDynamicType(type)) {
     for (const f of ['password', 'expires_at', 'scan_limit', 'routing_rules'] as const) {
       if (input[f] !== undefined && input[f] !== null) fields[f] = 'Статик QR-д энэ тохиргоо ажиллахгүй';
     }
+    if (input.once_per_device === true) fields.once_per_device = 'Статик QR-д энэ тохиргоо ажиллахгүй';
   } else if (type !== 'url' && input.routing_rules && input.routing_rules.length) {
     fields.routing_rules = 'Ухаалаг чиглүүлэлт нь зөвхөн URL төрөлд';
   }

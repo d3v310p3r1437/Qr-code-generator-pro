@@ -138,6 +138,7 @@ export function qrRouter(): Router {
         bio_data,
         expires_at: isDynamicType(type) ? body.expires_at ?? null : null,
         scan_limit: scanLimit,
+        once_per_device: isDynamicType(type) && body.once_per_device === true,
         routing_rules: type === 'url' && body.routing_rules?.length ? body.routing_rules : null,
         tz,
         qr_image_url: checkImageUrl(body.qr_image_url, auth.userId) ?? null,
@@ -251,6 +252,8 @@ export function qrRouter(): Router {
       if (isDynamicType(type)) {
         patch.expires_at = body.expires_at !== undefined ? body.expires_at : row.expires_at;
         patch.scan_limit = body.scan_limit !== undefined ? body.scan_limit : effectiveScanLimit(row);
+        // Written only when sent, so saving works the same on a database without 0012.
+        if (body.once_per_device !== undefined) patch.once_per_device = body.once_per_device;
         if (type === 'url') {
           const rules = body.routing_rules !== undefined ? body.routing_rules : effectiveRouting(row);
           patch.routing_rules = rules && rules.length ? rules : null;

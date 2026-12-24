@@ -196,6 +196,8 @@ const commonFields = {
   style: styleSchema,
   expires_at: isoDateTime.nullable().optional(),
   scan_limit: z.number().int().min(1).max(100_000_000).nullable().optional(),
+  /** Migration 0012: refuse a second scan from the same browser. */
+  once_per_device: z.boolean().optional(),
   routing_rules: z.array(routingRuleSchema).max(ROUTING_LIMITS.rules).nullable().optional(),
   tz: tzSchema.optional(),
   qr_image_url: z.string().max(2048).nullable().optional(),

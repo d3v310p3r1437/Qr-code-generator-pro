@@ -23,6 +23,12 @@ const REASONS: Record<string, { title: string; body: string; icon: IconName; ton
     icon: 'stop',
     tone: 'bg-warning-soft text-warning',
   },
+  repeat: {
+    title: 'Та энэ кодыг өмнө уншуулсан байна',
+    body: 'Энэ кодыг нэг төхөөрөмжөөс нэг л удаа нээх боломжтой. Таны төхөөрөмжөөс өмнө нь уншуулсан тул дахин нээгдэхгүй.',
+    icon: 'ok',
+    tone: 'bg-warning-soft text-warning',
+  },
   static: {
     title: 'Энэ QR кодыг шинэчлэх шаардлагатай',
     body: 'Код хуучин хэлбэрээр үүссэн тул ажиллахгүй байна. Кодын эзэн шинээр үүсгэж хэвлэх хэрэгтэй.',
