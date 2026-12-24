@@ -88,8 +88,8 @@ describe('one scan per device', () => {
     const value = /qr_did=([^;]+)/.exec(deviceCookie(res) ?? '')?.[1] ?? '';
     expect(isDeviceId(value)).toBe(true);
     const call = db.rpcCalls.find((c: any) => c.name === 'scan_resolve');
-    expect(call.args.p_device_id).toBe(hashDeviceId(value));
-    expect(call.args.p_device_id).not.toContain(value);
+    expect(call?.args.p_device_id).toBe(hashDeviceId(value));
+    expect(call?.args.p_device_id).not.toContain(value);
     expect(db.tables.qr_device_scans[0].device_hash).toBe(hashDeviceId(value));
   });
 
@@ -121,7 +121,7 @@ describe('one scan per device', () => {
     expect((await device(app)()).headers.location).toBe('https://dest.mn/x');
     expect(db.rpcCalls.map((c: any) => c.name)).toEqual(['scan_resolve', 'scan_resolve']);
     expect(db.rpcCalls[1].args).not.toHaveProperty('p_device_id');
-    expect(db.tables.qr_codes.find((q: any) => q.id === row.id).scan_count).toBe(1);
+    expect(db.tables.qr_codes.find((q: any) => q.id === row.id)?.scan_count).toBe(1);
   });
 
   it('shows the same picture of an image sequence on a double open and refuses later', async () => {

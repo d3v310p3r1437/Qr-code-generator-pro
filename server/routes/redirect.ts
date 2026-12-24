@@ -120,7 +120,7 @@ function isMissingFunction(error: { code?: string; message?: string } | null): b
 async function resolveAndRecord(
   admin: ReturnType<typeof getAdmin>,
   req: Request,
-  res: Response,
+  response: Response,
   id: string,
 ): Promise<{ rec: GateRecord | null; recorded: boolean | null; recordError: unknown; variant?: string | null; repeat?: boolean }> {
   const human = !isNonHumanRequest(req);
@@ -140,7 +140,7 @@ async function resolveAndRecord(
   };
 
   const resolveArgs = { p_qr_id: id, p_record: human, p_unlocked: unlocked, ...scanArgs };
-  let { data, error } = await admin.rpc('scan_resolve', { ...resolveArgs, p_device_id: human ? hashDeviceId(deviceIdFor(req, res)) : null });
+  let { data, error } = await admin.rpc('scan_resolve', { ...resolveArgs, p_device_id: human ? hashDeviceId(deviceIdFor(req, response)) : null });
   // A database without 0012 has scan_resolve only without p_device_id.
   if (isMissingFunction(error)) ({ data, error } = await admin.rpc('scan_resolve', resolveArgs));
   if (!error) {
