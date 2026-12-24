@@ -128,7 +128,7 @@ describe('one scan per device', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-25T04:00:00Z'));
     const { app, db, alice } = setup();
-    const imgs = [1, 2, 3].map(() => ({ id: crypto.randomUUID() }));
+    const imgs = [1, 2, 3].map((n) => ({ id: crypto.randomUUID(), path: `${alice.user.id}/seq/${n}.webp`, name: `${n}.webp`, mime: 'image/webp' }));
     urlRow(db, alice.user.id, { type: 'image_sequence', target_url: null, bio_data: { images: imgs, repeat: true } });
     const a = device(app);
     const first = (await a()).headers.location;
