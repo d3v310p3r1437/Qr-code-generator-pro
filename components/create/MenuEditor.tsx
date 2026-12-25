@@ -8,6 +8,7 @@ import {
   type MenuItemState, type MenuSectionState, type MenuState,
 } from './menuState';
 import { uploadMenuImage, UploadError } from './upload';
+import { BusyMark } from '../ui/Spinner';
 
 type SetMenu = (fn: (m: MenuState) => MenuState) => void;
 
@@ -344,6 +345,7 @@ function ItemEditor({
           <img src={item.image_url} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--color-line)' }} />
         ) : null}
         <button type="button" className="btn btn-s" onClick={() => fileRef.current?.click()} disabled={busy}>
+          {busy && <BusyMark />}
           {busy ? 'Хуулж байна…' : item.image_url ? 'Зураг солих' : 'Зураг нэмэх'}
         </button>
         {item.image_url && !busy && (

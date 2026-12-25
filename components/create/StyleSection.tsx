@@ -6,6 +6,7 @@ import { CORNER_OPTIONS, DOT_OPTIONS, FALLBACK_CAPTIONS, LOGO_MAX_BYTES, PRESETS
 import { Checkbox, Section, TileGroup } from './Field';
 import { formatBytes } from './helpers';
 import { uploadUserImage, UploadError } from './upload';
+import { BusyMark } from '../ui/Spinner';
 
 interface SavedStyle {
   id: string;
@@ -236,6 +237,7 @@ export function StyleSection({
           <div className="cq-panel">
             <div className="cq-row">
               <button type="button" className="btn btn-s" onClick={() => logoInput.current?.click()} disabled={logoBusy} aria-describedby="f-logo-file-h">
+                {logoBusy && <BusyMark />}
                 {logoBusy ? 'Хуулж байна…' : style.logoSrc ? 'Лого солих' : 'Лого сонгох'}
               </button>
               <span style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>{logoInfo || (style.logoSrc ? 'Одоогийн лого' : 'Лого сонгоогүй байна')}</span>
@@ -280,6 +282,7 @@ export function StyleSection({
         <div className="cq-row" style={{ gap: 8 }}>
           <input id="f-cap" className="in" value={style.caption ?? ''} onChange={(e) => set({ caption: e.target.value })} maxLength={40} style={{ flex: '1 1 240px' }} aria-describedby="f-cap-h" />
           <button type="button" className="btn btn-s" onClick={nextCaption} disabled={capBusy} aria-describedby="f-cap-h">
+            {capBusy && <BusyMark />}
             {capBusy ? 'Санал авч байна…' : 'AI-аар санал авах'}
           </button>
         </div>

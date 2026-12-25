@@ -5,7 +5,7 @@ import { supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../servic
 import { useSession } from '../lib/profile';
 import { Logo } from './ui/icons';
 import { ThemeCycleButton } from './ThemeSwitch';
-import { PageLoader } from './ui/Spinner';
+import { PageLoader, BusyMark } from './ui/Spinner';
 import { isEmail } from '../shared/qr/payloads';
 
 export const WRONG_LOGIN = 'Имэйл эсвэл нууц үг буруу байна. Дахин шалгана уу.';
@@ -139,6 +139,7 @@ export function AuthView() {
         </div>
         <div role="alert">{error && <p className="err m-0 text-sm">{error}</p>}</div>
         <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
+          {busy && <BusyMark />}
           {busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}
         </button>
         <p className="hint m-0">Нууц үгээ мартсан эсвэл бүртгэлгүй бол байгууллагынхаа админд хандана уу.</p>

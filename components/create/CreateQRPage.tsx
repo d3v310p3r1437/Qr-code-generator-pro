@@ -1,7 +1,7 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY_ORGANIZE, organizeErrors, organizeFromRow, organizeInput, type OrganizeState } from './organize';
 import { Link } from 'react-router-dom';
-import { PageLoader } from '../ui/Spinner';
+import { PageLoader, BusyMark } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { DownloadDialog } from '../DownloadDialog';
 import { copyText } from '../qrMeta';
@@ -888,10 +888,12 @@ export default function CreateQRPage(props: CreateQRPageProps) {
           </div>
           {phase === 'saved' ? (
             <button type="button" className="btn btn-p" onClick={download} disabled={dlBusy || dlDisabled}>
+              {dlBusy && <BusyMark />}
               Татах
             </button>
           ) : (
             <button type="button" className="btn btn-p" onClick={save} disabled={saveDisabled}>
+              {phase === 'saving' && <BusyMark />}
               {phase === 'saving' ? 'Хадгалж байна…' : isBulk ? 'Үүсгэх' : 'Хадгалах'}
             </button>
           )}

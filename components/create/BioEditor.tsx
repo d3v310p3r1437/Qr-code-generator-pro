@@ -6,6 +6,7 @@ import { PROFILE_MAX_BYTES } from './constants';
 import { TextArea, TextField, useFieldCtx, describedBy, ErrorText } from './Field';
 import type { BioState } from './helpers';
 import { uploadUserImage, UploadError } from './upload';
+import { BusyMark } from '../ui/Spinner';
 
 const MAX_LINKS = 20;
 
@@ -94,6 +95,7 @@ export function BioEditor({
           </span>
           <div className="cq-row">
             <button type="button" className="btn btn-s" onClick={() => fileRef.current?.click()} disabled={imgBusy} aria-describedby="b-img-h b-img-l">
+              {imgBusy && <BusyMark />}
               {imgBusy ? 'Хуулж байна…' : bio.profile_image_url ? 'Зураг солих' : 'Зураг сонгох'}
             </button>
             {bio.profile_image_url && !imgBusy && (
