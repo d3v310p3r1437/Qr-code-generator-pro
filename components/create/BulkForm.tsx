@@ -3,6 +3,7 @@ import type { Me } from '../../lib/apiTypes';
 import { BULK_MAX_BYTES, BULK_MAX_ROWS } from './constants';
 import { describedBy, ErrorText, useFieldCtx } from './Field';
 import { bulkTemplateRows, fileExt, formatBytes, parseBulkRows, type BulkItem } from './helpers';
+import { BusyMark } from '../ui/Spinner';
 
 export interface BulkState {
   fileName: string;
@@ -86,6 +87,7 @@ export function BulkForm({
             {type === 'vcard_bulk' ? ' «Нэр» багана заавал бөглөгдөнө.' : ' «Утасны дугаар» багана заавал бөглөгдөнө.'}
           </p>
           <button type="button" className="btn btn-s" onClick={downloadTemplate} disabled={tplBusy}>
+            {tplBusy && <BusyMark />}
             {tplBusy ? 'Бэлтгэж байна…' : 'Excel загвар татах'}
           </button>
           {tplError && (
@@ -120,7 +122,12 @@ export function BulkForm({
           <input ref={inputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={(e) => load(e.target.files?.[0])} />
           <ErrorText id="f-bulk" error={fieldError} />
           <div role="status" aria-live="polite" style={{ marginTop: 8 }}>
-            {bulk.loading && <p>Файлыг уншиж байна…</p>}
+            {bulk.loading && (
+              <p className="inline-flex items-center gap-2">
+                <BusyMark />
+                Файлыг уншиж байна…
+              </p>
+            )}
             {bulk.fatal && <p className="cq-alert cq-alert-danger">{bulk.fatal}</p>}
             {ok && (
               <p style={{ color: bulk.rowErrors.length ? 'var(--color-warning)' : 'var(--color-success)', fontWeight: 600 }}>

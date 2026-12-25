@@ -6,6 +6,7 @@ import { supabase } from '../services/supabaseClient';
 import { useRequiredMe } from '../lib/profile';
 import { daysUntil, fmtDate, typeLabel, usageText } from './qrMeta';
 import { authErrorMessage, WRONG_LOGIN } from './AuthView';
+import { BusyMark } from './ui/Spinner';
 
 const MIN_LEN = 8;
 
@@ -148,7 +149,7 @@ export function ProfileSettings() {
             {result && !result.ok && <p className="m-0 p-3 rounded-lg font-semibold text-sm bg-danger-soft text-danger">{result.text}</p>}
           </div>
           <div>
-            <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>{busy ? 'Сольж байна…' : 'Нууц үг солих'}</button>
+            <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>{busy && <BusyMark />}{busy ? 'Сольж байна…' : 'Нууц үг солих'}</button>
           </div>
         </form>
       </section>

@@ -33,6 +33,9 @@
   --color-accent-hover: #E9A21F;
   --color-accent-soft: #FEF4DE;
   --color-accent-ink: #6B4500;
+  /* Loading mark (Spinner.tsx): frame and poles, at least 3:1 on paper and surface. */
+  --color-tn-frame: #1E2672;
+  --color-tn-accent: #B37200;
 
   --color-success: #0A6B42;
   --color-success-soft: #E3F4EC;
@@ -68,6 +71,9 @@
   html { color-scheme: light; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    /* Loading mark: the poles stop; the whole mark only fades softly, so the wait still shows. */
+    .tn-ray { animation: none !important; }
+    .tn-mark { animation: tn-pulse 2s ease-in-out infinite !important; }
   }
 }
 
@@ -274,6 +280,17 @@
   @media (min-width: 768px) {
     .appbar-in { min-height: 64px; padding: 0 24px; }
   }
+
+  /* «Уни туяа» loading mark (components/ui/Spinner.tsx; static copy in index.html). */
+  .tn-frame { stroke: var(--color-tn-frame); }
+  .tn-ring { stroke: var(--color-tn-accent); }
+  .tn-ray { stroke: var(--color-tn-accent); animation: tn-ray 1.2s linear infinite; }
+  .tn-mini .tn-ray { stroke: currentColor; }
+  .tn-mark { flex: none; }
+  .tn-wait { animation: tn-in 0.2s ease-out 0.4s both; }
+  @keyframes tn-ray { from { opacity: 1; } to { opacity: 0.15; } }
+  @keyframes tn-in { from { opacity: 0; } }
+  @keyframes tn-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 }
 
 /* ---- Dark theme ----
@@ -304,6 +321,9 @@
   --color-primary-soft: #1C2042;
   --color-primary-tint: #272D5E;
   --color-on-primary: #10133A;
+
+  --color-tn-frame: #C9CEFF;
+  --color-tn-accent: #F6B53A;
 
   --color-appbar: #14172A;
   --color-accent-soft: #35290F;

@@ -5,6 +5,7 @@ import { ErrorText, TextArea, TextField, TileGroup, useFieldCtx } from './Field'
 import { detectMime, formatBytes } from './helpers';
 import type { SeqItem, SequenceState } from './imageSequenceState';
 import { shrinkImage, uploadPrivateFile, UploadError } from './upload';
+import { BusyMark } from '../ui/Spinner';
 
 const MIME_BY_EXT: Record<string, string> = {
   png: 'image/png',
@@ -161,7 +162,8 @@ export function ImageSequenceEditor({
           PNG, JPG, WEBP, GIF. {SEQ_LIMITS.images} хүртэл зураг. Утсанд хурдан нээгдэхээр автоматаар жижигрүүлнэ. Зураг хаана ч нийтэд харагдахгүй, зөвхөн уншуулсан хүнд нэг нь гарна.
         </p>
         {busy ? (
-          <p role="status" style={{ margin: 0, fontSize: 14 }}>
+          <p role="status" className="inline-flex items-center gap-2" style={{ margin: 0, fontSize: 14 }}>
+            <BusyMark />
             {status}
           </p>
         ) : (

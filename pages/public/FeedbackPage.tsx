@@ -6,6 +6,7 @@ import { usePublicQr } from './usePublicQr';
 import { PublicError, PublicLoading, useTitle } from './PublicBits';
 import { hex, readable } from './colors';
 import { SURFACE, useTheme } from '../../lib/theme';
+import { BusyMark } from '../../components/ui/Spinner';
 
 function Star({ filled }: { filled: boolean }) {
   return (
@@ -147,6 +148,7 @@ export default function FeedbackPage() {
               </p>
             )}
             <button type="submit" className="btn btn-p" disabled={sending} style={{ background: theme, borderColor: theme, color: onTheme }}>
+              {sending && <BusyMark />}
               {sending ? 'Илгээж байна…' : 'Илгээх'}
             </button>
           </form>

@@ -4,6 +4,7 @@ import type { DownloadFormat } from '../../lib/qrRender';
 import type { ScanCheck } from '../../shared/qr/payloads';
 import { CHECK_ICONS } from './constants';
 import { TileGroup } from './Field';
+import { BusyMark } from '../ui/Spinner';
 
 export const STATUS = [
   { l: 'Уншигдахад бэлэн', cls: 'cq-pill-ok', i: CHECK_ICONS.ok },
@@ -229,6 +230,7 @@ export function ProofPreview(p: ProofPreviewProps) {
               </p>
             )}
             <button type="button" className="btn btn-p" onClick={p.onSave} disabled={p.saveDisabled} aria-describedby={p.saveHint ? 'save-h' : undefined} style={{ width: '100%' }}>
+              {p.phase === 'saving' && <BusyMark />}
               {p.saveLabel}
             </button>
             {p.saveHint && (
@@ -237,6 +239,7 @@ export function ProofPreview(p: ProofPreviewProps) {
               </p>
             )}
             <button type="button" className="btn btn-s" onClick={p.onDownload} disabled={p.dlDisabled || p.dlBusy} aria-describedby="dl-h" style={{ width: '100%' }}>
+              {p.dlBusy && <BusyMark />}
               {p.dlBusy ? 'Бэлтгэж байна…' : p.dlLabel}
             </button>
             <p id="dl-h" className="hint" style={{ margin: 0 }}>
@@ -277,6 +280,7 @@ export function ProofPreview(p: ProofPreviewProps) {
               </div>
             )}
             <button type="button" className="btn btn-p" onClick={p.onDownload} disabled={p.dlBusy || p.dlDisabled}>
+              {p.dlBusy && <BusyMark />}
               {p.dlBusy ? 'Бэлтгэж байна…' : p.dlLabel}
             </button>
             {p.dlError && (

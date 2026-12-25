@@ -7,6 +7,7 @@ import { Icon } from '../../components/ui/icons';
 import { isUuid } from '../../components/qrMeta';
 import { errorPath } from './usePublicQr';
 import { useTitle } from './PublicBits';
+import { BusyMark } from '../../components/ui/Spinner';
 
 const WRONG = 'Нууц үг таарсангүй. Том, жижиг үсгийг шалгаад дахин оролдоно уу.';
 const LIMIT = 'Олон удаа буруу оруулсан тул 15 минутын дараа дахин оролдоно уу.';
@@ -97,7 +98,7 @@ export default function SecureQR() {
               {err && <p className="text-sm text-danger font-semibold mt-2 mb-0">{err}</p>}
             </div>
           </div>
-          <button type="submit" className="btn btn-p min-h-12" disabled={busy} aria-busy={busy}>{busy ? 'Шалгаж байна…' : 'Нээх'}</button>
+          <button type="submit" className="btn btn-p min-h-12" disabled={busy} aria-busy={busy}>{busy && <BusyMark />}{busy ? 'Шалгаж байна…' : 'Нээх'}</button>
           <p className="text-[13px] text-muted m-0">Нууц үгээ мэдэхгүй бол энэ QR кодыг байршуулсан байгууллагаас асууна уу.</p>
         </form>
       )}

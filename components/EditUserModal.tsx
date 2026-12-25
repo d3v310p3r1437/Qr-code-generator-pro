@@ -5,6 +5,7 @@ import { ALL_TYPES, isEmail, type QrType } from '../shared/qr/payloads';
 import type { AdminUser } from '../types';
 import { Dialog } from './ui/Dialog';
 import { dateInputToEndOfDayIso, isoToDateInput, TYPE_LABELS } from './qrMeta';
+import { BusyMark } from './ui/Spinner';
 
 interface Props {
   open: boolean;
@@ -162,6 +163,7 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>Болих</button>
           <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
+            {busy && <BusyMark />}
             {busy ? 'Хадгалж байна…' : creating ? 'Бүртгэх' : 'Хадгалах'}
           </button>
         </div>
