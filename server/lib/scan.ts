@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { UAParser } from 'ua-parser-js';
-import { ipHashSalt } from './env.js';
+import { ipHashSalt, isProduction } from './env.js';
 
 const BOT_UA = new RegExp(
   [
@@ -103,4 +103,45 @@ export function parseUserAgent(ua: string): { device: string; os: string; browse
     os: (r.os.name || 'Unknown').slice(0, 50),
     browser: (r.browser.name || 'Unknown').slice(0, 50),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Device id for "one scan per device" (migration 0012)
+// ---------------------------------------------------------------------------
+
+/** Cookie with a random id for this browser. Only the scan link (/r) reads it. */
+export const DEVICE_COOKIE = 'qr_did';
+/** Browsers cap cookie lifetimes at about 400 days. */
+const DEVICE_COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
+const DEVICE_ID_RE = /^[A-Za-z0-9_-]{22}$/;
+
+export function isDeviceId(v: unknown): v is string {
+  return typeof v === 'string' && DEVICE_ID_RE.test(v);
+}
+
+export function newDeviceId(): string {
+  return crypto.randomBytes(16).toString('base64url');
+}
+
+/** The id stored in the database: salted, so the raw cookie value never leaves the browser and server. */
+export function hashDeviceId(id: string): string {
+  return crypto.createHash('sha256').update(`${ipHashSalt()}device:${id}`).digest('hex').slice(0, 32);
+}
+
+/**
+ * This browser's device id: the cookie's, or a new one. The cookie is (re)set on every scan so it
+ * lasts as long as the browser allows. A private window, another browser or cleared cookies give a
+ * new id; that is the known weak spot of the feature.
+ */
+export function deviceIdFor(req: Request, res: Response): string {
+  const current = (req.cookies as Record<string, unknown> | undefined)?.[DEVICE_COOKIE];
+  const id = isDeviceId(current) ? current : newDeviceId();
+  res.cookie(DEVICE_COOKIE, id, {
+    httpOnly: true,
+    secure: isProduction(),
+    sameSite: 'lax',
+    maxAge: DEVICE_COOKIE_MAX_AGE_MS,
+    path: '/r',
+  });
+  return id;
 }

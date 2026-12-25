@@ -32,7 +32,7 @@ export function publicPathFor(type: QrType, id: string): string | null {
   }
 }
 
-export function errorPath(reason: 'not_found' | 'expired' | 'limit' | 'static' | 'error') {
+export function errorPath(reason: 'not_found' | 'expired' | 'limit' | 'static' | 'error' | 'repeat') {
   return `/qr-error?reason=${reason}`;
 }
 

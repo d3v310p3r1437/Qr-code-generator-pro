@@ -252,6 +252,8 @@ export class FakeSupabase {
     ['qrfiles', new Set()],
   ]);
   missingRpcs = new Set<string>();
+  /** A database before migration 0012: scan_resolve without p_device_id only. */
+  before0012 = false;
   /** Simulates a PostgREST schema cache without the qr_secrets relationship. */
   failEmbeds = false;
   failTables = new Map<string, Err>();
@@ -356,27 +358,39 @@ export class FakeSupabase {
         file_type: row.file_type ?? null,
         folder: row.folder || null,
         tags: Array.isArray(row.tags) ? row.tags : [],
+        once_per_device: row.once_per_device === true,
         scan_count: 0,
       },
       false,
     );
   }
 
-  /** Mirrors _record_scan_v in 0011: limit, 10-second repeat skip, picture choice, raw log, daily aggregate. */
-  recordScanV(args: any): { ok: boolean; counted: boolean; variant: string | null } {
-    const no = { ok: false, counted: false, variant: null };
+  /**
+   * Mirrors _record_scan_v in 0012: one scan per device, limit, 10-second repeat skip, picture
+   * choice, raw log, daily aggregate.
+   */
+  recordScanV(args: any): { ok: boolean; counted: boolean; variant: string | null; repeat: boolean } {
+    const no = { ok: false, counted: false, variant: null, repeat: false };
     const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
     if (!q || q.is_active === false) return no;
     if (q.expires_at && Date.parse(q.expires_at) <= Date.now()) return no;
+    const once = q.once_per_device === true && typeof args.p_device_id === 'string' && args.p_device_id !== '';
+    if (once) {
+      const seen = this.rows('qr_device_scans').find((d) => d.qr_code_id === q.id && d.device_hash === args.p_device_id);
+      if (seen) {
+        if (Date.now() - Date.parse(seen.first_at) < 10_000) return { ok: true, counted: false, variant: seen.variant_id ?? null, repeat: false };
+        return { ...no, repeat: true };
+      }
+    }
     let lim = q.scan_limit;
     const legacy = q.config?.scanLimit;
     if (lim == null && /^[0-9]{1,9}$/.test(String(legacy ?? ''))) lim = Number(legacy) || null;
     if (lim != null && (q.scan_count ?? 0) >= lim) return no;
-    if (args.p_ip_hash) {
+    if (args.p_ip_hash && !once) {
       const prev = this.rows('scan_logs')
         .filter((s) => s.qr_code_id === q.id && s.ip_hash === args.p_ip_hash && Date.now() - Date.parse(s.scanned_at) < 10_000)
         .sort((a, b) => Date.parse(b.scanned_at) - Date.parse(a.scanned_at))[0];
-      if (prev) return { ok: true, counted: false, variant: prev.variant_id ?? null };
+      if (prev) return { ok: true, counted: false, variant: prev.variant_id ?? null, repeat: false };
     }
     let pick: string | null = null;
     if (q.type === 'image_sequence') {
@@ -404,11 +418,16 @@ export class FakeSupabase {
       },
       false,
     );
+    if (once) {
+      this.rows('qr_device_scans').push({
+        qr_code_id: q.id, device_hash: args.p_device_id, first_at: new Date().toISOString(), variant_id: pick,
+      });
+    }
     this.addScanDaily({
       qr_code_id: q.id, day: zoneDay(new Date(), q.tz || 'Asia/Ulaanbaatar'), country: args.p_country ?? '', city: args.p_city ?? '',
       device: args.p_device ?? '', os: args.p_os ?? '', browser: args.p_browser ?? '', n: 1,
     });
-    return { ok: true, counted: true, variant: pick };
+    return { ok: true, counted: true, variant: pick, repeat: false };
   }
 
   /** Random source for picture choice; tests may replace it. */
@@ -454,12 +473,16 @@ export class FakeSupabase {
       case 'record_scan':
         return { data: this.recordScanCore(args), error: null };
       case 'scan_resolve': {
+        if (this.before0012 && 'p_device_id' in args) {
+          return rpcError('Could not find the function public.scan_resolve(..., p_device_id) in the schema cache', 'PGRST202');
+        }
         const q = this.rows('qr_codes').find((r) => r.id === args.p_qr_id);
         if (!q) return { data: null, error: null };
         const legacyPw = typeof q.config?.password === 'string' && q.config.password !== '';
         const hasPassword = legacyPw || this.rows('qr_secrets').some((s) => s.qr_code_id === q.id);
         let recorded: boolean | null = null;
         let variant: string | null = null;
+        let repeat = false;
         const before = q.scan_count ?? 0;
         let counted = false;
         const live = q.is_active !== false && !(q.expires_at && Date.parse(q.expires_at) <= Date.now());
@@ -468,6 +491,7 @@ export class FakeSupabase {
           recorded = r.ok;
           variant = r.variant;
           counted = r.counted;
+          repeat = r.repeat;
         }
         const row = {
           id: q.id, type: q.type, title: q.title ?? null, target_url: q.target_url ?? null, bio_data: clone(q.bio_data ?? null),
@@ -475,7 +499,7 @@ export class FakeSupabase {
           tz: q.tz ?? null, routing_rules: clone(q.routing_rules ?? null), file_url: q.file_url ?? null, file_type: q.file_type ?? null,
           legacy_password: null, legacy_scan_limit: q.config?.scanLimit ?? null, legacy_routing: clone(q.config?.routingRules ?? null),
         };
-        return { data: { row, has_password: hasPassword, recorded, variant }, error: null };
+        return { data: { row, has_password: hasPassword, recorded, variant, repeat }, error: null };
       }
       case 'sync_scan_counts': {
         let n = 0;

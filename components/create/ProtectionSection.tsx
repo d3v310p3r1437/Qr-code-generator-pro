@@ -63,6 +63,14 @@ export function ProtectionSection({
         />
       </div>
 
+      <Checkbox checked={p.oncePerDevice} onChange={(oncePerDevice) => set({ oncePerDevice })}>
+        <strong>Нэг төхөөрөмж нэг удаа</strong>
+        <span style={{ display: 'block', fontSize: 14, color: 'var(--color-ink-2)' }}>
+          Нэг утас эсвэл компьютераас дахин уншуулахад «Та энэ кодыг өмнө уншуулсан байна» гэж харуулна, уншилтын хязгаараас хасахгүй.
+          Хөтөч дээр хадгалсан тэмдгээр таньдаг тул нууц цонх, өөр хөтөч ашиглах эсвэл cookie цэвэрлэвэл дахин нээж чадна.
+        </span>
+      </Checkbox>
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {mode === 'edit' && hadPassword ? (
           <>

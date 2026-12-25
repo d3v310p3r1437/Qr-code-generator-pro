@@ -18,6 +18,7 @@ Try them on a staging project or a copy first.
 | 9 | `migrations/0009_feedback.sql` | Adds `feedback_responses` for the feedback QR type (service role only). |
 | 10 | `migrations/0010_nullable_columns.sql` | Lets optional `qr_codes` columns be empty (`target_url`, `bio_data`, `file_url`, ...). Needed where the database started from the first app version with `target_url not null`: without it, file, bio, vCard, event, app, menu and feedback codes cannot be saved. |
 | 11 | `migrations/0011_image_sequence.sql` | Image sequence type («Ээлжит зураг»): `qr_codes.variant_state`, `scan_logs.variant_id`, and a scan function that picks one picture per counted scan under the row lock. `scan_resolve` returns the picture and no longer counts a 10-second repeat in the count it returns. |
+| 12 | `migrations/0012_once_per_device.sql` | One scan per device («Нэг төхөөрөмж нэг удаа»): `qr_codes.once_per_device` (off by default) and `qr_device_scans` (one row per counted code and browser, service role only). With the switch on, a browser that was already counted is sent to `/qr-error?reason=repeat` and is not counted again. The browser is known by a random id in the `qr_did` cookie (path `/r`); only a salted hash is stored. A private window, another browser or cleared cookies count as a new device. Run it before deploying the matching server; the old server keeps working with it. |
 
 Realtime: the `supabase_realtime` publication is not changed. With RLS on, subscribers only
 receive rows their policies allow (owners their own QR rows, admins everything).

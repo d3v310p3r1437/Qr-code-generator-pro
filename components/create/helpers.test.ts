@@ -17,6 +17,7 @@ import {
   normalizeBioLinkUrl,
   parseBulkRows,
   parseWifiPayload,
+  protectionFromRow,
   runPool,
   styleFromRow,
   toLocalInput,
@@ -113,6 +114,13 @@ describe('protection', () => {
     expect(buildProtection('url', { ...base, pwMode: 'keep' }, { mode: 'edit', hadPassword: true }).password).toBeUndefined();
     expect(buildProtection('url', { ...base, pwMode: 'remove' }, { mode: 'edit', hadPassword: true }).password).toBeNull();
     expect(buildProtection('url', { ...base, pwMode: 'change', password: 'newpass' }, { mode: 'edit', hadPassword: true }).password).toBe('newpass');
+  });
+  it('carries the one-scan-per-device switch both ways', () => {
+    expect(emptyProtection().oncePerDevice).toBe(false);
+    expect(buildProtection('file', { ...emptyProtection(), oncePerDevice: true }, { mode: 'create', hadPassword: false }).once_per_device).toBe(true);
+    const row = { expires_at: null, scan_limit: 3, has_password: false, routing_rules: null };
+    expect(protectionFromRow({ ...row, once_per_device: true }).oncePerDevice).toBe(true);
+    expect(protectionFromRow(row).oncePerDevice).toBe(false);
   });
 });
 

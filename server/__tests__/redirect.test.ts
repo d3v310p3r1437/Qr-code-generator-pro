@@ -165,7 +165,7 @@ describe('GET /r/:id', () => {
     db.missingRpcs.add('scan_resolve');
     const row = urlRow(db, alice.user.id, { scan_limit: 1 });
     expect((await scan(app, row.id)).headers.location).toBe('https://dest.mn/x');
-    expect(db.rpcCalls.map((c: any) => c.name)).toEqual(['scan_resolve', 'record_scan']);
+    expect(db.rpcCalls.map((c: any) => c.name)).toEqual(['scan_resolve', 'scan_resolve', 'record_scan']);
     expect(db.tables.qr_codes[0].scan_count).toBe(1);
     expect((await scan(app, row.id)).headers.location).toBe('/qr-error?reason=limit');
   });

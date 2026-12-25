@@ -92,6 +92,8 @@ export interface QrRow {
   file_type: string | null;
   folder: string | null;
   tags: string[];
+  /** One scan per device (migration 0012). */
+  once_per_device?: boolean;
 }
 
 export interface QrInput {
@@ -103,6 +105,7 @@ export interface QrInput {
   style: QrStyle;
   expires_at?: string | null;
   scan_limit?: number | null;
+  once_per_device?: boolean;
   /** undefined = keep (PATCH), null = remove, string = set */
   password?: string | null;
   routing_rules?: RoutingRule[] | null;

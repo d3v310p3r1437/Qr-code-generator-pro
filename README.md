@@ -78,6 +78,22 @@ them at `/g/{id}?t=...`:
 Migration `0011_image_sequence.sql` adds `qr_codes.variant_state`, `scan_logs.variant_id` and the new
 scan function. Run it before deploying the server.
 
+## One scan per device («Нэг төхөөрөмж нэг удаа»)
+
+Any dynamic code can turn on `once_per_device`. The scan link `/r/{id}` gives each browser a random
+id in an HttpOnly cookie `qr_did` (path `/r`, about 400 days) and sends only a salted hash of it to
+the database. Inside the scan transaction, `_record_scan_v` looks the device up in `qr_device_scans`:
+
+- **First scan:** counted as usual and the device is remembered (with its picture for an image sequence).
+- **Within 10 seconds:** a double open passes through with the same content and is not counted.
+- **Later:** the visitor lands on `/qr-error?reason=repeat` («Та энэ кодыг өмнө уншуулсан байна»).
+  Not counted, so it never uses up the limit; shown even after the limit was reached.
+- **Same wifi:** other phones are other devices; the 10-second same-address skip is not used for these codes.
+
+Weak spot: the id lives in the browser, so a private window, another browser, an app's built-in
+browser or cleared cookies count as a new device. Stopping that needs a sign-in or a phone number.
+Migration `0012_once_per_device.sql` adds the column, the table and the functions.
+
 ## Printing
 
 The download dialog offers a "Scan me" frame (label below, above, or a badge under the code) for PNG
