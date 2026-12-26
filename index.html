@@ -8,21 +8,32 @@
     <meta name="theme-color" content="#1E2672" />
     <!-- Light/dark mode before the first paint (no white flash). Not a module: it must block. -->
     <script src="/theme-init.js"></script>
-    <!-- First-paint loading mark («Уни туяа»), shown until the app replaces #root.
-         Same drawing as components/ui/Spinner.tsx; keep the two in step. Appears only after 0.4 s. -->
+    <!-- First-paint loading screen («Уни туяа»), a fixed layer outside #root. lib/bootSplash.ts fades it
+         out once the first real page is on screen, so the app never jumps from this mark to a second spinner.
+         The installed app and its pages (data-boot="app", set by theme-init.js) open on the same indigo
+         screen and big mark as the phone's own splash; pages reached by scanning a code keep the small,
+         quiet mark. Same drawing as components/ui/Spinner.tsx; keep the two in step. -->
     <style>
-      .tn-boot { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; --tn-frame: #1E2672; --tn-accent: #B37200; }
-      html[data-theme="dark"] .tn-boot { --tn-frame: #C9CEFF; --tn-accent: #F6B53A; }
       body { margin: 0; background: #F4F5F7; }
       html[data-theme="dark"] body { background: #0F1117; }
-      .tn-boot svg { animation: tn-in 0.2s ease-out 0.4s both; }
-      .tn-boot .tn-frame { stroke: var(--tn-frame); }
-      .tn-boot .tn-ring { stroke: var(--tn-accent); }
-      .tn-boot .tn-ray { stroke: var(--tn-accent); animation: tn-ray 1.2s linear infinite; }
-      .tn-boot .tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #F4F5F7; transition: opacity 0.25s ease-out; --tn-frame: #1E2672; --tn-accent: #B37200; --tn-size: 56px; }
+      html[data-theme="dark"] #boot { background: #0F1117; --tn-frame: #C9CEFF; --tn-accent: #F6B53A; }
+      html[data-boot="app"] #boot { background: #1E2672; --tn-frame: #FFFFFF; --tn-accent: #F6B53A; --tn-size: min(38vw, 168px); }
+      #boot[data-state="out"] { opacity: 0; pointer-events: none; }
+      #boot svg { width: var(--tn-size); height: var(--tn-size); animation: tn-in 0.2s ease-out 0.4s both; }
+      html[data-boot="app"] #boot svg { animation: none; }
+      #boot .tn-frame { stroke: var(--tn-frame); }
+      #boot .tn-ring { stroke: var(--tn-accent); }
+      #boot .tn-ray { stroke: var(--tn-accent); animation: tn-ray 1.2s linear infinite; }
+      #boot .tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       @keyframes tn-ray { from { opacity: 1; } to { opacity: 0.15; } }
       @keyframes tn-in { from { opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { .tn-boot .tn-ray { animation: none; } }
+      @keyframes tn-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .tn-ray { animation: none; }
+        #boot svg, html[data-boot="app"] #boot svg { animation: tn-pulse 2s ease-in-out infinite; }
+        #boot { transition: none; }
+      }
     </style>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=2" />
@@ -37,7 +48,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" />
   </head>
   <body>
-    <div id="root"><div class="tn-boot" role="status"><svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke-linecap="round" aria-hidden="true"><path class="tn-frame" d="M15 6H33A9 9 0 0 1 42 15V33A9 9 0 0 1 33 42H15A9 9 0 0 1 6 33V15A9 9 0 0 1 15 6Z" stroke-width="4"></path><g transform="rotate(0 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1.2s"></path></g><g transform="rotate(30 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1.1s"></path></g><g transform="rotate(60 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1s"></path></g><g transform="rotate(90 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.9s"></path></g><g transform="rotate(120 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.8s"></path></g><g transform="rotate(150 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.7s"></path></g><g transform="rotate(180 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.6s"></path></g><g transform="rotate(210 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.5s"></path></g><g transform="rotate(240 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.4s"></path></g><g transform="rotate(270 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.3s"></path></g><g transform="rotate(300 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.2s"></path></g><g transform="rotate(330 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.1s"></path></g><circle class="tn-ring" cx="24" cy="24" r="7.5" stroke-width="3"></circle><path class="tn-ring" d="M19 24H29M24 19V29" stroke-width="2.2"></path></svg><span class="tn-sr">Ачаалж байна…</span></div></div>
+    <div id="boot" role="status"><svg class="tn-mark" width="56" height="56" viewBox="0 0 48 48" fill="none" stroke-linecap="round" aria-hidden="true"><path class="tn-frame" d="M15 6H33A9 9 0 0 1 42 15V33A9 9 0 0 1 33 42H15A9 9 0 0 1 6 33V15A9 9 0 0 1 15 6Z" stroke-width="4"></path><g transform="rotate(0 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1.2s"></path></g><g transform="rotate(30 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1.1s"></path></g><g transform="rotate(60 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -1s"></path></g><g transform="rotate(90 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.9s"></path></g><g transform="rotate(120 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.8s"></path></g><g transform="rotate(150 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.7s"></path></g><g transform="rotate(180 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.6s"></path></g><g transform="rotate(210 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.5s"></path></g><g transform="rotate(240 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.4s"></path></g><g transform="rotate(270 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.3s"></path></g><g transform="rotate(300 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.2s"></path></g><g transform="rotate(330 24 24)"><path class="tn-ray" d="M24 12.6V9.4" stroke-width="2.2" style="animation-delay: -0.1s"></path></g><circle class="tn-ring" cx="24" cy="24" r="7.5" stroke-width="3"></circle><path class="tn-ring" d="M19 24H29M24 19V29" stroke-width="2.2"></path></svg><span class="tn-sr">Ачаалж байна…</span></div>
+    <div id="root"></div>
     <noscript>Энэ хуудсыг ашиглахын тулд хөтөч дээрээ JavaScript-ийг идэвхжүүлнэ үү.</noscript>
     <script type="module" src="/index.tsx"></script>
   </body>

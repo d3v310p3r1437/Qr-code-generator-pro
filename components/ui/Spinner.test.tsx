@@ -49,10 +49,11 @@ describe('Spinner markup', () => {
 
 describe('first-paint copy in index.html', () => {
   const html = read('index.html');
-  const boot = html.slice(html.indexOf('<div id="root">'), html.indexOf('</div></div>'));
+  const boot = html.slice(html.indexOf('<div id="boot"'), html.indexOf('<div id="root"></div>'));
 
-  it('shows the same mark inside #root until the app replaces it', () => {
-    expect(boot).toContain('class="tn-boot" role="status"');
+  it('shows the same mark on the loading screen, outside #root so React leaves it alone', () => {
+    expect(boot).toContain('<div id="boot" role="status"><svg class="tn-mark"');
+    expect(html).toContain('<div id="root"></div>');
     expect(boot).toContain('Ачаалж байна…');
     expect(rayTags(boot)).toHaveLength(12);
     for (const tag of rayTags(boot)) expect(tag).not.toMatch(/transform=/);

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBootHold } from '../../lib/bootSplash';
 
 /*
  * «Уни туяа» loading mark, built on the Toono logo: the QR finder square stays
@@ -76,7 +77,9 @@ export function Spinner({ label = 'Ачаалж байна…', size = 40 }: { l
   );
 }
 
+/** Full-page loader. While the first-paint loading screen is still up, it keeps that screen up instead. */
 export function PageLoader({ label }: { label?: string }) {
+  useBootHold();
   return (
     <div className="min-h-[50vh] flex items-center justify-center">
       <Spinner label={label} size={56} />

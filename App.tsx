@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ui/Toast';
 import { PageLoader } from './components/ui/Spinner';
 import { pages } from './lib/routes';
+import { bootAppMounted } from './lib/bootSplash';
 
 // Every page is its own chunk: recharts, jspdf, the Excel readers,
 // qr-code-styling and the Supabase client load only on the pages that use them.
@@ -32,6 +33,8 @@ const SecureQR = lazy(pages.secure);
 const QrErrorPage = lazy(pages.qrError);
 
 export default function App() {
+  // The first-paint loading screen (index.html) goes once no page loader holds it.
+  useEffect(() => bootAppMounted(), []);
   return (
     <ToastProvider>
       <Suspense fallback={<PageLoader />}>

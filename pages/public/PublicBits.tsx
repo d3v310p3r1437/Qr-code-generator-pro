@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { CenteredPage } from '../../components/AppLayout';
 import { Spinner } from '../../components/ui/Spinner';
+import { useBootHold } from '../../lib/bootSplash';
 import { normalizeHttpUrl } from '../../shared/qr/payloads';
 
 export function useTitle(title: string | null | undefined) {
@@ -10,6 +11,7 @@ export function useTitle(title: string | null | undefined) {
 }
 
 export function PublicLoading() {
+  useBootHold();
   return (
     <div className="min-h-screen grid place-items-center">
       <Spinner label="Хуудсыг ачаалж байна…" />
