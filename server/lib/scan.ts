@@ -91,7 +91,7 @@ function headerText(req: Request, name: string, max = 100): string | null {
   return value ? value.slice(0, max) : null;
 }
 
-/** Country (ISO code) and city from Vercel's edge headers only. */
+/** Country (ISO code) and city from the edge's headers only: Vercel's own, or the same headers worker/edge.ts writes from Cloudflare's data. */
 export function geoFromHeaders(req: Request): { country: string | null; city: string | null } {
   return { country: headerText(req, 'x-vercel-ip-country', 8), city: headerText(req, 'x-vercel-ip-city', 100) };
 }

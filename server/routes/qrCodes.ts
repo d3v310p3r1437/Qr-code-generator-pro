@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import bcrypt from 'bcrypt';
 import { DEFAULT_TZ, isDynamicType, type QrType } from '../../shared/qr/payloads.js';
 import type { QrRow } from '../../lib/apiTypes.js';
 import { getAdmin, getAuth, requireActiveAccount, type AuthContext } from '../lib/auth.js';
@@ -10,13 +9,13 @@ import {
   QR_COLUMNS, QR_COLUMNS_WITH_SECRET, buildContent, embeddedHasSecret, buildOrganize, buildStyle, checkDynamicOnly, checkFileType, checkFileUrl, checkImageUrl,
   effectiveRouting, effectiveScanLimit, legacyPasswordHash, sequenceScanLimit, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
+import { hashPassword } from '../lib/passwords.js';
 import { publicFileUrl, removeDroppedImages, removeQrStorage, removeReplacedImage } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
 import { analyticsQuerySchema, bulkSchema, createQrSchema, feedbackListQuerySchema, patchQrSchema } from '../lib/validation.js';
 import { FEEDBACK_LIMITS, summarizeRatings, type FeedbackResponse } from '../../shared/qr/feedback.js';
 import { sanitizeSequence, seqCounts } from '../../shared/qr/imageSequence.js';
 
-const BCRYPT_ROUNDS = 10;
 
 /** Maps errors raised inside the quota RPCs to API errors. */
 export function rpcError(err: { code?: string; message?: string } | null): HttpError {
@@ -147,7 +146,7 @@ export function qrRouter(): Router {
         folder: organize.folder ?? null,
         tags: organize.tags ?? [],
       };
-      const passwordHash = isDynamicType(type) && body.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null;
+      const passwordHash = isDynamicType(type) && body.password ? await hashPassword(admin, body.password) : null;
 
       const { data, error } = await admin.rpc('create_qr_code', {
         p_user_id: auth.userId,
@@ -283,7 +282,7 @@ export function qrRouter(): Router {
         if (error) throw error;
         hasPassword = false;
       } else if (typeof body.password === 'string') {
-        const hash = await bcrypt.hash(body.password, BCRYPT_ROUNDS);
+        const hash = await hashPassword(admin, body.password);
         const { error } = await admin
           .from('qr_secrets')
           .upsert({ qr_code_id: row.id, password_hash: hash, updated_at: new Date().toISOString() }, { onConflict: 'qr_code_id' });

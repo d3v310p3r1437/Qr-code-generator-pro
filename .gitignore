@@ -7,3 +7,5 @@ dist/
 .vercel/
 coverage/
 .DS_Store
+.wrangler/
+.dev.vars

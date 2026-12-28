@@ -1,0 +1,52 @@
+name: Cloudflare Workers
+
+# Every pull request checks that the worker bundles (no upload, no Cloudflare account needed).
+# Deploys happen only on main or by hand (Actions -> Cloudflare Workers -> Run workflow),
+# and only once the CLOUDFLARE_API_TOKEN secret exists. Steps: docs/cloudflare-workers.md
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_VERSION: 4.177.0
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      # Public values only: they end up in the browser bundle.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_APP_URL: ${{ vars.CLOUDFLARE_APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Bundle the worker (dry run)
+        run: npx --yes wrangler@${WRANGLER_VERSION} deploy --dry-run --outdir .wrangler/out
+      - name: Worker size
+        run: ls -l .wrangler/out/index.js | awk '{printf "worker.js: %.2f MiB (free plan limit 64 MiB)\n", $5/1048576}'
+      - name: Deploy to Cloudflare
+        if: github.event_name != 'pull_request' && env.HAS_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@${WRANGLER_VERSION} deploy
+      - name: Deploy skipped
+        if: github.event_name != 'pull_request' && env.HAS_TOKEN != 'true'
+        run: echo "CLOUDFLARE_API_TOKEN is not set, so nothing was deployed. See docs/cloudflare-workers.md."

@@ -1,5 +1,4 @@
 import { Router, type Request, type Response } from 'express';
-import bcrypt from 'bcrypt';
 import {
   PayloadError, buildICalendar, buildVCard, safeFileName, vcardFileName, DEFAULT_TZ, type VCardContent,
 } from '../../shared/qr/payloads.js';
@@ -14,6 +13,7 @@ import { hasValidUnlock, setUnlockCookie } from '../lib/unlock.js';
 import { verifySeqToken } from '../lib/seqToken.js';
 import { publicSequence, seqImages } from '../../shared/qr/imageSequence.js';
 import { feedbackAnswerSchema, unlockSchema } from '../lib/validation.js';
+import { checkPassword } from '../lib/passwords.js';
 import { clientIp, hashIp } from '../lib/scan.js';
 import { FEEDBACK_LIMITS, cleanAnswerText, sanitizeFeedback } from '../../shared/qr/feedback.js';
 
@@ -131,7 +131,8 @@ export function publicRouter(limiters: Limiters): Router {
       res.set('Cache-Control', 'no-store');
       const parsed = unlockSchema.safeParse(req.body);
       if (!parsed.success) return sendError(res, 'validation');
-      const rec = await loadGateRecord(getAdmin(res), String(req.params.id));
+      const admin = getAdmin(res);
+      const rec = await loadGateRecord(admin, String(req.params.id));
       const failure = gateFailure(rec);
       if (failure === 'not_found' || !rec) return sendError(res, 'not_found');
       if (failure === 'expired') return sendError(res, 'expired');
@@ -140,12 +141,7 @@ export function publicRouter(limiters: Limiters): Router {
         res.status(204).end();
         return;
       }
-      let ok: boolean;
-      try {
-        ok = await bcrypt.compare(parsed.data.password, rec.passwordHash);
-      } catch {
-        ok = false;
-      }
+      const ok = await checkPassword(admin, parsed.data.password, rec.passwordHash);
       if (!ok) return sendError(res, 'wrong_password');
       setUnlockCookie(res, rec.row.id);
       res.status(204).end();

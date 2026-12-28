@@ -1,0 +1,28 @@
+// Cloudflare Workers deploy (free plan). Vercel keeps using vercel.json; both can run side by side.
+// Setup steps: docs/cloudflare-workers.md
+{
+  "name": "qr-code-generator-pro",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Express runs through cloudflare:node's httpServerHandler; process.env is filled from vars and secrets.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // The built SPA (npx vite build). Only /api/* and /r/* run the worker; every other path is a file
+  // or, when no file matches, index.html. Static requests are free and do not count toward the
+  // 100,000 requests a day of the free plan. Headers for them are in public/_headers.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/r/*"]
+  },
+  // Runs the worker near the database (Supabase, Sydney) once Cloudflare has measured the traffic.
+  // Every API call makes one or more database round trips, so this matters more than being near the visitor.
+  "placement": { "mode": "smart" },
+  // Daily scan_logs cleanup, 19:00 UTC = 03:00 Ulaanbaatar (same as vercel.json).
+  "triggers": { "crons": ["0 19 * * *"] },
+  // Secrets (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, APP_URL, QR_UNLOCK_SECRET, IP_HASH_SALT,
+  // CRON_SECRET, GEMINI_API_KEY...) are set in the Cloudflare dashboard, never here.
+  "keep_vars": true,
+  "vars": { "NODE_ENV": "production" },
+  "observability": { "enabled": true }
+}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { ANDROID_UA, IPHONE_UA, MAC_UA, WINDOWS_UA, setup } from './helpers.js';
 import { createUnlockToken } from '../lib/unlock.js';
 import { anonymizeIp } from '../lib/scan.js';
