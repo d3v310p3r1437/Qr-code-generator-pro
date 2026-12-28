@@ -13,7 +13,7 @@ Vercel `vercel.json` + `api/server.ts`-ийг, Cloudflare `wrangler.jsonc` + `wo
 | Өдөр бүрийн цэвэрлэгээ | Cron Trigger, 19:00 UTC = 03:00 Улаанбаатар |
 | Нууц үгтэй QR | Postgres-ийн pgcrypto (`0013_password_rpc.sql`). Workers-ийн 10 ms CPU хязгаарт bcrypt багтдаггүй |
 | IP, улс, хот | Cloudflare-ийн өөрийн хэмжилтээс (`worker/edge.ts`), хэрэглэгчийн илгээсэн header-ийг үл тооно |
-| Worker-ийн байршил | Smart Placement: урсгалыг хэмжсэний дараа Supabase-тэй (Сидней) ойр ажиллуулна |
+| Worker-ийн байршил | Supabase-тэй нэг бүс (AWS ap-southeast-2, Сидней), Vercel-ийн syd1-тэй адил. Статик файлууд хэрэглэгчид хамгийн ойр дата төвөөс |
 
 Үнэгүй багцын хязгаар: өдөрт 100,000 API/скан хүсэлт (00:00 UTC = 08:00 Улаанбаатарт шинэчлэгдэнэ),
 хүсэлт бүрт 10 ms CPU. Хязгаар хэтэрвэл Cloudflare 1027 алдаа өгч, скан ажиллахгүй. Тэр үед
@@ -49,7 +49,7 @@ Workers Paid ($5/сар, сард 10 сая хүсэлт) хангалттай.
      өөр бол давтан скан болон «Нэг төхөөрөмж нэг удаа» тоолол алдагдана
    - `SCAN_LOG_RETENTION_DAYS`, `GEMINI_API_KEY`, `GEMINI_MODEL`: Vercel дээр байгаа бол
    Secret хадгалахад worker шууд шинэ утгаа авна, дахин deploy хэрэггүй.
-7. **Турших (workers.dev):** `/api/ping?db=1` (db_ms нь DB хүртэлх хугацаа), нэвтрэх, QR үүсгэх, засах,
+7. **Турших (workers.dev):** `/api/ping?db=1` (db_ms нь DB хүртэлх хугацаа, Сиднейд байрласан үед Vercel-ийнхтэй ойролцоо байх ёстой; хариуны `cf-placement` header `remote-SYD` гэж харуулна), нэвтрэх, QR үүсгэх, засах,
    скан хийх, нууц үгтэй QR нээх, файл ба зурагтай QR. Туршилтын хаяг дээр үүсгэсэн QR нь
    workers.dev холбоостой тул **хэвлэхгүй**, туршсаны дараа устгана.
 8. **Шилжих:** өөрийн домэйны DNS Cloudflare-д байх ёстой. Worker → Settings → Domains & Routes →
