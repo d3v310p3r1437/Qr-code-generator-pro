@@ -4,6 +4,7 @@
  * RPCs mirror supabase/migrations/0004_rpc.sql.
  */
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { pickVariant, seqImages } from '../../shared/qr/imageSequence.js';
 
 type Row = Record<string, any>;
@@ -544,6 +545,16 @@ export class FakeSupabase {
           },
           error: null,
         };
+      }
+      case 'qr_password_hash': {
+        // 0013: pgcrypto makes $2a$ hashes at cost 10.
+        if (!args.p_password) return rpcError('empty_password');
+        return { data: bcrypt.hashSync(args.p_password, 10).replace(/^\$2b\$/, '$2a$'), error: null };
+      }
+      case 'qr_password_check': {
+        const h = String(args.p_hash ?? '');
+        if (!/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(h)) return { data: false, error: null };
+        return { data: bcrypt.compareSync(String(args.p_password ?? ''), h), error: null };
       }
       default:
         return rpcError(`Could not find the function public.${name}`, 'PGRST202');

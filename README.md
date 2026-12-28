@@ -4,7 +4,7 @@ A Mongolian-language QR code platform: create static and dynamic QR codes, edit 
 protect them with a password, expiry date or scan limit, and see scan statistics.
 
 - **Client:** React 19, Vite 6, React Router 7, Tailwind CSS 4 (design tokens in `index.css`)
-- **API:** Express 4 on Vercel (`api/server.ts` → `server/app.ts`)
+- **API:** Express 4 on Vercel (`api/server.ts` → `server/app.ts`) or Cloudflare Workers (`worker/index.ts`, `wrangler.jsonc`; steps in `docs/cloudflare-workers.md`)
 - **Data:** Supabase (Auth, Postgres with RLS, Storage)
 
 ## QR types
@@ -39,7 +39,7 @@ Folders and tags need migration `0008_folders_tags.sql`, run before deploying th
 
 A web link can send each scan to a different address. Each rule has its own address and any of
 these conditions: a time window (Ulaanbaatar time, may cross midnight), device (iPhone/iPad,
-Android, computer/other), the browser's first language, country (from Vercel's IP country header),
+Android, computer/other), the browser's first language, country (from the edge's IP country header),
 the first N scans, and an A/B share in percent. A rule matches when all of its conditions do; rules
 are checked from the top and the first match wins, otherwise the main address is used. Time-only
 rules saved earlier keep working. Logic and tests live in `pickRoute` in `shared/qr/payloads.ts`.
