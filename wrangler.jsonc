@@ -15,9 +15,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/r/*"]
   },
-  // Runs the worker near the database (Supabase, Sydney) once Cloudflare has measured the traffic.
-  // Every API call makes one or more database round trips, so this matters more than being near the visitor.
-  "placement": { "mode": "smart" },
+  // Runs the worker next to the database (Supabase in AWS ap-southeast-2, Sydney), like vercel.json's syd1.
+  // An API call makes one to three database round trips one after another, so each one must be short:
+  // run near the visitor, every round trip went to Sydney and back (db_ms 250+ ms on /api/ping?db=1).
+  // A placement hint is fixed from the first request; Smart Placement needs steady traffic from many
+  // places before it moves the worker, which a new site does not have. Static files are still served
+  // from the data center nearest the visitor. The response header cf-placement shows where it ran.
+  "placement": { "region": "aws:ap-southeast-2" },
   // Daily scan_logs cleanup, 19:00 UTC = 03:00 Ulaanbaatar (same as vercel.json).
   "triggers": { "crons": ["0 19 * * *"] },
   // Secrets (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, APP_URL, QR_UNLOCK_SECRET, IP_HASH_SALT,
