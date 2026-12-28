@@ -40,7 +40,8 @@ jobs:
       - name: Bundle the worker (dry run)
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --dry-run --outdir .wrangler/out
       - name: Worker size
-        run: ls -l .wrangler/out/index.js | awk '{printf "worker.js: %.2f MiB (free plan limit 64 MiB)\n", $5/1048576}'
+        run: |
+          ls -l .wrangler/out/index.js | awk '{printf "Worker bundle %.2f MiB (free plan limit 64 MiB)\n", $5/1048576}'
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request' && env.HAS_TOKEN == 'true'
         env:
