@@ -59,6 +59,7 @@ import { StyleSection } from './StyleSection';
 import { ProtectionSection } from './ProtectionSection';
 import { QrPreview } from './QrPreview';
 import { INCOMPLETE, ProofPreview, STATUS, type StatusInfo, type SummaryItem } from './ProofPreview';
+import { isAccountExpired } from '../billingMeta';
 
 export type CreateQRPageProps = { me: Me; mode: 'create' } | { me: Me; mode: 'edit'; qrId: string };
 
@@ -681,7 +682,9 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     );
   }
 
-  const quotaFull = !isEdit && me.qr_limit > 0 && me.qr_count >= me.qr_limit;
+  // Only dynamic codes count against the limit; static ones (text, phone, wifi) are free.
+  const quotaFull = !isEdit && dynamic && me.qr_limit > 0 && me.qr_count >= me.qr_limit;
+  const expired = isAccountExpired(me);
   const bulkCount = bulk.items.length;
   const saveLabel =
     phase === 'saving'
@@ -693,9 +696,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
         : isEdit
           ? 'Өөрчлөлтийг хадгалах'
           : 'Хадгалах';
-  const saveDisabled = phase !== 'editing' || quotaFull || (isBulk && !bulkCount);
-  const saveHint = quotaFull
-    ? 'QR кодын хязгаартаа хүрсэн байна. Админд хандана уу.'
+  const saveDisabled = phase !== 'editing' || quotaFull || expired || (isBulk && !bulkCount);
+  const saveHint = expired
+    ? 'Эрхийн хугацаа дууссан тул хадгалах боломжгүй. «Миний багц» хэсгээс сунгана уу.'
+    : quotaFull
+    ? 'Динамик QR кодын хязгаартаа хүрсэн байна. «Миний багц» хэсгээс багцаа ахиулна уу.'
     : anyBusy
       ? 'Файл хуулагдаж дуусахыг хүлээнэ үү.'
       : '';

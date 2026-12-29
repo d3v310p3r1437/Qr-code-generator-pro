@@ -5,6 +5,7 @@ import { Icon, Logo } from './ui/icons';
 import { PageLoader } from './ui/Spinner';
 import { Dialog } from './ui/Dialog';
 import { usageText } from './qrMeta';
+import { accountNotice } from './billingMeta';
 import { ThemeCycleButton, ThemeSwitch } from './ThemeSwitch';
 
 export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч. Тусламж хэрэгтэй бол байгууллагынхаа админд хандана уу.';
@@ -89,6 +90,7 @@ export function AppLayout() {
   }
 
   const initial = me?.email?.trim().charAt(0) || '?';
+  const notice = me ? accountNotice(me) : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -110,6 +112,7 @@ export function AppLayout() {
           <nav aria-label="Үндсэн цэс" className="hidden md:flex gap-1">
             <NavLink to="/dashboard" className="nav-dark">Миний QR кодууд</NavLink>
             <NavLink to="/create" className="nav-dark">Шинэ QR үүсгэх</NavLink>
+            {me && me.role !== 'admin' && <NavLink to="/billing" className="nav-dark">Миний багц</NavLink>}
             {me?.role === 'admin' && <NavLink to="/admin" className="nav-dark">Админ</NavLink>}
           </nav>
           <div className="ml-auto hidden md:flex items-center gap-3">
@@ -135,6 +138,12 @@ export function AppLayout() {
         tabIndex={-1}
         className={`flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 md:pt-6 box-border outline-none ${tabs ? 'pb-[calc(96px+env(safe-area-inset-bottom))]' : 'pb-16'} md:pb-16`}
       >
+        {notice && path !== '/billing' && (
+          <div role={notice.tone === 'bad' ? 'alert' : 'status'} className={`cq-alert ${notice.tone === 'bad' ? 'cq-alert-danger' : 'cq-alert-warn'} mb-5 flex flex-wrap items-center gap-x-3 gap-y-2`}>
+            <span className="flex-1 min-w-[200px]">{notice.text}</span>
+            <Link to="/billing" className="btn btn-sm btn-s">Сунгах</Link>
+          </div>
+        )}
         <Suspense fallback={<PageLoader />}>
           <div key={path} className="page-enter">
             <Outlet />
@@ -157,6 +166,13 @@ export function AppLayout() {
           <ThemeSwitch className="w-full [&>.seg-opt]:flex-1 [&_.seg-b]:w-full" />
         </div>
         <nav aria-label="Бүртгэлийн цэс" className="flex flex-col -mx-2">
+          {me && me.role !== 'admin' && (
+            <Link to="/billing" className="sheet-row">
+              <Icon name="card" size={20} />
+              <span className="flex-1">Миний багц</span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          )}
           <Link to="/settings" className="sheet-row">
             <Icon name="settings" size={20} />
             <span className="flex-1">Тохиргоо</span>
@@ -196,6 +212,14 @@ function TabBar({ admin }: { admin: boolean }) {
             Шинэ QR
           </NavLink>
         </li>
+        {!admin && (
+          <li>
+            <NavLink to="/billing" className="tab">
+              <span className="tab-ico"><Icon name="card" size={22} /></span>
+              Багц
+            </NavLink>
+          </li>
+        )}
         {admin && (
           <li>
             <NavLink to="/admin" className="tab">
