@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'unauthorized' | 'forbidden' | 'no_profile' | 'account_expired' | 'not_found' | 'validation'
   | 'payload_too_large' | 'quota_exceeded' | 'type_not_allowed' | 'conflict' | 'rate_limited'
   | 'password_required' | 'wrong_password' | 'expired' | 'limit_reached' | 'ai_unavailable'
+  | 'claim_open' | 'claim_not_open' | 'account_blocked' | 'not_upgradable' | 'billing_unavailable'
   | 'server_error';
 
 const STATUS: Record<ErrorCode, number> = {
@@ -27,6 +28,11 @@ const STATUS: Record<ErrorCode, number> = {
   expired: 410,
   limit_reached: 410,
   ai_unavailable: 503,
+  claim_open: 409,
+  claim_not_open: 409,
+  account_blocked: 403,
+  not_upgradable: 409,
+  billing_unavailable: 503,
   server_error: 500,
 };
 

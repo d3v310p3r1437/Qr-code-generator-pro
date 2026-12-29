@@ -267,3 +267,46 @@ export const bulkDeleteSchema = z.strictObject({ ids: z.array(uuidSchema).min(1)
 export const analyticsQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(365).default(30),
 });
+
+// ------------------------------------------------------------------ billing
+const billingNote = z.string().trim().max(500).optional();
+
+export const billingClaimSchema = z.strictObject({
+  kind: z.enum(['renew', 'upgrade']),
+  plan_code: z.enum(['basic', 'business']),
+  months: z.number().int().min(1).max(24).optional(),
+});
+
+export const adminApproveClaimSchema = z.strictObject({
+  paid_mnt: z.number().int().min(0).max(100_000_000).optional(),
+  months: z.number().int().min(1).max(24).optional(),
+  note: billingNote,
+});
+
+export const adminRejectClaimSchema = z.strictObject({ note: billingNote });
+
+export const adminBonusSchema = z.strictObject({
+  days: z.number().int().min(1).max(366),
+  note: billingNote,
+});
+
+export const adminBlockSchema = z.strictObject({
+  action: z.enum(['suspend', 'resume', 'revoke', 'restore']),
+  note: billingNote,
+});
+
+export const claimsListQuerySchema = z.object({
+  status: z.enum(['pending', 'approved', 'rejected', 'cancelled', 'all']).default('pending'),
+});
+
+const billingText = (max: number) => z.string().trim().max(max).nullable().optional();
+
+export const billingConfigSchema = z.strictObject({
+  bank_name: billingText(80),
+  account_number: z.string().trim().regex(/^[0-9][0-9 -]{3,38}[0-9]$/).nullable().optional(),
+  account_holder: billingText(120),
+  support_phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{5,20}$/).nullable().optional(),
+  /** Path of the bank's QR picture in the public image bucket; the upload itself comes with the admin screen. */
+  bank_qr_path: z.string().regex(/^billing\/[A-Za-z0-9._-]{1,120}$/).nullable().optional(),
+  trial_days: z.number().int().min(0).max(90).optional(),
+});

@@ -68,8 +68,8 @@ describe('POST /api/qr-codes', () => {
   it('enforces the quota atomically through the RPC', async () => {
     const { app, db, alice } = setup();
     db.tables.profiles.find((p) => p.id === alice.user.id)!.qr_limit = 1;
-    expect((await create(app, alice.token, { title: 'A', type: 'text', content: { text: '1' } })).status).toBe(201);
-    const res = await create(app, alice.token, { title: 'B', type: 'text', content: { text: '2' } });
+    expect((await create(app, alice.token, { title: 'A', type: 'url', content: { url: 'https://a.mn' } })).status).toBe(201);
+    const res = await create(app, alice.token, { title: 'B', type: 'url', content: { url: 'https://b.mn' } });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('quota_exceeded');
     expect(db.rpcCalls.every((c) => c.args.p_user_id === alice.user.id)).toBe(true);
