@@ -141,3 +141,60 @@ export interface PublicQr {
   /** Image sequence: the picture of this scan, null when opened without a valid scan token. */
   image?: { url: string; mime: string } | null;
 }
+
+// ------------------------------------------------------------------ billing (GET /api/billing)
+export type BillingStatus = 'unlimited' | 'trial' | 'active' | 'bonus' | 'expired' | 'suspended' | 'revoked' | 'free';
+export type ClaimStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface BillingPlan {
+  code: string;
+  name: string;
+  price_mnt: number;
+  dynamic_limit: number;
+}
+
+export interface BillingSubscription {
+  plan_code: string;
+  plan_name: string;
+  status: BillingStatus;
+  access_until: string | null;
+  days_left: number | null;
+  trial_ends_at: string | null;
+  paid_until: string | null;
+  bonus_until: string | null;
+  unlimited: boolean;
+  qr_limit: number | null;
+  reference: string;
+}
+
+export interface BillingClaim {
+  id: string;
+  kind: 'renew' | 'upgrade';
+  plan_code: string;
+  months: number;
+  amount_mnt: number;
+  reference: string;
+  status: ClaimStatus;
+  paid_mnt: number | null;
+  decision_note: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
+
+export interface BillingPayment {
+  bank_name: string | null;
+  account_number: string;
+  account_holder: string | null;
+  support_phone: string | null;
+  bank_qr_url: string | null;
+}
+
+export interface BillingInfo {
+  role: 'user' | 'admin';
+  plans: BillingPlan[];
+  subscription: BillingSubscription | null;
+  open_claim: BillingClaim | null;
+  claims: BillingClaim[];
+  payment: BillingPayment | null;
+  renew_options: { plan_code: string; months: number; amount_mnt: number }[];
+}

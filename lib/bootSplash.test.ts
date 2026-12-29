@@ -109,7 +109,7 @@ describe('big mark for the app, small mark for scanned pages', () => {
       expect(bootFor(path), path).toBe('public');
     }
     expect(bootFor('/qr-error')).toBe('public');
-    for (const path of ['/', '/dashboard', '/login', '/create', `/qr/${id}`, '/settings', '/admin', '/no-such-page']) {
+    for (const path of ['/', '/dashboard', '/login', '/create', `/qr/${id}`, '/settings', '/billing', '/admin', '/no-such-page']) {
       expect(bootFor(path), path).toBe('app');
     }
   });

@@ -152,9 +152,9 @@ export function BulkForm({
               </ul>
             </details>
           )}
-          {ok && bulk.items.length > remaining && (
+          {ok && type === 'vcard_bulk' && me.qr_limit > 0 && bulk.items.length > remaining && (
             <p className="cq-alert cq-alert-warn" style={{ marginTop: 8 }}>
-              Танд {remaining} QR үүсгэх эрх үлдсэн байна. {bulk.items.length} мөрийг бүгдийг нь үүсгэх боломжгүй. Мөрийг цөөлөх эсвэл админд хандана уу.
+              Танд {remaining} QR үүсгэх эрх үлдсэн байна. {bulk.items.length} мөрийг бүгдийг нь үүсгэх боломжгүй. Мөрийг цөөлөх эсвэл «Миний багц» хэсгээс багцаа ахиулна уу.
             </p>
           )}
         </li>

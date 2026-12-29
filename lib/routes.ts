@@ -10,6 +10,7 @@ export const pages = {
   detail: () => import('../pages/QrDetailPage'),
   create: () => import('../pages/CreateRoute'),
   settings: () => import('../components/ProfileSettings'),
+  billing: () => import('../components/BillingPage'),
   admin: () => import('../components/AdminDashboard'),
   notFound: () => import('../pages/NotFoundPage'),
   session: () => import('../components/SessionRoutes'),
@@ -52,6 +53,7 @@ export function matchRoute(pathname: string): RouteMatch {
   if (pathname === '/' || pathname === '/dashboard') return { kind: 'signed-in', pages: [...signedIn, 'dashboard'], list: true };
   if (pathname === '/create' || /^\/qr\/[^/]+\/edit\/?$/.test(pathname)) return { kind: 'signed-in', pages: [...signedIn, 'create'], list: false };
   if (/^\/qr\/[^/]+\/?$/.test(pathname)) return { kind: 'signed-in', pages: [...signedIn, 'detail'], list: false };
+  if (pathname === '/billing') return { kind: 'signed-in', pages: [...signedIn, 'billing'], list: false };
   if (pathname === '/settings') return { kind: 'signed-in', pages: [...signedIn, 'settings'], list: false };
   if (pathname === '/admin') return { kind: 'signed-in', pages: [...signedIn, 'admin'], list: false };
   return { kind: 'other' };

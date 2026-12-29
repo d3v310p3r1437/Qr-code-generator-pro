@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { accountNotice, claimStatusLabel, claimWhat, fmtMnt, isAccountExpired, monthsLabel, statusLabel } from './billingMeta';
+
+const DAY = 86_400_000;
+const now = Date.parse('2027-01-10T00:00:00Z');
+const at = (days: number) => new Date(now + days * DAY).toISOString();
+
+describe('billingMeta', () => {
+  it('formats money and terms', () => {
+    expect(fmtMnt(29900)).toBe('29,900₮');
+    expect(fmtMnt(299000)).toBe('299,000₮');
+    expect(monthsLabel(3)).toBe('3 сар');
+    expect(monthsLabel(12)).toBe('12 сар (2 сар үнэгүй)');
+  });
+
+  it('labels statuses', () => {
+    expect(statusLabel('expired')).toEqual({ text: 'Хугацаа дууссан', tone: 'bad' });
+    expect(statusLabel('trial').tone).toBe('ok');
+    expect(claimStatusLabel('pending')).toEqual({ text: 'Шалгагдаж байна', tone: 'warn' });
+    const name = (c: string) => ({ basic: 'Энгийн', business: 'Бизнес' })[c] ?? c;
+    expect(claimWhat({ kind: 'renew', plan_code: 'basic', months: 3 }, name)).toBe('Энгийн, 3 сар');
+    expect(claimWhat({ kind: 'upgrade', plan_code: 'business', months: 0 }, name)).toBe('Бизнес руу ахиулах');
+  });
+
+  it('warns a week ahead and when expired, never admins or open-ended accounts', () => {
+    expect(accountNotice({ role: 'user', expires_at: at(30) }, now)).toBeNull();
+    expect(accountNotice({ role: 'user', expires_at: at(5) }, now)).toEqual({ tone: 'warn', text: 'Эрхийн хугацаа 5 хоногийн дараа дуусна.' });
+    expect(accountNotice({ role: 'user', expires_at: at(-1) }, now)?.tone).toBe('bad');
+    expect(accountNotice({ role: 'admin', expires_at: at(-1) }, now)).toBeNull();
+    expect(accountNotice({ role: 'user', expires_at: null }, now)).toBeNull();
+  });
+
+  it('locks create and edit only for an expired non-admin', () => {
+    expect(isAccountExpired({ role: 'user', expires_at: at(-1) }, now)).toBe(true);
+    expect(isAccountExpired({ role: 'user', expires_at: at(1) }, now)).toBe(false);
+    expect(isAccountExpired({ role: 'admin', expires_at: at(-1) }, now)).toBe(false);
+  });
+});

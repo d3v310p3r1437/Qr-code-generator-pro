@@ -4,6 +4,7 @@ export type ApiErrorCode =
   | 'unauthorized' | 'forbidden' | 'no_profile' | 'account_expired' | 'not_found' | 'validation'
   | 'payload_too_large' | 'quota_exceeded' | 'type_not_allowed' | 'conflict' | 'rate_limited'
   | 'password_required' | 'wrong_password' | 'expired' | 'limit_reached' | 'ai_unavailable'
+  | 'claim_open' | 'claim_not_open' | 'account_blocked' | 'not_upgradable' | 'billing_unavailable'
   | 'network' | 'server_error';
 
 export class ApiError extends Error {
@@ -22,7 +23,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   unauthorized: 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.',
   forbidden: 'Энэ үйлдлийг хийх эрх танд алга.',
   no_profile: 'Таны бүртгэл бүрэн үүсээгүй байна. Админд хандана уу.',
-  account_expired: 'Таны эрхийн хугацаа дууссан байна. Админд хандана уу.',
+  account_expired: 'Таны эрхийн хугацаа дууссан байна. «Миний багц» хэсгээс сунгана уу.',
   not_found: 'Олдсонгүй.',
   validation: 'Оруулсан мэдээллээ шалгана уу.',
   payload_too_large: 'Илгээж буй мэдээлэл хэт том байна.',
@@ -35,6 +36,11 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   expired: 'Хугацаа нь дууссан байна.',
   limit_reached: 'Уншилтын хязгаарт хүрсэн байна.',
   ai_unavailable: 'AI санал одоогоор ажиллахгүй байна.',
+  claim_open: 'Танд шалгагдаж буй төлбөрийн хүсэлт байна.',
+  claim_not_open: 'Энэ хүсэлт аль хэдийн шийдэгдсэн байна.',
+  account_blocked: 'Таны бүртгэл түр хаагдсан байна. Админд хандана уу.',
+  not_upgradable: 'Энэ багц руу одоо ахиулах боломжгүй.',
+  billing_unavailable: 'Төлбөрийн хэсэг одоохондоо идэвхжээгүй байна.',
   network: 'Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.',
   server_error: 'Системд алдаа гарлаа. Дахин оролдоно уу.',
 };

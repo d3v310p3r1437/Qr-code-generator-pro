@@ -13,6 +13,7 @@ const QrDetailPage = lazy(pages.detail);
 const CreatePage = lazy(() => pages.create().then((m) => ({ default: m.CreateRoute })));
 const EditPage = lazy(() => pages.create().then((m) => ({ default: m.EditRoute })));
 const ProfileSettings = lazy(pages.settings);
+const BillingPage = lazy(pages.billing);
 const AdminDashboard = lazy(pages.admin);
 const NotFoundPage = lazy(pages.notFound);
 const SessionRoot = lazy(() => pages.session().then((m) => ({ default: m.SessionRoot })));
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/qr/:id" element={<QrDetailPage />} />
               <Route path="/qr/:id/edit" element={<EditPage />} />
               <Route path="/settings" element={<ProfileSettings />} />
+              <Route path="/billing" element={<BillingPage />} />
               <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
             </Route>
           </Route>

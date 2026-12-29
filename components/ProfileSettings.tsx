@@ -7,6 +7,7 @@ import { useRequiredMe } from '../lib/profile';
 import { daysUntil, fmtDate, typeLabel, usageText } from './qrMeta';
 import { authErrorMessage, WRONG_LOGIN } from './AuthView';
 import { BusyMark } from './ui/Spinner';
+import { Link } from 'react-router-dom';
 
 const MIN_LEN = 8;
 
@@ -109,6 +110,7 @@ export function ProfileSettings() {
           <div>
             <dt className="text-[13px] font-semibold text-ink-2">Эрхийн хугацаа</dt>
             <dd className="m-0">{me.expires_at ? `${fmtDate(me.expires_at)}${left != null && left > 0 ? ` (${left} хоног үлдсэн)` : ''}` : 'Хугацаагүй'}</dd>
+            {me.role !== 'admin' && <dd className="m-0 mt-1"><Link to="/billing" className="text-primary font-semibold">Багц, сунгалт</Link></dd>}
           </div>
         </dl>
         <div>
