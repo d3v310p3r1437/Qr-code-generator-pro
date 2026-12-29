@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getAdmin, getAuth, PROFILE_COLUMNS } from '../lib/auth.js';
 import { HttpError, asyncHandler, logError, sendError, zodFields } from '../lib/errors.js';
+import { billingRpcError, isBillingMissing } from '../lib/billing.js';
 import { isUuid } from '../lib/gate.js';
 import { QR_COLUMNS, type DbQrRow } from '../lib/qr.js';
 import { removeQrStorage, removeUserFolders } from '../lib/storage.js';
@@ -102,6 +103,11 @@ export function adminRouter(): Router {
         if (rollback.error) logError('admin.createUser.rollback', rollback.error);
         return sendError(res, 'server_error');
       }
+      if (body.role !== 'admin') {
+        // Billing record with the limits the admin just set (kept on Бизнес). Skipped until migration 0014 runs.
+        const sub = await admin.rpc('ensure_subscription', { p_user: data.user.id });
+        if (sub.error && !isBillingMissing(sub.error)) logError('admin.createUser.subscription', sub.error);
+      }
       res.status(201).json(profileOut(up.data as ProfileRow, 0));
     }),
   );
@@ -128,6 +134,18 @@ export function adminRouter(): Router {
       const { data, error } = await admin.from('profiles').update(patch).eq('id', id).select(`${PROFILE_COLUMNS}, created_at`).maybeSingle();
       if (error) throw error;
       if (!data) return sendError(res, 'not_found');
+      if ((body.expires_at !== undefined || body.qr_limit !== undefined) && (data as ProfileRow).role !== 'admin') {
+        // Keep the billing record in step, so a later payment extends from this date. Skipped until 0014 runs.
+        const sync = await admin.rpc('admin_set_access', {
+          p_user: id,
+          p_admin: auth.userId,
+          p_set_expiry: body.expires_at !== undefined,
+          p_expires_at: body.expires_at ?? null,
+          p_qr_limit: body.qr_limit ?? null,
+          p_note: null,
+        });
+        if (sync.error && !isBillingMissing(sync.error)) throw billingRpcError(sync.error);
+      }
       const { count, error: countError } = await admin.from('qr_codes').select('id', { count: 'exact', head: true }).eq('user_id', id);
       if (countError) throw countError;
       res.json(profileOut(data as ProfileRow, count ?? 0));

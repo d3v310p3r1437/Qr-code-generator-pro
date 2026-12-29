@@ -6,10 +6,11 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { pickVariant, seqImages } from '../../shared/qr/imageSequence.js';
+import { STATIC_TYPES } from '../../shared/qr/payloads.js';
 
 type Row = Record<string, any>;
 type Err = { code: string; message: string; status?: number } | null;
-type Result = { data: any; error: Err; count?: number | null };
+export type Result = { data: any; error: Err; count?: number | null };
 
 const PK: Record<string, string> = { profiles: 'id', qr_codes: 'id', qr_secrets: 'qr_code_id', scan_logs: 'id' };
 
@@ -253,6 +254,8 @@ export class FakeSupabase {
     ['qrfiles', new Set()],
   ]);
   missingRpcs = new Set<string>();
+  /** Per-test answers for RPCs the fake does not model (the billing functions are tested in SQL). */
+  rpcStubs = new Map<string, (args: any) => Result>();
   /** A database before migration 0012: scan_resolve without p_device_id only. */
   before0012 = false;
   /** Simulates a PostgREST schema cache without the qr_secrets relationship. */
@@ -332,7 +335,9 @@ export class FakeSupabase {
     if (prof.expires_at && Date.parse(prof.expires_at) <= Date.now()) return 'account_expired';
     const allowed = prof.allowed_qr_types;
     if (Array.isArray(allowed) && allowed.length && !allowed.includes(type)) return 'type_not_allowed';
-    const cnt = this.rows('qr_codes').filter((q) => q.user_id === userId).length;
+    // Same as _check_qr_quota since 0014: static codes are free and not counted.
+    if ((STATIC_TYPES as readonly string[]).includes(type)) return null;
+    const cnt = this.rows('qr_codes').filter((q) => q.user_id === userId && !(STATIC_TYPES as readonly string[]).includes(q.type)).length;
     if (cnt + n > (prof.qr_limit ?? 0)) return 'quota_exceeded';
     return null;
   }
@@ -451,6 +456,8 @@ export class FakeSupabase {
   async rpc(name: string, args: any = {}): Promise<Result> {
     this.rpcCalls.push({ name, args: clone(args) });
     if (this.missingRpcs.has(name)) return rpcError(`Could not find the function public.${name}`, 'PGRST202');
+    const stub = this.rpcStubs.get(name);
+    if (stub) return stub(clone(args));
     switch (name) {
       case 'create_qr_code': {
         const q = this.checkQuota(args.p_user_id, args.p_quota_type, 1);
