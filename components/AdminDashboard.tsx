@@ -13,13 +13,14 @@ import { DownloadDialog } from './DownloadDialog';
 import { EditUserModal } from './EditUserModal';
 import { BillingSettingsPanel, ClaimsPanel, UserBillingDialog } from './AdminBilling';
 import { PasswordChip, QrThumb, StatusChip } from './QrBits';
-import { ablative, daysUntil, deleteText, fmtDate, fmtNum, TYPE_LABELS, typeLabel } from './qrMeta';
+import { daysUntil, deleteText, fmtDate, fmtNum, TYPE_LABELS, typeLabel } from './qrMeta';
 import { FilterChips, QrRows, QrSheet, UserRows, UserSheet, matchesQr, matchesUser, type QrFilter, type UserFilter } from './AdminMobileLists';
 
+import { t, translated } from '../shared/i18n';
 type Tab = 'users' | 'claims' | 'qrs' | 'billing';
 const PAGE = 100;
 // Short labels so all four fit one row on a laptop; phones get a 2 × 2 grid instead of a row that scrolls out of sight.
-const TABS: [Tab, string][] = [['users', 'Хэрэглэгчид'], ['claims', 'Төлбөр'], ['qrs', 'QR кодууд'], ['billing', 'Тохиргоо']];
+const TABS: [Tab, string][] = translated([['users', 'Хэрэглэгчид'], ['claims', 'Төлбөр'], ['qrs', 'QR кодууд'], ['billing', 'Тохиргоо']]);
 
 export default function AdminDashboard() {
   const id = useId();
@@ -33,7 +34,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Админ | QR Код Үүсгэгч';
+    document.title = t('Админ | QR Код Үүсгэгч');
   }, []);
 
   function onTabKey(e: React.KeyboardEvent) {
@@ -49,10 +50,10 @@ export default function AdminDashboard() {
   return (
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">Админ</h1>
-        <p className="text-ink-2 m-0">Хэрэглэгчийн эрх, төлбөр, квот болон бүх QR кодыг удирдана. «Тохиргоо»-нд дансны мэдээлэл, банкны QR оруулна.</p>
+        <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">{t('Админ')}</h1>
+        <p className="text-ink-2 m-0">{t('Хэрэглэгчийн эрх, төлбөр, квот болон бүх QR кодыг удирдана. «Тохиргоо»-нд дансны мэдээлэл, банкны QR оруулна.')}</p>
       </div>
-      <div role="tablist" aria-label="Админы хэсэг" className="grid grid-cols-2 gap-2 sm:flex sm:gap-1 sm:border-0 sm:border-b sm:border-solid sm:border-line" onKeyDown={onTabKey}>
+      <div role="tablist" aria-label={t('Админы хэсэг')} className="grid grid-cols-2 gap-2 sm:flex sm:gap-1 sm:border-0 sm:border-b sm:border-solid sm:border-line" onKeyDown={onTabKey}>
         {TABS.map(([key, label]) => (
           <button
             key={key}
@@ -72,7 +73,7 @@ export default function AdminDashboard() {
           >
             {label}
             {key === 'claims' && !!pending && (
-              <span className="chip chip-warn ml-2 !py-0" aria-label={`${pending} хүсэлт хүлээгдэж байна`}>{pending}</span>
+              <span className="chip chip-warn ml-2 !py-0" aria-label={t('{pending} хүсэлт хүлээгдэж байна', { pending })}>{pending}</span>
             )}
           </button>
         ))}
@@ -90,9 +91,9 @@ export default function AdminDashboard() {
 function LoadError({ text, retry }: { text: string; retry: () => void }) {
   return (
     <div role="alert" className="card px-6 py-10 flex flex-col items-center gap-3 text-center">
-      <h2 className="text-xl font-bold m-0">Мэдээллийг ачаалж чадсангүй</h2>
+      <h2 className="text-xl font-bold m-0">{t('Мэдээллийг ачаалж чадсангүй')}</h2>
       <p className="text-ink-2 m-0">{text}</p>
-      <button type="button" className="btn btn-p" onClick={retry}>Дахин оролдох</button>
+      <button type="button" className="btn btn-p" onClick={retry}>{t('Дахин оролдох')}</button>
     </div>
   );
 }
@@ -133,7 +134,7 @@ function UsersPanel() {
   const mobileUsers = useMemo(() => shown.filter((u) => matchesUser(u, userFilter)), [shown, userFilter]);
   const userFilters = useMemo(
     () =>
-      ([['all', 'Бүгд'], ['soon', 'Дуусах дөхсөн'], ['expired', 'Дууссан'], ['admin', 'Админ']] as [UserFilter, string][]).map(([key, text]) => ({
+      ([['all', t('Бүгд')], ['soon', t('Дуусах дөхсөн')], ['expired', t('Дууссан')], ['admin', t('Админ')]] as [UserFilter, string][]).map(([key, text]) => ({
         key,
         text,
         count: shown.filter((u) => matchesUser(u, key)).length,
@@ -147,7 +148,7 @@ function UsersPanel() {
     try {
       await apiFetch(`/api/admin/users/${encodeURIComponent(toDelete.id)}`, { method: 'DELETE' });
       setUsers((list) => (list ?? []).filter((u) => u.id !== toDelete.id));
-      toast.success(`${toDelete.email} устгагдлаа`);
+      toast.success(t('{email} устгагдлаа', { email: toDelete.email }));
       setToDelete(null);
     } catch (err) {
       setDeleteError(mapError(err));
@@ -157,11 +158,11 @@ function UsersPanel() {
   function onSaved(user: AdminUser | null, created: boolean) {
     setEditing(null);
     if (created) {
-      toast.success('Хэрэглэгч бүртгэгдлээ');
+      toast.success(t('Хэрэглэгч бүртгэгдлээ'));
       load();
     } else if (user) {
       setUsers((list) => (list ?? []).map((u) => (u.id === user.id ? { ...u, ...user } : u)));
-      toast.success('Хэрэглэгчийн эрх шинэчлэгдлээ');
+      toast.success(t('Хэрэглэгчийн эрх шинэчлэгдлээ'));
     }
   }
 
@@ -169,41 +170,41 @@ function UsersPanel() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3 items-end justify-between">
         <div className="flex-[1_1_280px] max-w-[420px]">
-          <label className="lbl" htmlFor={`${id}-q`}>Имэйлээр хайх</label>
+          <label className="lbl" htmlFor={`${id}-q`}>{t('Имэйлээр хайх')}</label>
           <input id={`${id}-q`} className="in" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-controls={`${id}-table`} />
         </div>
         <button type="button" className="btn btn-p" onClick={() => setEditing({ user: null })}>
           <Icon name="plus" strokeWidth={2.2} />
-          Шинэ хэрэглэгч
+          {t('Шинэ хэрэглэгч')}
         </button>
       </div>
 
       {error && <LoadError text={error} retry={load} />}
-      {!users && !error && <div className="card p-6"><Spinner label="Хэрэглэгчдийг ачаалж байна…" /></div>}
+      {!users && !error && <div className="card p-6"><Spinner label={t('Хэрэглэгчдийг ачаалж байна…')} /></div>}
 
       {users && (
         <>
           <p role="status" className="text-sm text-ink-2 m-0">
-            {shown.length === users.length ? `${users.length} хэрэглэгч` : `${ablative(users.length)} ${shown.length} хэрэглэгч харагдаж байна`}
+            {shown.length === users.length ? t('{count} хэрэглэгч', { count: users.length }) : t('{total:abl} {shown} хэрэглэгч харагдаж байна', { total: users.length, shown: shown.length })}
           </p>
           <div className="sm:hidden flex flex-col gap-3">
-            <FilterChips label="Хэрэглэгчдийг шүүх" options={userFilters} value={userFilter} onChange={setUserFilter} />
+            <FilterChips label={t('Хэрэглэгчдийг шүүх')} options={userFilters} value={userFilter} onChange={setUserFilter} />
             {mobileUsers.length > 0 ? (
               <UserRows users={mobileUsers} meId={me.id} onOpen={setSheetUser} />
             ) : (
-              <p className="card p-6 m-0 text-center text-ink-2">Тохирох хэрэглэгч алга.</p>
+              <p className="card p-6 m-0 text-center text-ink-2">{t('Тохирох хэрэглэгч алга.')}</p>
             )}
           </div>
           <div className="tbl-wrap hidden sm:block">
             <table id={`${id}-table`} className="tbl min-w-[860px]">
-              <caption className="sr-only">Хэрэглэгчид</caption>
+              <caption className="sr-only">{t('Хэрэглэгчид')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Имэйл</th>
-                  <th scope="col">Эрх</th>
-                  <th scope="col">QR код (ашигласан / хязгаар)</th>
-                  <th scope="col">Эрхийн хугацаа</th>
-                  <th scope="col"><span className="sr-only">Үйлдэл</span></th>
+                  <th scope="col">{t('Имэйл')}</th>
+                  <th scope="col">{t('Эрх')}</th>
+                  <th scope="col">{t('QR код (ашигласан / хязгаар)')}</th>
+                  <th scope="col">{t('Эрхийн хугацаа')}</th>
+                  <th scope="col"><span className="sr-only">{t('Үйлдэл')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -213,30 +214,30 @@ function UsersPanel() {
                     <tr key={u.id}>
                       <th scope="row" className="break-all !font-semibold">
                         {u.email}
-                        {u.id === me.id && <span className="text-[13px] font-normal text-ink-2"> (та)</span>}
+                        {u.id === me.id && <span className="text-[13px] font-normal text-ink-2">{' '}{t('(та)')}</span>}
                       </th>
-                      <td>{u.role === 'admin' ? <span className="chip chip-warn">Админ</span> : 'Хэрэглэгч'}</td>
+                      <td>{u.role === 'admin' ? <span className="chip chip-warn">{t('Админ')}</span> : t('Хэрэглэгч')}</td>
                       <td className="tabular-nums">{fmtNum(u.qr_count ?? 0)} / {fmtNum(u.qr_limit)}</td>
                       <td>
                         {u.expires_at ? (
                           <span className="flex flex-col items-start gap-1">
                             <span className="tabular-nums text-sm">{fmtDate(u.expires_at)}</span>
-                            {expired && <span className="chip chip-bad"><Icon name="clock" size={13} strokeWidth={2.6} />Дууссан</span>}
+                            {expired && <span className="chip chip-bad"><Icon name="clock" size={13} strokeWidth={2.6} />{t('Дууссан')}</span>}
                           </span>
-                        ) : 'Хугацаагүй'}
+                        ) : t('Хугацаагүй')}
                       </td>
                       <td>
                         <div className="flex gap-0.5 justify-end">
                           {u.role !== 'admin' && (
-                            <button type="button" className="btn btn-g" onClick={() => setBillingFor(u)} aria-label={`${u.email}: төлбөр, эрх`}>Төлбөр</button>
+                            <button type="button" className="btn btn-g" onClick={() => setBillingFor(u)} aria-label={t('{email}: төлбөр, эрх', { email: u.email })}>{t('Төлбөр')}</button>
                           )}
-                          <button type="button" className="btn btn-g" onClick={() => setEditing({ user: u })} aria-label={`${u.email}: эрхийг засах`}>Засах</button>
+                          <button type="button" className="btn btn-g" onClick={() => setEditing({ user: u })} aria-label={t('{email}: эрхийг засах', { email: u.email })}>{t('Засах')}</button>
                           {u.id !== me.id && (
                             <button
                               type="button"
                               className="btn btn-g btn-g-danger w-11 !p-0"
                               onClick={() => { setDeleteError(null); setToDelete(u); }}
-                              aria-label={`${u.email}: хэрэглэгчийг устгах`}
+                              aria-label={t('{email}: хэрэглэгчийг устгах', { email: u.email })}
                             >
                               <Icon name="trash" />
                             </button>
@@ -264,9 +265,9 @@ function UsersPanel() {
       <EditUserModal open={!!editing} user={editing?.user ?? null} selfId={me.id} onClose={() => setEditing(null)} onSaved={onSaved} />
       <ConfirmDialog
         open={!!toDelete}
-        title={toDelete ? `${toDelete.email} хэрэглэгчийг устгах уу?` : ''}
-        description={toDelete ? `Бүртгэл, түүний ${fmtNum(toDelete.qr_count ?? 0)} QR код, файлууд бүгд устна. Хэвлэсэн кодууд ажиллахаа болино. Энэ үйлдлийг буцаах боломжгүй.` : ''}
-        confirmLabel="Устгах"
+        title={toDelete ? t('{email} хэрэглэгчийг устгах уу?', { email: toDelete.email }) : ''}
+        description={toDelete ? t('Бүртгэл, түүний {v} QR код, файлууд бүгд устна. Хэвлэсэн кодууд ажиллахаа болино. Энэ үйлдлийг буцаах боломжгүй.', { v: toDelete.qr_count ?? 0 }) : ''}
+        confirmLabel={t('Устгах')}
         danger
         error={deleteError}
         onConfirm={confirmDelete}
@@ -323,7 +324,7 @@ function QrsPanel() {
   const mobileVisible = mobileFiltered.slice(0, limit);
   const qrFilters = useMemo(
     () =>
-      ([['all', 'Бүгд'], ['active', 'Идэвхтэй'], ['ended', 'Дууссан, хязгаарт'], ['inactive', 'Идэвхгүй'], ['password', 'Нууц үгтэй']] as [QrFilter, string][])
+      ([['all', t('Бүгд')], ['active', t('Идэвхтэй')], ['ended', t('Дууссан, хязгаарт')], ['inactive', t('Идэвхгүй')], ['password', t('Нууц үгтэй')]] as [QrFilter, string][])
         .map(([key, text]) => ({ key, text, count: filtered.filter((r) => matchesQr(r, key)).length }))
         .filter((o) => o.key === 'all' || o.count > 0 || o.key === qrFilter),
     [filtered, qrFilter],
@@ -365,7 +366,7 @@ function QrsPanel() {
           n.delete(ask.row.id);
           return n;
         });
-        toast.success(`«${ask.row.title}» устгагдлаа`);
+        toast.success(t('«{title}» устгагдлаа', { title: ask.row.title }));
         refresh();
       } else if (ask.kind === 'bulk') {
         const ids = Array.from(selected).slice(0, 500);
@@ -375,12 +376,12 @@ function QrsPanel() {
           ids.forEach((x) => n.delete(x));
           return n;
         });
-        toast.success(`${fmtNum(res?.deleted ?? 0)} QR код устгагдлаа`);
+        toast.success(t('{v} QR код устгагдлаа', { v: res?.deleted ?? 0 }));
         refresh();
         await load();
       } else {
         const res = await apiFetch<{ updated: number }>('/api/admin/sync-counts', { method: 'POST' });
-        toast.success(`${fmtNum(res?.updated ?? 0)} QR кодын уншилтын тоо шинэчлэгдлээ`);
+        toast.success(t('{v} QR кодын уншилтын тоо шинэчлэгдлээ', { v: res?.updated ?? 0 }));
         await load();
       }
       setAsk(null);
@@ -390,65 +391,65 @@ function QrsPanel() {
   }
 
   let askText: { title: string; body: string; label: string; danger: boolean } | null = null;
-  if (ask?.kind === 'one') askText = { title: `«${ask.row.title}» кодыг устгах уу?`, body: deleteText(ask.row), label: 'Устгах', danger: true };
+  if (ask?.kind === 'one') askText = { title: t('«{title}» кодыг устгах уу?', { title: ask.row.title }), body: deleteText(ask.row), label: t('Устгах'), danger: true };
   else if (ask?.kind === 'bulk') {
     askText = {
-      title: `Сонгосон ${fmtNum(Math.min(selected.size, 500))} QR кодыг устгах уу?`,
-      body: `${selected.size > 500 ? 'Нэг удаад 500 хүртэлх кодыг устгана. ' : ''}Засварлах боломжтой кодуудыг уншуулахад «QR код олдсонгүй» гэж харагдаж, статистик нь хамт устна. Энэ үйлдлийг буцаах боломжгүй.`,
-      label: 'Устгах',
+      title: t('Сонгосон {min} QR кодыг устгах уу?', { min: Math.min(selected.size, 500) }),
+      body: t('{v}Засварлах боломжтой кодуудыг уншуулахад «QR код олдсонгүй» гэж харагдаж, статистик нь хамт устна. Энэ үйлдлийг буцаах боломжгүй.', { v: selected.size > 500 ? t('Нэг удаад 500 хүртэлх кодыг устгана. ') : '' }),
+      label: t('Устгах'),
       danger: true,
     };
   } else if (ask?.kind === 'sync') {
-    askText = { title: 'Уншилтын тоог тулгах уу?', body: 'Бүх QR кодын уншилтын тоог уншилтын бүртгэлтэй нь тулгаж шинэчилнэ.', label: 'Тулгах', danger: false };
+    askText = { title: t('Уншилтын тоог тулгах уу?'), body: t('Бүх QR кодын уншилтын тоог уншилтын бүртгэлтэй нь тулгаж шинэчилнэ.'), label: t('Тулгах'), danger: false };
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div role="search" className="flex flex-wrap gap-3 items-end">
         <div className="flex-[1_1_280px]">
-          <label className="lbl" htmlFor={`${id}-q`}>Нэр эсвэл эзэмшигчийн имэйлээр хайх</label>
+          <label className="lbl" htmlFor={`${id}-q`}>{t('Нэр эсвэл эзэмшигчийн имэйлээр хайх')}</label>
           <input id={`${id}-q`} className="in" type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} aria-controls={`${id}-table`} />
         </div>
         <div className="flex-[0_1_220px]">
-          <label className="lbl" htmlFor={`${id}-ty`}>Төрөл</label>
+          <label className="lbl" htmlFor={`${id}-ty`}>{t('Төрөл')}</label>
           <select id={`${id}-ty`} className="in" value={type} onChange={(e) => { setType(e.target.value); setLimit(PAGE); }}>
-            <option value="all">Бүх төрөл</option>
+            <option value="all">{t('Бүх төрөл')}</option>
             {typesPresent.map((t) => <option key={t} value={t}>{TYPE_LABELS[t] ?? t}</option>)}
           </select>
         </div>
         <div className="flex flex-wrap gap-2 ml-auto">
-          <button type="button" className="btn btn-s" onClick={() => { setAskError(null); setAsk({ kind: 'sync' }); }}>Уншилтын тоог тулгах</button>
+          <button type="button" className="btn btn-s" onClick={() => { setAskError(null); setAsk({ kind: 'sync' }); }}>{t('Уншилтын тоог тулгах')}</button>
           <button type="button" className="btn btn-d" disabled={selected.size === 0} onClick={() => { setAskError(null); setAsk({ kind: 'bulk' }); }}>
-            Сонгосныг устгах{selected.size ? ` (${fmtNum(selected.size)})` : ''}
+            {t('Сонгосныг устгах{v}', { v: selected.size ? ` (${fmtNum(selected.size)})` : '' })}
           </button>
         </div>
       </div>
 
       {error && <LoadError text={error} retry={load} />}
-      {!rows && !error && <div className="card p-6"><Spinner label="QR кодуудыг ачаалж байна…" /></div>}
+      {!rows && !error && <div className="card p-6"><Spinner label={t('QR кодуудыг ачаалж байна…')} /></div>}
 
       {rows && (
         <>
           <p role="status" className="text-sm text-ink-2 m-0">
-            {filtered.length === rows.length ? `${fmtNum(rows.length)} QR код` : `${ablative(rows.length)} ${fmtNum(filtered.length)} QR код олдлоо`}
-            {selected.size > 0 ? `. ${fmtNum(selected.size)} сонгосон.` : ''}
+            {filtered.length === rows.length ? t('{count} QR код', { count: rows.length }) : t('{total:abl} {shown} QR код олдлоо', { total: rows.length, shown: filtered.length })}
+            {selected.size > 0 ? t('. {size} сонгосон.', { size: selected.size }) : ''}
           </p>
           <div className="sm:hidden flex flex-col gap-3">
-            <FilterChips label="QR кодуудыг шүүх" options={qrFilters} value={qrFilter} onChange={(f) => { setQrFilter(f); setLimit(PAGE); }} />
+            <FilterChips label={t('QR кодуудыг шүүх')} options={qrFilters} value={qrFilter} onChange={(f) => { setQrFilter(f); setLimit(PAGE); }} />
             <div className="flex items-center gap-2">
-              <p className="m-0 flex-1 text-sm text-ink-2">{selecting ? 'Устгах кодуудаа сонгоно уу.' : 'Мөр дээр дарж дэлгэрэнгүйг харна.'}</p>
+              <p className="m-0 flex-1 text-sm text-ink-2">{selecting ? t('Устгах кодуудаа сонгоно уу.') : t('Мөр дээр дарж дэлгэрэнгүйг харна.')}</p>
               <button type="button" className="btn btn-s btn-sm" aria-pressed={selecting} onClick={() => setSelecting((v) => !v)}>
-                {selecting ? 'Болих' : 'Сонгох'}
+                {selecting ? t('Болих') : t('Сонгох')}
               </button>
             </div>
             {mobileVisible.length > 0 ? (
               <QrRows rows={mobileVisible} selecting={selecting} selected={selected} onToggle={toggle} onOpen={setSheetRow} />
             ) : (
-              <p className="card p-6 m-0 text-center text-ink-2">Тохирох QR код олдсонгүй.</p>
+              <p className="card p-6 m-0 text-center text-ink-2">{t('Тохирох QR код олдсонгүй.')}</p>
             )}
             {mobileFiltered.length > mobileVisible.length && (
               <button type="button" className="btn btn-s self-center" onClick={() => setLimit((l) => l + PAGE)}>
-                Цааш үзэх ({fmtNum(mobileFiltered.length - mobileVisible.length)} үлдсэн)
+                {t('Цааш үзэх ({v} үлдсэн)', { v: mobileFiltered.length - mobileVisible.length })}
               </button>
             )}
           </div>
@@ -456,21 +457,21 @@ function QrsPanel() {
           {visible.length > 0 ? (
             <div className="tbl-wrap">
               <table id={`${id}-table`} className="tbl min-w-[1040px]">
-                <caption className="sr-only">Бүх хэрэглэгчийн QR кодууд</caption>
+                <caption className="sr-only">{t('Бүх хэрэглэгчийн QR кодууд')}</caption>
                 <thead>
                   <tr>
                     <th scope="col" className="w-12">
                       <label className="inline-grid place-items-center w-11 h-11 -m-3 cursor-pointer">
                         <input ref={selectAllRef} type="checkbox" className="w-[18px] h-[18px]" checked={visible.length > 0 && visibleSelected === visible.length} onChange={toggleAllVisible} />
-                        <span className="sr-only">Харагдаж буй бүх кодыг сонгох</span>
+                        <span className="sr-only">{t('Харагдаж буй бүх кодыг сонгох')}</span>
                       </label>
                     </th>
-                    <th scope="col">QR код</th>
-                    <th scope="col">Эзэмшигч</th>
-                    <th scope="col">Төлөв</th>
-                    <th scope="col">Уншилт</th>
-                    <th scope="col">Үүсгэсэн</th>
-                    <th scope="col"><span className="sr-only">Үйлдэл</span></th>
+                    <th scope="col">{t('QR код')}</th>
+                    <th scope="col">{t('Эзэмшигч')}</th>
+                    <th scope="col">{t('Төлөв')}</th>
+                    <th scope="col">{t('Уншилт')}</th>
+                    <th scope="col">{t('Үүсгэсэн')}</th>
+                    <th scope="col"><span className="sr-only">{t('Үйлдэл')}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -479,7 +480,7 @@ function QrsPanel() {
                       <td>
                         <label className="inline-grid place-items-center w-11 h-11 -m-3 cursor-pointer">
                           <input type="checkbox" className="w-[18px] h-[18px]" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
-                          <span className="sr-only">«{r.title}»-ыг сонгох</span>
+                          <span className="sr-only">{t('«{title}»-ыг сонгох', { title: r.title })}</span>
                         </label>
                       </td>
                       <th scope="row">
@@ -498,13 +499,13 @@ function QrsPanel() {
                           {r.has_password && <PasswordChip />}
                         </div>
                       </td>
-                      <td className="tabular-nums">{isDynamicType(r.type) ? fmtNum(r.scan_count) : <span className="text-[13px] text-ink-2">Тоологдохгүй</span>}</td>
+                      <td className="tabular-nums">{isDynamicType(r.type) ? fmtNum(r.scan_count) : <span className="text-[13px] text-ink-2">{t('Тоологдохгүй')}</span>}</td>
                       <td className="tabular-nums text-sm">{fmtDate(r.created_at, r.tz)}</td>
                       <td>
                         <div className="flex gap-0.5 justify-end">
-                          <Link className="btn btn-g" to={`/qr/${r.id}`} aria-label={`«${r.title}»-ын дэлгэрэнгүй`}>Дэлгэрэнгүй</Link>
-                          <button type="button" className="btn btn-g" onClick={() => setToDownload(r)} aria-label={`«${r.title}»-ыг татах`}>Татах</button>
-                          <button type="button" className="btn btn-g btn-g-danger w-11 !p-0" onClick={() => { setAskError(null); setAsk({ kind: 'one', row: r }); }} aria-label={`«${r.title}»-ыг устгах`}>
+                          <Link className="btn btn-g" to={`/qr/${r.id}`} aria-label={t('«{title}»-ын дэлгэрэнгүй', { title: r.title })}>{t('Дэлгэрэнгүй')}</Link>
+                          <button type="button" className="btn btn-g" onClick={() => setToDownload(r)} aria-label={t('«{title}»-ыг татах', { title: r.title })}>{t('Татах')}</button>
+                          <button type="button" className="btn btn-g btn-g-danger w-11 !p-0" onClick={() => { setAskError(null); setAsk({ kind: 'one', row: r }); }} aria-label={t('«{title}»-ыг устгах', { title: r.title })}>
                             <Icon name="trash" />
                           </button>
                         </div>
@@ -516,12 +517,12 @@ function QrsPanel() {
             </div>
           ) : (
             <div className="card px-6 py-10 text-center">
-              <h2 className="text-xl font-bold m-0">Тохирох QR код олдсонгүй</h2>
+              <h2 className="text-xl font-bold m-0">{t('Тохирох QR код олдсонгүй')}</h2>
             </div>
           )}
           {filtered.length > visible.length && (
             <button type="button" className="btn btn-s self-center" onClick={() => setLimit((l) => l + PAGE)}>
-              Цааш үзэх ({fmtNum(filtered.length - visible.length)} үлдсэн)
+              {t('Цааш үзэх ({v} үлдсэн)', { v: filtered.length - visible.length })}
             </button>
           )}
           </div>

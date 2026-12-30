@@ -4,13 +4,16 @@ import type { QrRow } from '../lib/apiTypes';
 
 export { TYPE_LABELS } from '../shared/qr/typeLabels';
 import { TYPE_LABELS } from '../shared/qr/typeLabels';
+import { ablSuffix, fmtNum as fmtNumIn, getLang, t, translated } from '../shared/i18n';
+
+export { ablSuffix };
 
 export function typeLabel(type: string): string {
   return (TYPE_LABELS as Record<string, string>)[type] ?? type;
 }
 
 export function kindLabel(type: string): string {
-  return isDynamicType(type) ? 'Засварлах боломжтой' : 'Шууд кодлогдсон';
+  return isDynamicType(type) ? t('Засварлах боломжтой') : t('Шууд кодлогдсон');
 }
 
 /** Public origin used in QR links (VITE_APP_URL, else this site). */
@@ -41,50 +44,32 @@ export function qrStatus(row: Pick<QrRow, 'type' | 'is_active' | 'expires_at' | 
 export function statusInfo(row: QrRow): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted'; icon: 'ok' | 'clock' | 'stop' | 'pause' } {
   switch (qrStatus(row)) {
     case 'expired':
-      return { label: 'Хугацаа дууссан', tone: 'bad', icon: 'clock' };
+      return { label: t('Хугацаа дууссан'), tone: 'bad', icon: 'clock' };
     case 'limit':
-      return { label: `Хязгаарт хүрсэн ${row.scan_limit}/${row.scan_limit}`, tone: 'warn', icon: 'stop' };
+      return { label: t('Хязгаарт хүрсэн {scan_limit}/{scan_limit}', { scan_limit: row.scan_limit }), tone: 'warn', icon: 'stop' };
     case 'inactive':
-      return { label: 'Идэвхгүй', tone: 'muted', icon: 'pause' };
+      return { label: t('Идэвхгүй'), tone: 'muted', icon: 'pause' };
     default:
-      return { label: 'Идэвхтэй', tone: 'ok', icon: 'ok' };
+      return { label: t('Идэвхтэй'), tone: 'ok', icon: 'ok' };
   }
 }
 
 /** 1 284 — groups of three with a space, as in the design. */
 export function fmtNum(n: number | null | undefined): string {
-  return String(Math.round(n ?? 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return fmtNumIn(n);
 }
 
-const ABL_DIGIT = ['', 'ээс', 'оос', 'аас', 'өөс', 'аас', 'аас', 'оос', 'аас', 'өөс'];
-// 10 арав→арваас, 20 хорь→хориос, 30 гуч→гучаас, 40 дөч→дөчөөс, 50 тавь→тавиас,
-// 60 жар→жараас, 70 дал→далаас, 80 ная→наяас, 90 ер→ерөөс.
-const ABL_TENS = ['', 'аас', 'иос', 'аас', 'өөс', 'иас', 'аас', 'аас', 'аас', 'өөс'];
-
-/**
- * Number with the Mongolian ablative suffix ("-аас/-ээс/-оос/-өөс"), which
- * follows the vowel of the last spoken word: 20-оос, 10-аас, 4-өөс, 1-ээс.
- */
-export function ablSuffix(n: number): string {
-  const v = Math.abs(Math.round(n));
-  if (v === 0) return 'ээс';
-  if (v % 10) return ABL_DIGIT[v % 10];
-  if (v % 100) return ABL_TENS[(v % 100) / 10];
-  // 100 зуу→зуугаас, 1000 мянга→мянгаас.
-  if (v % 1000) return 'гаас';
-  return 'аас';
-}
-
+/** "10-аас" in Mongolian; just the number in other languages. */
 export function ablative(n: number): string {
-  return `${fmtNum(n)}-${ablSuffix(n)}`;
+  return getLang() === 'mn' ? `${fmtNum(n)}-${ablSuffix(n)}` : fmtNum(n);
 }
 
 /** "10-аас 3 ашигласан", or just the count when the limit is 0 (no limit). */
 export function usageText(limit: number, count: number): string {
-  return limit > 0 ? `${ablative(limit)} ${fmtNum(count)} ашигласан` : `${fmtNum(count)} QR, хязгааргүй`;
+  return limit > 0 ? t('{limit:abl} {count} ашигласан', { limit, count }) : t('{count} QR, хязгааргүй', { count });
 }
 
-const TZ_NAMES: Record<string, string> = {
+const TZ_NAMES: Record<string, string> = translated({
   'Asia/Ulaanbaatar': 'Улаанбаатар',
   'Asia/Hovd': 'Ховд',
   'Asia/Choibalsan': 'Чойбалсан',
@@ -96,7 +81,7 @@ const TZ_NAMES: Record<string, string> = {
   'Europe/London': 'Лондон',
   'America/New_York': 'Нью-Йорк',
   UTC: 'UTC',
-};
+});
 
 /** "Улаанбаатар" instead of "Asia/Ulaanbaatar"; unknown zones keep their city part. */
 export function tzName(tz?: string | null): string {
@@ -107,7 +92,8 @@ export function tzName(tz?: string | null): string {
 /** "2026.09.02-оос" — a formatted date with the suffix of its day number. */
 export function dateAblative(iso: string, tz?: string | null): string {
   const d = fmtDate(iso, tz);
-  return d ? `${d}-${ablSuffix(Number(d.slice(-2)))}` : '';
+  if (!d) return '';
+  return getLang() === 'mn' ? `${d}-${ablSuffix(Number(d.slice(-2)))}` : d;
 }
 
 function partsIn(date: Date, tz: string) {
@@ -129,13 +115,23 @@ function safeTz(tz?: string | null): string {
   }
 }
 
-/** 2027.04.30 in the given zone. */
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A day in the language's usual order: 2027.04.30 (mn, ko), 30.04.2027 (ru), Apr 30, 2027 (en). */
+function dayText(p: Record<string, string>): string {
+  switch (getLang()) {
+    case 'ru': return `${p.day}.${p.month}.${p.year}`;
+    case 'en': return `${EN_MONTHS[Number(p.month) - 1]} ${Number(p.day)}, ${p.year}`;
+    default: return `${p.year}.${p.month}.${p.day}`;
+  }
+}
+
+/** 2027.04.30 in the given zone (in the order of the current language). */
 export function fmtDate(iso: string | null | undefined, tz?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const p = partsIn(d, safeTz(tz));
-  return `${p.year}.${p.month}.${p.day}`;
+  return dayText(partsIn(d, safeTz(tz)));
 }
 
 /** 2027.04.30 14:05 in the given zone. */
@@ -144,10 +140,10 @@ export function fmtDateTime(iso: string | Date | null | undefined, tz?: string |
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const p = partsIn(d, safeTz(tz));
-  return `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}`;
+  return `${dayText(p)} ${p.hour}:${p.minute}`;
 }
 
-const WEEKDAYS: Record<string, string> = { Mon: 'Даваа', Tue: 'Мягмар', Wed: 'Лхагва', Thu: 'Пүрэв', Fri: 'Баасан', Sat: 'Бямба', Sun: 'Ням' };
+const WEEKDAYS: Record<string, string> = translated({ Mon: 'Даваа', Tue: 'Мягмар', Wed: 'Лхагва', Thu: 'Пүрэв', Fri: 'Баасан', Sat: 'Бямба', Sun: 'Ням' });
 
 export function weekdayIn(date: Date, tz?: string | null): string {
   return WEEKDAYS[partsIn(date, safeTz(tz)).weekday] ?? '';
@@ -166,8 +162,8 @@ export function fmtRelative(iso: string, tz?: string | null): string {
   const day = fmtDate(iso, zone);
   const today = fmtDate(new Date().toISOString(), zone);
   const yesterday = fmtDate(new Date(Date.now() - 86_400_000).toISOString(), zone);
-  if (day === today) return `Өнөөдөр ${timeIn(d, zone)}`;
-  if (day === yesterday) return `Өчигдөр ${timeIn(d, zone)}`;
+  if (day === today) return t('Өнөөдөр {time}', { time: timeIn(d, zone) });
+  if (day === yesterday) return t('Өчигдөр {time}', { time: timeIn(d, zone) });
   return fmtDateTime(d, zone);
 }
 
@@ -194,14 +190,14 @@ export function dateInputToEndOfDayIso(value: string, tz = DEFAULT_TZ): string |
 
 export function deviceLabel(value: string | null | undefined): string {
   switch ((value || '').toLowerCase()) {
-    case 'mobile': return 'Гар утас';
-    case 'tablet': return 'Таблет';
-    case 'desktop': return 'Компьютер';
-    case 'console': return 'Тоглоомын төхөөрөмж';
-    case 'smarttv': return 'Ухаалаг ТВ';
-    case 'wearable': return 'Ухаалаг цаг';
+    case 'mobile': return t('Гар утас');
+    case 'tablet': return t('Таблет');
+    case 'desktop': return t('Компьютер');
+    case 'console': return t('Тоглоомын төхөөрөмж');
+    case 'smarttv': return t('Ухаалаг ТВ');
+    case 'wearable': return t('Ухаалаг цаг');
     case '':
-    case 'unknown': return 'Тодорхойгүй';
+    case 'unknown': return t('Тодорхойгүй');
     default: return value as string;
   }
 }
@@ -242,6 +238,6 @@ export async function copyText(text: string): Promise<boolean> {
 
 export function deleteText(row: Pick<QrRow, 'type' | 'scan_count'>): string {
   return isDynamicType(row.type)
-    ? `Хэвлэсэн кодыг уншуулахад «QR код олдсонгүй» гэж харагдана. ${fmtNum(row.scan_count)} уншилтын статистик хамт устна. Энэ үйлдлийг буцаах боломжгүй.`
-    : 'Жагсаалтаас хасагдана. Хэвлэсэн код ажилласаар байх болно, учир нь мэдээлэл кодод шууд бичигдсэн.';
+    ? t('Хэвлэсэн кодыг уншуулахад «QR код олдсонгүй» гэж харагдана. {scan_count} уншилтын статистик хамт устна. Энэ үйлдлийг буцаах боломжгүй.', { scan_count: row.scan_count })
+    : t('Жагсаалтаас хасагдана. Хэвлэсэн код ажилласаар байх болно, учир нь мэдээлэл кодод шууд бичигдсэн.');
 }

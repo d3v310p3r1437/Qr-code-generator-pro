@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
 import { httpsUrl, PublicError, PublicLoading, text, useTitle, MadeWith } from './PublicBits';
 
+import { t } from '../../shared/i18n';
 /** File types we preview inline. Everything else (and never HTML/SVG) is download-only. */
 const IMAGE = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
@@ -45,7 +46,7 @@ export default function FileViewer() {
           {downloadUrl && (
             <a className="btn btn-p" href={downloadUrl} rel="noopener noreferrer">
               <Icon name="download" />
-              Татах
+              {t('Татах')}
             </a>
           )}
         </div>
@@ -53,25 +54,25 @@ export default function FileViewer() {
       <main id="main" className="flex-1 w-full max-w-[960px] mx-auto px-5 py-6 box-border flex flex-col gap-4">
         {!url ? (
           <div role="alert" className="card p-6">
-            <p className="m-0">Файл олдсонгүй. Кодыг байршуулсан байгууллагаас асууна уу.</p>
+            <p className="m-0">{t('Файл олдсонгүй. Кодыг байршуулсан байгууллагаас асууна уу.')}</p>
           </div>
         ) : kind === 'none' || previewFailed ? (
           <div className="card p-8 flex flex-col items-center gap-3 text-center">
             <span className="text-primary"><Icon name="file" size={48} strokeWidth={1.6} /></span>
-            <p className="m-0 text-ink-2">Энэ файлыг хөтөч дээр шууд харуулах боломжгүй. «Татах» товчийг дарж төхөөрөмждөө хадгална уу.</p>
+            <p className="m-0 text-ink-2">{t('Энэ файлыг хөтөч дээр шууд харуулах боломжгүй. «Татах» товчийг дарж төхөөрөмждөө хадгална уу.')}</p>
           </div>
         ) : kind === 'image' ? (
           <img src={url} alt={qr.title || fileName} className="max-w-full h-auto mx-auto rounded-lg border border-line bg-white" onError={() => setPreviewFailed(true)} />
         ) : kind === 'pdf' ? (
           <object data={url} type="application/pdf" aria-label={qr.title || fileName} className="w-full h-[75vh] rounded-lg border border-line bg-white">
-            <p className="p-6 m-0">PDF-ийг энд харуулах боломжгүй байна. «Татах» товчийг дарна уу.</p>
+            <p className="p-6 m-0">{t('PDF-ийг энд харуулах боломжгүй байна. «Татах» товчийг дарна уу.')}</p>
           </object>
         ) : kind === 'video' ? (
           <video src={url} controls preload="metadata" className="w-full rounded-lg bg-black" aria-label={qr.title || fileName} onError={() => setPreviewFailed(true)} />
         ) : (
           <audio src={url} controls preload="metadata" className="w-full" aria-label={qr.title || fileName} onError={() => setPreviewFailed(true)} />
         )}
-        {url && <p className="hint m-0">Аюулгүй байдлын үүднээс холбоос 10 минут хүчинтэй. Дууссан бол хуудсаа дахин ачаална уу.</p>}
+        {url && <p className="hint m-0">{t('Аюулгүй байдлын үүднээс холбоос 10 минут хүчинтэй. Дууссан бол хуудсаа дахин ачаална уу.')}</p>}
       </main>
       <MadeWith show={qr.badge} />
     </div>

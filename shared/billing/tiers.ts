@@ -6,9 +6,11 @@
  */
 import { STATIC_TYPES, type QrType } from '../qr/payloads.js';
 
+import { t } from '../i18n';
+import { translated } from '../i18n';
 export type PlanCode = 'free' | 'basic' | 'business';
 export const PLAN_ORDER: readonly PlanCode[] = ['free', 'basic', 'business'];
-export const PLAN_NAMES: Record<PlanCode, string> = { free: 'Үнэгүй', basic: 'Энгийн', business: 'Бизнес' };
+export const PLAN_NAMES: Record<PlanCode, string> = translated({ free: 'Үнэгүй', basic: 'Энгийн', business: 'Бизнес' });
 
 export type Feature =
   | 'organize' // folders and tags
@@ -19,7 +21,7 @@ export type Feature =
   | 'once_per_device'
   | 'utm';
 
-export const FEATURE_NAMES: Record<Feature, string> = {
+export const FEATURE_NAMES: Record<Feature, string> = translated({
   organize: 'Хавтас, шошго',
   scan_limits: 'Уншилтын хязгаар, дуусах огноо',
   password: 'Нууц үгтэй QR',
@@ -27,7 +29,7 @@ export const FEATURE_NAMES: Record<Feature, string> = {
   routing: 'Ухаалаг чиглүүлэлт',
   once_per_device: 'Нэг төхөөрөмж нэг удаа',
   utm: 'UTM',
-};
+});
 
 const FREE_TYPES: readonly QrType[] = [...STATIC_TYPES, 'url', 'vcard', 'file'];
 const BASIC_TYPES: readonly QrType[] = [...FREE_TYPES, 'app', 'event', 'bio', 'feedback'];
@@ -69,12 +71,12 @@ export function planForFeature(feature: Feature): PlanCode {
 
 /** "«Энгийн» багцаас эхэлнэ" style note for a locked type or feature. */
 export function lockedMessage(what: string, plan: PlanCode): string {
-  return `${what} ${PLAN_NAMES[plan]} багцаас эхэлнэ.`;
+  return t('{what} {plan} багцаас эхэлнэ.', { what, plan: PLAN_NAMES[plan] });
 }
 
 /** One line on what a plan adds, for the plan picker. */
-export const PLAN_SUMMARY: Record<PlanCode, string> = {
+export const PLAN_SUMMARY: Record<PlanCode, string> = translated({
   free: 'Холбоос, нэрийн хуудас, файл; 14 хоног засна',
   basic: '+ Апп, арга хэмжээ, мини вэб, санал; хавтас, хязгаар, нууц үг',
   business: 'Бүх төрөл; дэлгэрэнгүй статистик, ухаалаг чиглүүлэлт, UTM',
-};
+});

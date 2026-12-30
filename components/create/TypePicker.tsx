@@ -6,6 +6,7 @@ import { Section } from './Field';
 import { LockNote } from './PlanLock';
 import { PLAN_NAMES, planAllowsType, planForType, type PlanCode } from '../../shared/billing/tiers';
 
+import { t } from '../../shared/i18n';
 export function TypePicker({
   value,
   onChange,
@@ -52,7 +53,7 @@ export function TypePicker({
 
   if (!locked && folded && visible.length > 1) {
     return (
-      <Section id="s1" step={1} title="Төрөл">
+      <Section id="s1" step={1} title={t('Төрөл')}>
         <div className="cq-type-sum">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>
             <path d={cur.icon} />
@@ -60,12 +61,12 @@ export function TypePicker({
           <span className="flex flex-col min-w-0 flex-1">
             <span className="font-semibold">{cur.label}</span>
             <span className="text-[13px] text-muted">
-              {cur.desc}. {dyn ? 'Засварлах боломжтой QR.' : 'Шууд кодлогдох QR.'}
+              {cur.desc}. {dyn ? t('Засварлах боломжтой QR.') : t('Шууд кодлогдох QR.')}
             </span>
           </span>
           <button type="button" className="btn btn-s" onClick={unfold}>
             <Icon name="edit" size={16} />
-            Төрөл солих
+            {t('Төрөл солих')}
           </button>
         </div>
       </Section>
@@ -73,15 +74,15 @@ export function TypePicker({
   }
 
   return (
-    <Section id="s1" step={1} title={locked ? 'Төрөл' : 'Төрөл сонгох'}>
+    <Section id="s1" step={1} title={locked ? t('Төрөл') : t('Төрөл сонгох')}>
       <div ref={listRef} className="contents" onKeyDown={() => { pointerPick.current = false; }}>
-      {locked && <p className="hint" style={{ marginTop: -8 }}>Хадгалсан QR-ын төрлийг солих боломжгүй.</p>}
+      {locked && <p className="hint" style={{ marginTop: -8 }}>{t('Хадгалсан QR-ын төрлийг солих боломжгүй.')}</p>}
       {!locked && visible.length === 0 && (
         <p role="alert" className="cq-alert cq-alert-danger">
-          Танд QR үүсгэх төрөл зөвшөөрөгдөөгүй байна. Админд хандана уу.
+          {t('Танд QR үүсгэх төрөл зөвшөөрөгдөөгүй байна. Админд хандана уу.')}
         </p>
       )}
-      {anyPlanLocked && <LockNote text="Түгжээтэй төрлүүдийг ашиглахын тулд багцаа ахиулна уу." />}
+      {anyPlanLocked && <LockNote text={t('Түгжээтэй төрлүүдийг ашиглахын тулд багцаа ахиулна уу.')} />}
       {GROUPS.map((label, gi) => {
         const items = visible.filter((t) => t.group === gi);
         if (!items.length) return null;
@@ -89,31 +90,31 @@ export function TypePicker({
           <fieldset key={label} className="cq-fieldset">
             <legend className="cq-legend">{label}</legend>
             <div className="cq-type-grid">
-              {items.map((t) => (
-                <label className="opt" key={t.id} onPointerUp={() => { pointerPick.current = true; }} style={planLocked(t.id) ? { opacity: 0.6 } : undefined}>
+              {items.map((def) => (
+                <label className="opt" key={def.id} onPointerUp={() => { pointerPick.current = true; }} style={planLocked(def.id) ? { opacity: 0.6 } : undefined}>
                   <input
                     type="radio"
                     name="qrtype"
-                    value={t.id}
-                    checked={t.id === value}
-                    onChange={() => pick(t.id)}
-                    disabled={locked || planLocked(t.id)}
-                    aria-describedby={`td-${t.id}`}
+                    value={def.id}
+                    checked={def.id === value}
+                    onChange={() => pick(def.id)}
+                    disabled={locked || planLocked(def.id)}
+                    aria-describedby={`td-${def.id}`}
                   />
                   <span className="opt-b">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', marginTop: 2 }}>
-                      <path d={t.icon} />
+                      <path d={def.icon} />
                     </svg>
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                      <span style={{ fontWeight: 600 }}>{t.label}</span>
-                      <span id={`td-${t.id}`} style={{ fontSize: 13, color: 'var(--color-muted)', lineHeight: 1.4 }}>
-                        {t.desc}.{' '}
-                        {planLocked(t.id) ? (
+                      <span style={{ fontWeight: 600 }}>{def.label}</span>
+                      <span id={`td-${def.id}`} style={{ fontSize: 13, color: 'var(--color-muted)', lineHeight: 1.4 }}>
+                        {def.desc}.{' '}
+                        {planLocked(def.id) ? (
                           <span style={{ fontWeight: 600, color: 'var(--color-ink-2)', fontSize: 12 }}>
-                            {PLAN_NAMES[planForType(t.id)]} багцаас
+                            {t('{v} багцаас', { v: PLAN_NAMES[planForType(def.id)] })}
                           </span>
                         ) : (
-                          <span style={{ fontWeight: 600, color: t.dyn ? 'var(--color-primary-hover)' : 'var(--color-ink-2)', fontSize: 12 }}>{t.dyn ? 'Засварлах боломжтой' : 'Шууд кодлогдоно'}</span>
+                          <span style={{ fontWeight: 600, color: def.dyn ? 'var(--color-primary-hover)' : 'var(--color-ink-2)', fontSize: 12 }}>{def.dyn ? t('Засварлах боломжтой') : t('Шууд кодлогдоно')}</span>
                         )}
                       </span>
                     </span>
@@ -127,15 +128,15 @@ export function TypePicker({
       </div>
       <div className="cq-kind-grid">
         <div className={dyn ? 'cq-kind cq-kind-on' : 'cq-kind'}>
-          <p style={{ fontWeight: 700, color: 'var(--color-primary-hover)' }}>Засварлах боломжтой QR</p>
+          <p style={{ fontWeight: 700, color: 'var(--color-primary-hover)' }}>{t('Засварлах боломжтой QR')}</p>
           <p style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>
-            Кодод богино холбоос бичигдэнэ. Хэвлэсний дараа ч очих хаягийг солих, уншилт тоолох, нууц үг, хугацаа, хязгаар тавих боломжтой. Уншуулахад интернэт хэрэгтэй.
+            {t('Кодод богино холбоос бичигдэнэ. Хэвлэсний дараа ч очих хаягийг солих, уншилт тоолох, нууц үг, хугацаа, хязгаар тавих боломжтой. Уншуулахад интернэт хэрэгтэй.')}
           </p>
         </div>
         <div className={!dyn ? 'cq-kind cq-kind-static-on' : 'cq-kind'}>
-          <p style={{ fontWeight: 700, color: 'var(--color-ink-2)' }}>Шууд кодлогдох QR</p>
+          <p style={{ fontWeight: 700, color: 'var(--color-ink-2)' }}>{t('Шууд кодлогдох QR')}</p>
           <p style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>
-            Мэдээлэл кодод шууд бичигдэнэ. Интернэтгүй ажиллана, гэхдээ хэвлэсний дараа өөрчлөх, уншилт тоолох, хамгаалалт тавих боломжгүй.
+            {t('Мэдээлэл кодод шууд бичигдэнэ. Интернэтгүй ажиллана, гэхдээ хэвлэсний дараа өөрчлөх, уншилт тоолох, хамгаалалт тавих боломжгүй.')}
           </p>
         </div>
       </div>

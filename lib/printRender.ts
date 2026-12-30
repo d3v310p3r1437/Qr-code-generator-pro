@@ -32,6 +32,7 @@ import {
   saveBlob,
 } from './qrRender';
 
+import { t } from '../shared/i18n';
 export const PX_PER_MM = 10;
 
 const INK = '#15171C';
@@ -51,7 +52,7 @@ function newCanvas(w: number, h: number): { canvas: HTMLCanvasElement; ctx: Canv
   canvas.width = Math.round(w);
   canvas.height = Math.round(h);
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new QrRenderError('render_failed', 'Хэвлэх хуудсыг үүсгэж чадсангүй.');
+  if (!ctx) throw new QrRenderError('render_failed', t('Хэвлэх хуудсыг үүсгэж чадсангүй.'));
   return { canvas, ctx };
 }
 
@@ -129,7 +130,7 @@ export async function renderFramedCanvas(data: string, style: QrStyle, frame: Fr
 
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new QrRenderError('render_failed', 'Зураг үүсгэж чадсангүй.'))), 'image/png'),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new QrRenderError('render_failed', t('Зураг үүсгэж чадсангүй.')))), 'image/png'),
   );
 }
 
@@ -168,7 +169,7 @@ function whitePage(wMm: number, hMm: number) {
 
 async function stickerPage(data: string, style: QrStyle, opts: PrintOptions, label: string): Promise<HTMLCanvasElement> {
   const grid = stickerSheet(opts.stickerMm, opts.frame);
-  if (grid.perPage === 0) throw new QrRenderError('render_failed', 'Наалтын хэмжээ хуудсанд багтахгүй байна.');
+  if (grid.perPage === 0) throw new QrRenderError('render_failed', t('Наалтын хэмжээ хуудсанд багтахгүй байна.'));
   const panel = await renderFramedCanvas(data, style, opts.frame, label, Math.round(grid.cellW * PX_PER_MM));
   const { canvas, ctx } = whitePage(A4.w, A4.h);
   const cut = 1.5 * PX_PER_MM;
@@ -192,7 +193,7 @@ async function tentFace(data: string, style: QrStyle, opts: PrintOptions, label:
   const textX = px + panel.width + TENT.gap * K;
   const textW = canvas.width - textX - TENT.margin * K;
   const titleEnd = await drawParagraph(ctx, title, { x: textX, y: py + 4 * K, maxWidth: textW, px: 9 * K, weight: 700, color: INK, maxLines: 4, align: 'left' });
-  await drawParagraph(ctx, PRINT_HINT, { x: textX, y: titleEnd + 5 * K, maxWidth: textW, px: Math.round(4.5 * K), weight: 500, color: MUTED, maxLines: 3, align: 'left' });
+  await drawParagraph(ctx, t(PRINT_HINT), { x: textX, y: titleEnd + 5 * K, maxWidth: textW, px: Math.round(4.5 * K), weight: 500, color: MUTED, maxLines: 3, align: 'left' });
   return canvas;
 }
 
@@ -235,14 +236,14 @@ async function flyerPage(data: string, style: QrStyle, opts: PrintOptions, label
   const ph = panel.height * scale;
   const py = y + 6 * K + Math.max(0, (room - ph) / 2);
   ctx.drawImage(panel, (canvas.width - pw) / 2, py, pw, ph);
-  await drawParagraph(ctx, PRINT_HINT, { x: canvas.width / 2, y: py + ph + 5 * K, maxWidth: contentW, px: Math.round(4.5 * K), weight: 500, color: MUTED, maxLines: 2, align: 'center' });
+  await drawParagraph(ctx, t(PRINT_HINT), { x: canvas.width / 2, y: py + ph + 5 * K, maxWidth: contentW, px: Math.round(4.5 * K), weight: 500, color: MUTED, maxLines: 2, align: 'center' });
   return canvas;
 }
 
 function rowData(row: QrRow): string {
   const data = qrDataForRow(row);
-  if (!data) throw new QrRenderError('no_data', 'Энэ QR-ын мэдээлэл олдсонгүй.');
-  if (qrModuleCount(data, errorCorrectionFor(!!row.style?.logoSrc)) === null) throw new QrRenderError('too_long', 'Мэдээлэл хэт урт тул код үүсэхгүй.');
+  if (!data) throw new QrRenderError('no_data', t('Энэ QR-ын мэдээлэл олдсонгүй.'));
+  if (qrModuleCount(data, errorCorrectionFor(!!row.style?.logoSrc)) === null) throw new QrRenderError('too_long', t('Мэдээлэл хэт урт тул код үүсэхгүй.'));
   return data;
 }
 

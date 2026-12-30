@@ -7,6 +7,7 @@ import { Dialog } from './ui/Dialog';
 import { dateInputToEndOfDayIso, isoToDateInput, TYPE_LABELS } from './qrMeta';
 import { BusyMark } from './ui/Spinner';
 
+import { t } from '../shared/i18n';
 interface Props {
   open: boolean;
   /** null = create a new user */
@@ -51,14 +52,14 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
     e.preventDefault();
     const fe: Errors = {};
     if (creating) {
-      if (!isEmail(email.trim())) fe.email = 'Имэйл хаяг буруу байна.';
-      if (password.length < 8) fe.password = 'Нууц үг 8-аас доошгүй тэмдэгттэй байна.';
+      if (!isEmail(email.trim())) fe.email = t('Имэйл хаяг буруу байна.');
+      if (password.length < 8) fe.password = t('Нууц үг 8-аас доошгүй тэмдэгттэй байна.');
     }
     const n = Number(limit);
-    if (!Number.isInteger(n) || n < 0 || n > 100000) fe.qr_limit = 'QR кодын хязгаарыг 0-ээс 100 000 хүртэлх бүхэл тоогоор бичнэ үү.';
+    if (!Number.isInteger(n) || n < 0 || n > 100000) fe.qr_limit = t('QR кодын хязгаарыг 0-ээс 100 000 хүртэлх бүхэл тоогоор бичнэ үү.');
     const exp = expires ? dateInputToEndOfDayIso(expires) : null;
-    if (expires && !exp) fe.expires_at = 'Огноо буруу байна.';
-    if (types.length === 0) fe.allowed_qr_types = 'Дор хаяж нэг төрөл сонгоно уу.';
+    if (expires && !exp) fe.expires_at = t('Огноо буруу байна.');
+    if (types.length === 0) fe.allowed_qr_types = t('Дор хаяж нэг төрөл сонгоно уу.');
     setErrors(fe);
     if (Object.keys(fe).length) {
       const firstKey = (['email', 'password', 'qr_limit', 'expires_at', 'allowed_qr_types'] as const).find((k) => fe[k]);
@@ -86,7 +87,7 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
           if (err.fields[k]) next[k] = err.fields[k];
         }
       }
-      if (err instanceof ApiError && err.code === 'conflict') next.email = 'Энэ имэйлээр бүртгэл аль хэдийн байна.';
+      if (err instanceof ApiError && err.code === 'conflict') next.email = t('Энэ имэйлээр бүртгэл аль хэдийн байна.');
       setErrors(next);
     } finally {
       setBusy(false);
@@ -103,51 +104,51 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
       busy={busy}
       wide
       initialFocusRef={firstRef}
-      title={creating ? 'Шинэ хэрэглэгч бүртгэх' : 'Хэрэглэгчийн эрх засах'}
-      description={creating ? 'Хэрэглэгч энэ имэйл, нууц үгээр нэвтэрнэ. Нууц үгийг түүнд тусад нь дамжуулна уу.' : user?.email}
+      title={creating ? t('Шинэ хэрэглэгч бүртгэх') : t('Хэрэглэгчийн эрх засах')}
+      description={creating ? t('Хэрэглэгч энэ имэйл, нууц үгээр нэвтэрнэ. Нууц үгийг түүнд тусад нь дамжуулна уу.') : user?.email}
     >
       <form id={`${id}-form`} onSubmit={submit} noValidate className="flex flex-col gap-4">
         {creating && (
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             <div>
-              <label className="lbl" htmlFor={`${id}-email`}>Имэйл</label>
+              <label className="lbl" htmlFor={`${id}-email`}>{t('Имэйл')}</label>
               <input ref={firstRef} id={`${id}-email`} className="in" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={errors.email ? true : undefined} aria-describedby={desc('email')} />
               {errors.email && <p id={`${id}-email-e`} className="err">{errors.email}</p>}
             </div>
             <div>
-              <label className="lbl" htmlFor={`${id}-password`}>Анхны нууц үг</label>
+              <label className="lbl" htmlFor={`${id}-password`}>{t('Анхны нууц үг')}</label>
               <PasswordInput id={`${id}-password`} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={desc('password', 'h')} />
-              <p id={`${id}-password-h`} className="hint">8-аас доошгүй тэмдэгт.</p>
+              <p id={`${id}-password-h`} className="hint">{t('8-аас доошгүй тэмдэгт.')}</p>
               {errors.password && <p id={`${id}-password-e`} className="err">{errors.password}</p>}
             </div>
           </div>
         )}
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
           <div>
-            <label className="lbl" htmlFor={`${id}-role`}>Эрх</label>
+            <label className="lbl" htmlFor={`${id}-role`}>{t('Эрх')}</label>
             <select id={`${id}-role`} className="in" value={role} onChange={(e) => setRole(e.target.value as 'user' | 'admin')} disabled={!creating && user?.id === selfId} aria-describedby={!creating && user?.id === selfId ? `${id}-role-h` : undefined}>
-              <option value="user">Хэрэглэгч</option>
-              <option value="admin">Админ</option>
+              <option value="user">{t('Хэрэглэгч')}</option>
+              <option value="admin">{t('Админ')}</option>
             </select>
-            {!creating && user?.id === selfId && <p id={`${id}-role-h`} className="hint">Өөрийн эрхийг өөрчлөх боломжгүй.</p>}
+            {!creating && user?.id === selfId && <p id={`${id}-role-h`} className="hint">{t('Өөрийн эрхийг өөрчлөх боломжгүй.')}</p>}
           </div>
           <div>
-            <label className="lbl" htmlFor={`${id}-qr_limit`}>QR кодын хязгаар</label>
+            <label className="lbl" htmlFor={`${id}-qr_limit`}>{t('QR кодын хязгаар')}</label>
             <input ref={creating ? undefined : firstRef} id={`${id}-qr_limit`} className="in" type="number" min={0} max={100000} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} aria-invalid={errors.qr_limit ? true : undefined} aria-describedby={desc('qr_limit')} />
             {errors.qr_limit && <p id={`${id}-qr_limit-e`} className="err">{errors.qr_limit}</p>}
           </div>
           <div>
-            <label className="lbl" htmlFor={`${id}-expires_at`}>Эрх дуусах огноо</label>
+            <label className="lbl" htmlFor={`${id}-expires_at`}>{t('Эрх дуусах огноо')}</label>
             <input id={`${id}-expires_at`} className="in" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} aria-invalid={errors.expires_at ? true : undefined} aria-describedby={desc('expires_at', 'h')} />
-            <p id={`${id}-expires_at-h`} className="hint">Хоосон бол хугацаагүй. Тухайн өдрийн 23:59 хүртэл (Улаанбаатарын цагаар).</p>
+            <p id={`${id}-expires_at-h`} className="hint">{t('Хоосон бол хугацаагүй. Тухайн өдрийн 23:59 хүртэл (Улаанбаатарын цагаар).')}</p>
             {errors.expires_at && <p id={`${id}-expires_at-e`} className="err">{errors.expires_at}</p>}
           </div>
         </div>
         <fieldset className="border-0 m-0 p-0 min-w-0" aria-describedby={errors.allowed_qr_types ? `${id}-allowed_qr_types-e` : undefined}>
-          <legend className="lbl p-0">Үүсгэж болох QR төрөл</legend>
+          <legend className="lbl p-0">{t('Үүсгэж болох QR төрөл')}</legend>
           <div className="flex flex-wrap gap-2 mb-2">
-            <button id={`${id}-allowed_qr_types`} type="button" className="btn btn-s btn-sm" onClick={() => setTypes([...ALL_TYPES])}>Бүгдийг сонгох</button>
-            <button type="button" className="btn btn-s btn-sm" onClick={() => setTypes([])}>Бүгдийг болих</button>
+            <button id={`${id}-allowed_qr_types`} type="button" className="btn btn-s btn-sm" onClick={() => setTypes([...ALL_TYPES])}>{t('Бүгдийг сонгох')}</button>
+            <button type="button" className="btn btn-s btn-sm" onClick={() => setTypes([])}>{t('Бүгдийг болих')}</button>
           </div>
           <div className="grid gap-x-4 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
             {ALL_TYPES.map((t) => (
@@ -161,10 +162,10 @@ export function EditUserModal({ open, user, selfId, onClose, onSaved }: Props) {
         </fieldset>
         <div role="alert">{errors.form && <p className="err m-0">{errors.form}</p>}</div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>Болих</button>
+          <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>{t('Болих')}</button>
           <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
             {busy && <BusyMark />}
-            {busy ? 'Хадгалж байна…' : creating ? 'Бүртгэх' : 'Хадгалах'}
+            {busy ? t('Хадгалж байна…') : creating ? t('Бүртгэх') : t('Хадгалах')}
           </button>
         </div>
       </form>

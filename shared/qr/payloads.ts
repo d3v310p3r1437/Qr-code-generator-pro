@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Pure builders for every payload this app puts into a QR code or serves
  * behind a dynamic QR link. Shared by the browser (preview) and the server
@@ -89,7 +90,7 @@ export function normalizePhone(input: string | null | undefined): string | null 
 
 export function buildTelPayload(phone: string): string {
   const normalized = normalizePhone(phone);
-  if (!normalized) throw new PayloadError('phone', 'Утасны дугаар буруу байна');
+  if (!normalized) throw new PayloadError('phone', t('Утасны дугаар буруу байна'));
   return `tel:${normalized}`;
 }
 
@@ -113,17 +114,17 @@ export function escapeWifi(value: string): string {
 
 export function buildWifiPayload(content: WifiContent): string {
   const ssid = content.ssid ?? '';
-  if (!ssid) throw new PayloadError('ssid', 'Wi-Fi сүлжээний нэрийг бичнэ үү');
+  if (!ssid) throw new PayloadError('ssid', t('Wi-Fi сүлжээний нэрийг бичнэ үү'));
   if (ssid.length > 32 && new TextEncoder().encode(ssid).length > 32) {
-    throw new PayloadError('ssid', 'Wi-Fi сүлжээний нэр 32 байтаас урт байна');
+    throw new PayloadError('ssid', t('Wi-Fi сүлжээний нэр 32 байтаас урт байна'));
   }
   const enc: WifiEncryption = content.encryption === 'WEP' || content.encryption === 'nopass' ? content.encryption : 'WPA';
   let out = `WIFI:T:${enc};S:${escapeWifi(ssid)};`;
   if (enc !== 'nopass') {
     const pw = content.password ?? '';
-    if (!pw) throw new PayloadError('password', 'Wi-Fi нууц үгийг бичнэ үү');
+    if (!pw) throw new PayloadError('password', t('Wi-Fi нууц үгийг бичнэ үү'));
     if (enc === 'WPA' && (pw.length < 8 || pw.length > 63)) {
-      throw new PayloadError('password', 'WPA нууц үг 8-63 тэмдэгт байна');
+      throw new PayloadError('password', t('WPA нууц үг 8-63 тэмдэгт байна'));
     }
     out += `P:${escapeWifi(pw)};`;
   }
@@ -136,8 +137,8 @@ export function buildWifiPayload(content: WifiContent): string {
 // ---------------------------------------------------------------------------
 
 export function buildTextPayload(text: string): string {
-  if (!text || !text.trim()) throw new PayloadError('text', 'Текстээ бичнэ үү');
-  if ([...text].length > TEXT_MAX) throw new PayloadError('text', `Текст ${TEXT_MAX} тэмдэгтээс урт байна`);
+  if (!text || !text.trim()) throw new PayloadError('text', t('Текстээ бичнэ үү'));
+  if ([...text].length > TEXT_MAX) throw new PayloadError('text', t('Текст {TEXT_MAX} тэмдэгтээс урт байна', { TEXT_MAX }));
   return text;
 }
 
@@ -212,7 +213,7 @@ export function buildVCard(content: VCardContent): string {
   const last = clean(content.lastName);
   const org = clean(content.organization);
   const fn = [first, last].filter(Boolean).join(' ') || org;
-  if (!fn) throw new PayloadError('firstName', 'Нэрээ бичнэ үү');
+  if (!fn) throw new PayloadError('firstName', t('Нэрээ бичнэ үү'));
 
   const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
   lines.push(`N:${escapeText(last)};${escapeText(first)};;;`);
@@ -224,21 +225,21 @@ export function buildVCard(content: VCardContent): string {
   if (title) lines.push(`TITLE:${escapeText(title)}`);
 
   const mobile = normalizePhone(content.personalPhone);
-  if (clean(content.personalPhone) && !mobile) throw new PayloadError('personalPhone', 'Гар утасны дугаар буруу байна');
+  if (clean(content.personalPhone) && !mobile) throw new PayloadError('personalPhone', t('Гар утасны дугаар буруу байна'));
   if (mobile) lines.push(`TEL;TYPE=CELL,VOICE:${mobile}`);
   const work = normalizePhone(content.phone);
-  if (clean(content.phone) && !work) throw new PayloadError('phone', 'Ажлын утасны дугаар буруу байна');
+  if (clean(content.phone) && !work) throw new PayloadError('phone', t('Ажлын утасны дугаар буруу байна'));
   if (work) lines.push(`TEL;TYPE=WORK,VOICE:${work}`);
 
   const email = clean(content.email);
   if (email) {
-    if (!isEmail(email)) throw new PayloadError('email', 'Имэйл хаяг буруу байна');
+    if (!isEmail(email)) throw new PayloadError('email', t('Имэйл хаяг буруу байна'));
     lines.push(`EMAIL;TYPE=INTERNET,PREF:${email}`);
   }
   const website = clean(content.website);
   if (website) {
     const url = normalizeHttpUrl(website);
-    if (!url) throw new PayloadError('website', 'Вэб хаяг буруу байна');
+    if (!url) throw new PayloadError('website', t('Вэб хаяг буруу байна'));
     lines.push(`URL:${url}`);
   }
   const address = clean(content.address);
@@ -324,13 +325,13 @@ export function icsUtc(date: Date): string {
 
 export function buildICalendar(content: EventContent, opts: { uid: string; now?: Date }): string {
   const title = clean(content.title);
-  if (!title) throw new PayloadError('title', 'Арга хэмжээний нэрийг бичнэ үү');
+  if (!title) throw new PayloadError('title', t('Арга хэмжээний нэрийг бичнэ үү'));
   const tz = content.tz && isValidTimeZone(content.tz) ? content.tz : DEFAULT_TZ;
   const start = parseDateTimeInZone(content.startDate, tz);
-  if (!start) throw new PayloadError('startDate', 'Эхлэх цаг буруу байна');
+  if (!start) throw new PayloadError('startDate', t('Эхлэх цаг буруу байна'));
   const end = parseDateTimeInZone(content.endDate, tz);
-  if (!end) throw new PayloadError('endDate', 'Дуусах цаг буруу байна');
-  if (end.getTime() <= start.getTime()) throw new PayloadError('endDate', 'Дуусах цаг эхлэх цагаас хойш байна');
+  if (!end) throw new PayloadError('endDate', t('Дуусах цаг буруу байна'));
+  if (end.getTime() <= start.getTime()) throw new PayloadError('endDate', t('Дуусах цаг эхлэх цагаас хойш байна'));
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -593,27 +594,27 @@ export function scanChecks(opts: {
   const out: ScanCheck[] = [];
   const cr = contrastRatio(opts.fg, opts.bg);
   const crs = `${cr.toFixed(1).replace('.', ',')}:1`;
-  if (cr >= 4.5) out.push({ level: 0, text: `Өнгөний ялгарал сайн (${crs}).` });
-  else if (cr >= 3) out.push({ level: 1, text: `Өнгөний ялгарал сул (${crs}). Кодын өнгийг бараан болговол найдвартай уншигдана.` });
-  else out.push({ level: 2, text: `Өнгөний ялгарал хэт бага (${crs}). Ихэнх утас уншиж чадахгүй.` });
+  if (cr >= 4.5) out.push({ level: 0, text: t('Өнгөний ялгарал сайн ({crs}).', { crs }) });
+  else if (cr >= 3) out.push({ level: 1, text: t('Өнгөний ялгарал сул ({crs}). Кодын өнгийг бараан болговол найдвартай уншигдана.', { crs }) });
+  else out.push({ level: 2, text: t('Өнгөний ялгарал хэт бага ({crs}). Ихэнх утас уншиж чадахгүй.', { crs }) });
   if (relativeLuminance(opts.fg) > relativeLuminance(opts.bg)) {
-    out.push({ level: 1, text: 'Цайвар код бараан дэвсгэр дээр байна. Зарим уншигч урвуу өнгийг танихгүй.' });
+    out.push({ level: 1, text: t('Цайвар код бараан дэвсгэр дээр байна. Зарим уншигч урвуу өнгийг танихгүй.') });
   }
   if (opts.logo) {
-    if (opts.logoPct > LOGO_MAX_RATIO * 100) out.push({ level: 2, text: `Лого хэт том (${opts.logoPct}%). ${LOGO_MAX_RATIO * 100}%-иас бага болгоно уу.` });
-    else out.push({ level: 0, text: `Лого ${opts.logoPct}%, алдаа засах түвшин H.` });
+    if (opts.logoPct > LOGO_MAX_RATIO * 100) out.push({ level: 2, text: t('Лого хэт том ({logoPct}%). {v}%-иас бага болгоно уу.', { logoPct: opts.logoPct, v: LOGO_MAX_RATIO * 100 }) });
+    else out.push({ level: 0, text: t('Лого {logoPct}%, алдаа засах түвшин H.', { logoPct: opts.logoPct }) });
   }
-  out.push({ level: 0, text: `Эргэн тойронд ${QUIET_ZONE_MODULES} модулийн цагаан зай үлдсэн.` });
+  out.push({ level: 0, text: t('Эргэн тойронд {QUIET_ZONE_MODULES} модулийн цагаан зай үлдсэн.', { QUIET_ZONE_MODULES }) });
   if (opts.corners !== 'square') {
-    out.push({ level: 1, text: 'Дугуй булантай кодыг зарим уншигч танихгүй байж магадгүй. Хэвлэхээс өмнө 2-3 утсаар туршина уу.' });
+    out.push({ level: 1, text: t('Дугуй булантай кодыг зарим уншигч танихгүй байж магадгүй. Хэвлэхээс өмнө 2-3 утсаар туршина уу.') });
   }
   if (opts.dots === 'dots') {
-    out.push({ level: 1, text: 'Дугуй цэгтэй кодыг сул уншигч алдаж уншиж болно. Хэвлэхээс өмнө 2-3 утсаар туршина уу, эсвэл «Дөрвөлжин»/«Зөөлөн» цэг сонгоно уу.' });
+    out.push({ level: 1, text: t('Дугуй цэгтэй кодыг сул уншигч алдаж уншиж болно. Хэвлэхээс өмнө 2-3 утсаар туршина уу, эсвэл «Дөрвөлжин»/«Зөөлөн» цэг сонгоно уу.') });
   }
-  if (opts.modules === null) out.push({ level: 2, text: 'Мэдээлэл хэт урт тул код үүсэхгүй. Текстээ богиносгоно уу.' });
+  if (opts.modules === null) out.push({ level: 2, text: t('Мэдээлэл хэт урт тул код үүсэхгүй. Текстээ богиносгоно уу.') });
   else if (opts.modules > 45) {
-    out.push({ level: 1, text: `Код нягт байна (${opts.modules}×${opts.modules}). ${minPrintCm(opts.modules).toString().replace('.', ',')} см-ээс жижиг хэвлэхгүй байна уу.` });
-  } else out.push({ level: 0, text: `Нягтрал хэвийн (${opts.modules}×${opts.modules} модуль).` });
+    out.push({ level: 1, text: t('Код нягт байна ({modules}×{modules}). {replace} см-ээс жижиг хэвлэхгүй байна уу.', { modules: opts.modules, replace: minPrintCm(opts.modules).toString().replace('.', ',') }) });
+  } else out.push({ level: 0, text: t('Нягтрал хэвийн ({modules}×{modules} модуль).', { modules: opts.modules }) });
   return out;
 }
 

@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
 import { httpsUrl, PublicError, PublicLoading, useTitle, MadeWith } from './PublicBits';
 
+import { t } from '../../shared/i18n';
 /**
  * The picture of one scan of an "image sequence" code. /r/{id} counts the scan,
  * picks the picture and sends the visitor here with a 30-minute token in ?t=.
@@ -23,7 +24,7 @@ export default function SequencePage() {
   if (loading || !qr) return <PublicLoading />;
 
   const url = httpsUrl(qr.image?.url);
-  const heading = content.heading || qr.title || 'Зураг';
+  const heading = content.heading || qr.title || t('Зураг');
   let downloadUrl: string | null = null;
   if (url) {
     const u = new URL(url);
@@ -39,7 +40,7 @@ export default function SequencePage() {
           {downloadUrl && (
             <a className="btn btn-p" href={downloadUrl} rel="noopener noreferrer">
               <Icon name="download" />
-              Хадгалах
+              {t('Хадгалах')}
             </a>
           )}
         </div>
@@ -60,7 +61,7 @@ export default function SequencePage() {
               }}
             />
             {content.caption && <p className="m-0 text-ink-2 whitespace-pre-line">{content.caption}</p>}
-            <p className="hint m-0">Энэ зураг таны уншуулсанд зориулагдсан. Хуудсыг дахин нээхэд мөн энэ зураг харагдана.</p>
+            <p className="hint m-0">{t('Энэ зураг таны уншуулсанд зориулагдсан. Хуудсыг дахин нээхэд мөн энэ зураг харагдана.')}</p>
           </>
         ) : (
           <div role="status" className="card p-8 flex flex-col items-center gap-3 text-center">
@@ -69,8 +70,8 @@ export default function SequencePage() {
             </span>
             <p className="m-0">
               {token
-                ? 'Энэ холбоосын хугацаа дууссан байна. Зургаа харахын тулд QR кодыг утасныхаа камераар дахин уншуулна уу.'
-                : 'Зураг харахын тулд QR кодыг утасныхаа камераар уншуулна уу.'}
+                ? t('Энэ холбоосын хугацаа дууссан байна. Зургаа харахын тулд QR кодыг утасныхаа камераар дахин уншуулна уу.')
+                : t('Зураг харахын тулд QR кодыг утасныхаа камераар уншуулна уу.')}
             </p>
           </div>
         )}

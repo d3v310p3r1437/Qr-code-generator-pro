@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 
+import { t } from '../../shared/i18n';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -111,7 +112,7 @@ export interface ConfirmDialogProps {
 }
 
 /** Yes/no dialog. Focus starts on Cancel so Enter never destroys anything by accident. */
-export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = 'Болих', danger, onConfirm, onClose, error }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = t('Болих'), danger, onConfirm, onClose, error }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = React.useState(false);
 
@@ -142,7 +143,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
             {cancelLabel}
           </button>
           <button type="button" className={`btn ${danger ? 'btn-d' : 'btn-p'}`} onClick={confirm} disabled={busy} aria-busy={busy}>
-            {busy ? 'Түр хүлээнэ үү…' : confirmLabel}
+            {busy ? t('Түр хүлээнэ үү…') : confirmLabel}
           </button>
         </>
       }

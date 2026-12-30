@@ -1,6 +1,7 @@
 import type { QrType } from '../../shared/qr/payloads';
 import type { CornersStyle, DotsStyle } from '../../lib/apiTypes';
 
+import { translated } from '../../shared/i18n';
 /** SVG path data for the type icons (from the approved design). */
 export const ICONS = {
   link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
@@ -34,7 +35,7 @@ export interface TypeDef {
   icon: string;
 }
 
-export const TYPES: TypeDef[] = [
+export const TYPES: TypeDef[] = translated([
   { id: 'url', group: 0, label: 'Вэб холбоос', desc: 'Вэб хуудас, бүртгэлийн маяг', dyn: true, icon: ICONS.link },
   { id: 'bio', group: 0, label: 'Мини вэб', desc: 'Танилцуулга ба холбоосууд нэг хуудсанд', dyn: true, icon: ICONS.page },
   { id: 'file', group: 0, label: 'Файл, зураг', desc: 'PDF, зураг, бичлэг', dyn: true, icon: ICONS.file },
@@ -50,15 +51,15 @@ export const TYPES: TypeDef[] = [
   { id: 'feedback', group: 2, label: 'Санал, үнэлгээ', desc: 'Одоор үнэлж, сэтгэгдэл үлдээнэ', dyn: true, icon: ICONS.star },
   { id: 'vcard_bulk', group: 3, label: 'Нэрийн хуудас', desc: 'Олон ажилтныг Excel-ээр нэг дор', dyn: true, icon: ICONS.sheet },
   { id: 'phone_bulk', group: 3, label: 'Утасны дугаар', desc: 'Олон дугаарыг Excel-ээр нэг дор', dyn: false, icon: ICONS.sheet },
-];
+]);
 
-export const GROUPS = ['Холбоос ба хуудас', 'Хүн, холбоо барих', 'Мэдээлэл', 'Олноор нь үүсгэх'] as const;
+export const GROUPS = translated(['Холбоос ба хуудас', 'Хүн, холбоо барих', 'Мэдээлэл', 'Олноор нь үүсгэх'] as const);
 
 export function typeDef(id: QrType): TypeDef {
   return TYPES.find((t) => t.id === id) ?? TYPES[0];
 }
 
-export const NOTES: Partial<Record<QrType, string>> = {
+export const NOTES: Partial<Record<QrType, string>> = translated({
   bio: 'Уншуулахад таны мини вэб хуудас нээгдэнэ.',
   file: 'Уншуулахад таны файл нээгдэнэ.',
   app: 'Утасны төрлөөс хамааран App Store эсвэл Google Play нээгдэнэ.',
@@ -70,7 +71,7 @@ export const NOTES: Partial<Record<QrType, string>> = {
   menu: 'Уншуулахад цэс зочны утасны хэлээр нээгдэнэ. Үнэ, «Дууссан» тэмдгийг хэвлэлтгүйгээр шинэчилнэ.',
   vcard_bulk: 'Мөр бүрт тусдаа богино холбоос үүснэ. Зураг дээр эхний мөрийн жишээ.',
   phone_bulk: 'Мөр бүрийн дугаар кодод шууд бичигдэнэ. Зураг дээр эхний мөрийн жишээ.',
-};
+});
 
 export interface Preset {
   id: string;
@@ -80,7 +81,7 @@ export interface Preset {
 }
 
 /** The 8 fixed colour presets (all ≥ 4.5:1). */
-export const PRESETS: Preset[] = [
+export const PRESETS: Preset[] = translated([
   { id: 'classic', name: 'Сонгодог', fg: '#000000', bg: '#ffffff' },
   { id: 'ink', name: 'Бараан', fg: '#1e293b', bg: '#ffffff' },
   { id: 'blue', name: 'Хөх', fg: '#1d4ed8', bg: '#f0f9ff' },
@@ -89,24 +90,24 @@ export const PRESETS: Preset[] = [
   { id: 'violet', name: 'Нил ягаан', fg: '#6d28d9', bg: '#f5f3ff' },
   { id: 'rose', name: 'Улаан', fg: '#be123c', bg: '#fff1f2' },
   { id: 'teal', name: 'Далайн', fg: '#0f766e', bg: '#f0fdfa' },
-];
+]);
 
-export const DOT_OPTIONS: { id: DotsStyle; label: string }[] = [
+export const DOT_OPTIONS: { id: DotsStyle; label: string }[] = translated([
   { id: 'square', label: 'Дөрвөлжин' },
   { id: 'dots', label: 'Дугуй' },
   { id: 'rounded', label: 'Зөөлөн' },
-];
+]);
 
-export const CORNER_OPTIONS: { id: CornersStyle; label: string }[] = [
+export const CORNER_OPTIONS: { id: CornersStyle; label: string }[] = translated([
   { id: 'square', label: 'Дөрвөлжин' },
   { id: 'extra-rounded', label: 'Зөөлөн' },
   { id: 'dot', label: 'Дугуй' },
-];
+]);
 
 /** Used when the AI caption service is not available. */
-export const FALLBACK_CAPTIONS = ['Уншуулаад бүртгүүлээрэй', 'Утсаараа уншуулж хөтөлбөрөө аваарай', 'Дэлгэрэнгүйг эндээс үзнэ үү'];
+export const FALLBACK_CAPTIONS = translated(['Уншуулаад бүртгүүлээрэй', 'Утсаараа уншуулж хөтөлбөрөө аваарай', 'Дэлгэрэнгүйг эндээс үзнэ үү']);
 
-export const TIME_ZONES: { id: string; label: string }[] = [
+export const TIME_ZONES: { id: string; label: string }[] = translated([
   { id: 'Asia/Ulaanbaatar', label: 'Улаанбаатар (UTC+8)' },
   { id: 'Asia/Hovd', label: 'Ховд (UTC+7)' },
   { id: 'Asia/Shanghai', label: 'Бээжин (UTC+8)' },
@@ -117,7 +118,7 @@ export const TIME_ZONES: { id: string; label: string }[] = [
   { id: 'Europe/London', label: 'Лондон (UTC+0/+1)' },
   { id: 'America/New_York', label: 'Нью-Йорк (UTC−5/−4)' },
   { id: 'UTC', label: 'UTC' },
-];
+]);
 
 export const FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const LOGO_MAX_BYTES = 1024 * 1024;

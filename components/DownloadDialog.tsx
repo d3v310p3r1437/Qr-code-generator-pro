@@ -18,14 +18,15 @@ import {
 import { errorCorrectionFor } from '../shared/qr/payloads';
 import { qrDataForRow, qrModuleCount } from '../lib/qrRender';
 
+import { t, translated } from '../shared/i18n';
 type Format = 'png' | 'svg' | 'pdf' | 'print';
 
-const FORMATS: { id: Format; label: string; hint: string }[] = [
+const FORMATS: { id: Format; label: string; hint: string }[] = translated([
   { id: 'png', label: 'PNG зураг', hint: 'Вэб, мессеж, баримт бичигт. «Scan me» хүрээ нэмж болно.' },
   { id: 'svg', label: 'SVG', hint: 'Хэвлэлд. Хэдэн ч томруулсан ч тод.' },
   { id: 'pdf', label: 'PDF', hint: 'Шууд хэвлэхэд бэлэн хуудас.' },
   { id: 'print', label: 'Хэвлэх загвар', hint: 'Наалтын хуудас, ширээний карт, флаер.' },
-];
+]);
 
 const SIZES = [512, 1024, 2048];
 
@@ -71,20 +72,20 @@ function FilePreview({ row, frame, label, sheet }: { row: QrRow; frame: FrameId;
     <figure className="m-0 flex flex-col items-center gap-2 rounded-xl bg-paper p-4">
       <div className="grid place-items-center w-[180px] min-h-[180px]">
         {src ? (
-          <img src={src} alt={frame === 'none' ? 'Татах кодны урьдчилсан харагдац' : `«${text}» бичигтэй хүрээтэй кодны урьдчилсан харагдац`} className="max-w-full h-auto max-h-[240px] object-contain" />
+          <img src={src} alt={frame === 'none' ? t('Татах кодны урьдчилсан харагдац') : t('«{text}» бичигтэй хүрээтэй кодны урьдчилсан харагдац', { text })} className="max-w-full h-auto max-h-[240px] object-contain" />
         ) : failed ? (
-          <span className="text-[13px] text-muted text-center">Урьдчилж харуулж чадсангүй. Татахад нөлөөлөхгүй.</span>
+          <span className="text-[13px] text-muted text-center">{t('Урьдчилж харуулж чадсангүй. Татахад нөлөөлөхгүй.')}</span>
         ) : (
           <span className="block w-[160px] h-[160px] rounded-lg bg-line/60 motion-safe:animate-pulse" aria-hidden="true" />
         )}
       </div>
-      <figcaption className="text-[13px] text-muted">{sheet ? 'Хуудсан дээрх нэг код ингэж харагдана' : 'Урьдчилсан харагдац'}</figcaption>
+      <figcaption className="text-[13px] text-muted">{sheet ? t('Хуудсан дээрх нэг код ингэж харагдана') : t('Урьдчилсан харагдац')}</figcaption>
     </figure>
   );
 }
 
 function mm(n: number): string {
-  return `${(Math.round(n * 10) / 10).toString().replace('.', ',')} мм`;
+  return t('{replace} мм', { replace: (Math.round(n * 10) / 10).toString().replace('.', ',') });
 }
 
 export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: () => void }) {
@@ -127,10 +128,10 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
       } else {
         await downloadQrLazy(row, format, format === 'png' ? px : undefined);
       }
-      toast.success(`«${row.title}» татагдлаа`);
+      toast.success(t('«{title}» татагдлаа', { title: row.title }));
       onClose();
     } catch {
-      setError('Файлыг үүсгэж чадсангүй. Дахин оролдоно уу.');
+      setError(t('Файлыг үүсгэж чадсангүй. Дахин оролдоно уу.'));
     } finally {
       setBusy(false);
     }
@@ -141,13 +142,13 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
       open={!!row}
       onClose={onClose}
       busy={busy}
-      title="QR код татах"
-      description={row ? `«${row.title}». Файлын төрөл, хүрээгээ сонгоно уу.` : undefined}
+      title={t('QR код татах')}
+      description={row ? t('«{title}». Файлын төрөл, хүрээгээ сонгоно уу.', { title: row.title }) : undefined}
       footer={
         <>
-          <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>Болих</button>
+          <button type="button" className="btn btn-s" onClick={onClose} disabled={busy}>{t('Болих')}</button>
           <button type="button" className="btn btn-p" onClick={run} disabled={busy} aria-busy={busy}>
-            {busy ? 'Бэлтгэж байна…' : 'Татах'}
+            {busy ? t('Бэлтгэж байна…') : t('Татах')}
           </button>
         </>
       }
@@ -155,7 +156,7 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
       {row && <FilePreview row={row} frame={activeFrame} label={label} sheet={isPrint} />}
 
       <fieldset className="border-0 m-0 p-0 min-w-0">
-        <legend className="lbl p-0">Файлын төрөл</legend>
+        <legend className="lbl p-0">{t('Файлын төрөл')}</legend>
         <div className="grid gap-2">
           {FORMATS.map((f) => (
             <label key={f.id} className="opt">
@@ -171,7 +172,7 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
 
       {isPrint && (
         <div>
-          <label className="lbl" htmlFor={`${name}-tpl`}>Загвар</label>
+          <label className="lbl" htmlFor={`${name}-tpl`}>{t('Загвар')}</label>
           <select id={`${name}-tpl`} className="in" value={template} onChange={(e) => setTemplate(e.target.value as PrintTemplateId)}>
             {PRINT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
@@ -181,17 +182,17 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
 
       {isPrint && template === 'stickers' && (
         <div>
-          <label className="lbl" htmlFor={`${name}-st`}>Наалтын өргөн</label>
+          <label className="lbl" htmlFor={`${name}-st`}>{t('Наалтын өргөн')}</label>
           <select id={`${name}-st`} className="in" value={stickerMm} onChange={(e) => setStickerMm(Number(e.target.value))}>
-            {STICKER_SIZES_MM.map((s) => <option key={s} value={s}>{s} мм</option>)}
+            {STICKER_SIZES_MM.map((s) => <option key={s} value={s}>{t('{s} мм', { s })}</option>)}
           </select>
-          <p className="hint">Нэг A4 хуудсанд {perSheet} наалт.</p>
+          <p className="hint">{t('Нэг A4 хуудсанд {perSheet} наалт.', { perSheet })}</p>
         </div>
       )}
 
       {showFrame && (
         <div>
-          <label className="lbl" htmlFor={`${name}-fr`}>Хүрээ</label>
+          <label className="lbl" htmlFor={`${name}-fr`}>{t('Хүрээ')}</label>
           <select id={`${name}-fr`} className="in" value={frame} onChange={(e) => setFrame(e.target.value as FrameId)}>
             {FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
@@ -200,7 +201,7 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
 
       {showFrame && frame !== 'none' && (
         <div>
-          <label className="lbl" htmlFor={`${name}-lb`}>Хүрээн дээрх бичиг</label>
+          <label className="lbl" htmlFor={`${name}-lb`}>{t('Хүрээн дээрх бичиг')}</label>
           <input
             id={`${name}-lb`}
             className="in"
@@ -209,26 +210,25 @@ export function DownloadDialog({ row, onClose }: { row: QrRow | null; onClose: (
             placeholder={defaultLabel}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <p className="hint">Хоосон үлдээвэл «{defaultLabel}» гэж бичнэ. {LABEL_MAX} тэмдэгт хүртэл.</p>
+          <p className="hint">{t('Хоосон үлдээвэл «{defaultLabel}» гэж бичнэ. {LABEL_MAX} тэмдэгт хүртэл.', { defaultLabel, LABEL_MAX })}</p>
         </div>
       )}
 
       {format === 'png' && (
         <div>
-          <label className="lbl" htmlFor={`${name}-px`}>{frame !== 'none' ? 'Өргөн' : 'Хэмжээ'}</label>
+          <label className="lbl" htmlFor={`${name}-px`}>{frame !== 'none' ? t('Өргөн') : t('Хэмжээ')}</label>
           <select id={`${name}-px`} className="in" value={px} onChange={(e) => setPx(Number(e.target.value))}>
-            {SIZES.map((s) => <option key={s} value={s}>{frame !== 'none' ? `${s} пиксел` : `${s} × ${s} пиксел`}</option>)}
+            {SIZES.map((s) => <option key={s} value={s}>{frame !== 'none' ? t('{s} пиксел', { s }) : t('{s} × {s} пиксел', { s })}</option>)}
           </select>
         </div>
       )}
 
       {sizeCheck && !sizeCheck.ok && (
         <p role="status" className="err m-0">
-          Код {mm(sizeCheck.qrMm)} болж хэвлэгдэнэ. Найдвартай уншуулахад дор хаяж {mm(sizeCheck.minMm)} хэрэгтэй.
-          {template === 'stickers' && (safeSticker ? ` ${safeSticker} мм-ийн наалт сонгоно уу.` : ' Илүү том загвар сонгоно уу.')}
+          {t('Код {mm} болж хэвлэгдэнэ. Найдвартай уншуулахад дор хаяж {mm2} хэрэгтэй.{v}', { mm: mm(sizeCheck.qrMm), mm2: mm(sizeCheck.minMm), v: template === 'stickers' && (safeSticker ? t(' {safeSticker} мм-ийн наалт сонгоно уу.', { safeSticker }) : t(' Илүү том загвар сонгоно уу.')) })}
         </p>
       )}
-      {sizeCheck && sizeCheck.ok && <p className="hint m-0">Код {mm(sizeCheck.qrMm)} болж хэвлэгдэнэ. Хэвлэсний дараа 2–3 утсаар туршина уу.</p>}
+      {sizeCheck && sizeCheck.ok && <p className="hint m-0">{t('Код {mm} болж хэвлэгдэнэ. Хэвлэсний дараа 2–3 утсаар туршина уу.', { mm: mm(sizeCheck.qrMm) })}</p>}
 
       {error && <p role="alert" className="err m-0">{error}</p>}
     </Dialog>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useBootHold } from '../../lib/bootSplash';
 
+import { t } from '../../shared/i18n';
 /*
  * «Уни туяа» loading mark, built on the Toono logo: the QR finder square stays
  * still, the 12 roof poles (уни) light up one after another around the roof ring.
@@ -66,7 +67,7 @@ export function BusyMark({ size = 16 }: { size?: number }) {
  * Loading indicator with a text label for screen readers. The mark fades in
  * after 0.4 s, so quick loads show nothing at all.
  */
-export function Spinner({ label = 'Ачаалж байна…', size = 40 }: { label?: string; size?: number }) {
+export function Spinner({ label = t('Ачаалж байна…'), size = 40 }: { label?: string; size?: number }) {
   return (
     <span role="status" className="inline-flex items-center gap-3 text-ink-2">
       <span className="tn-wait inline-flex">

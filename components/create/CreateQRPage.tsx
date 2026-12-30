@@ -63,6 +63,7 @@ import { QrPreview } from './QrPreview';
 import { INCOMPLETE, ProofPreview, STATUS, type StatusInfo, type SummaryItem } from './ProofPreview';
 import { isAccountExpired } from '../billingMeta';
 
+import { t, tr } from '../../shared/i18n';
 export type CreateQRPageProps = { me: Me; mode: 'create' } | { me: Me; mode: 'edit'; qrId: string };
 
 type Phase = 'editing' | 'saving' | 'saved';
@@ -299,11 +300,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     const e: FieldErrors = {};
     if (isBulk) {
       if (bulk.fatal) e['f-bulk'] = bulk.fatal;
-      else if (!bulk.items.length) e['f-bulk'] = 'Excel файлаа оруулна уу.';
+      else if (!bulk.items.length) e['f-bulk'] = t('Excel файлаа оруулна уу.');
     } else {
-      const t = title.trim();
-      if (!t) e['f-title'] = 'QR-ын нэрийг бичнэ үү.';
-      else if (t.length > 120) e['f-title'] = 'Нэр 120 тэмдэгтээс ихгүй байна.';
+      const name = title.trim();
+      if (!name) e['f-title'] = t('QR-ын нэрийг бичнэ үү.');
+      else if (name.length > 120) e['f-title'] = t('Нэр 120 тэмдэгтээс ихгүй байна.');
       Object.assign(e, built.errors);
       if (builtProt) Object.assign(e, builtProt.errors);
     }
@@ -356,13 +357,13 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   const payloadNote = useMemo(() => {
     if (!dynamic) {
       if (isBulk) return NOTES.phone_bulk ?? '';
-      return 'Мэдээлэл кодод шууд бичигдсэн. Хэвлэсний дараа өөрчлөх боломжгүй.';
+      return t('Мэдээлэл кодод шууд бичигдсэн. Хэвлэсний дараа өөрчлөх боломжгүй.');
     }
     if (type === 'url') {
-      const u = (built.content as { url?: string } | null)?.url ?? 'таны оруулсан';
-      return `Хадгалахад жинхэнэ богино холбоос үүснэ. Уншуулахад ${u} хаяг руу шилжинэ. Хаягийг дараа нь сольсон ч хэвлэсэн код хэвээр ажиллана.`;
+      const u = (built.content as { url?: string } | null)?.url ?? t('таны оруулсан');
+      return t('Хадгалахад жинхэнэ богино холбоос үүснэ. Уншуулахад {u} хаяг руу шилжинэ. Хаягийг дараа нь сольсон ч хэвлэсэн код хэвээр ажиллана.', { u });
     }
-    return `Хадгалахад жинхэнэ богино холбоос үүснэ. ${NOTES[type] ?? ''}`.trim();
+    return t('Хадгалахад жинхэнэ богино холбоос үүснэ. {v}', { v: NOTES[type] ?? '' }).trim();
   }, [dynamic, isBulk, type, built.content]);
 
   // -------------------------------------------------------------------------
@@ -398,13 +399,13 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   }
 
   function imageErrorText(e: unknown): string {
-    const why = e instanceof ApiError ? mapError(e) : e instanceof Error && e.message && e.message !== 'no_data' ? e.message : 'Дахин оролдоно уу.';
-    return `QR код хадгалагдсан ч зургийг хадгалж чадсангүй. ${why}`;
+    const why = e instanceof ApiError ? mapError(e) : e instanceof Error && e.message && e.message !== 'no_data' ? e.message : t('Дахин оролдоно уу.');
+    return t('QR код хадгалагдсан ч зургийг хадгалж чадсангүй. {why}', { why });
   }
 
   async function runImageStep(row: QrRow) {
     setImageError('');
-    setProgress({ label: 'QR зургийг хадгалж байна', done: 0, total: 1, cancellable: false });
+    setProgress({ label: t('QR зургийг хадгалж байна'), done: 0, total: 1, cancellable: false });
     try {
       const updated = await makeImage(row);
       setSavedRow(updated);
@@ -419,7 +420,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setImageError('');
-    setProgress({ label: 'QR зургуудыг хадгалж байна', done: 0, total: rows.length, cancellable: true });
+    setProgress({ label: t('QR зургуудыг хадгалж байна'), done: 0, total: rows.length, cancellable: true });
     const results = await runPool(rows, POOL, (row) => makeImage(row), {
       signal: ctrl.signal,
       onSettled: (done) => setProgress((p) => (p ? { ...p, done } : p)),
@@ -437,9 +438,9 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     setBulkOutcome((o) => (o ? { ...o, created: o.created.map((row) => updated.get(row.id) ?? row) } : o));
     if (failed || skipped) {
       const parts = [];
-      if (failed) parts.push(`${failed} кодын зургийг хадгалж чадсангүй`);
-      if (skipped) parts.push(`${skipped} кодын зургийг зогсоосон`);
-      setImageError(`QR кодууд үүссэн. ${parts.join(', ')}. Жагсаалтаас татахад код зөв гарна; зургийг дахин хадгалж болно.`);
+      if (failed) parts.push(t('{failed} кодын зургийг хадгалж чадсангүй', { failed }));
+      if (skipped) parts.push(t('{skipped} кодын зургийг зогсоосон', { skipped }));
+      setImageError(t('QR кодууд үүссэн. {join}. Жагсаалтаас татахад код зөв гарна; зургийг дахин хадгалж болно.', { join: parts.join(', ') }));
     }
   }
 
@@ -482,7 +483,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     setTried(true);
     setApiError('');
     if (anyBusy) {
-      setApiError('Файл хуулагдаж дуусахыг хүлээнэ үү.');
+      setApiError(t('Файл хуулагдаж дуусахыг хүлээнэ үү.'));
       return;
     }
     const errs: FieldErrors = { ...errors };
@@ -593,7 +594,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       else if (savedRow) await downloadQr(savedRow, format, px);
       else if (!dynamic && complete && !blocking) await downloadData(data, cleanStyle(style), title.trim() || 'qr', format, px);
     } catch (e) {
-      setDlError(e instanceof Error && e.message ? `Татаж чадсангүй: ${e.message}` : 'Татаж чадсангүй. Дахин оролдоно уу.');
+      setDlError(e instanceof Error && e.message ? t('Татаж чадсангүй: {message}', { message: e.message }) : t('Татаж чадсангүй. Дахин оролдоно уу.'));
     } finally {
       setDlBusy(false);
     }
@@ -603,7 +604,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     const { default: JSZip } = await import('jszip');
     const zip = new JSZip();
     const used = new Set<string>();
-    setProgress({ label: 'ZIP файл бэлтгэж байна', done: 0, total: rows.length, cancellable: false });
+    setProgress({ label: t('ZIP файл бэлтгэж байна'), done: 0, total: rows.length, cancellable: false });
     try {
       const results = await runPool(rows, POOL, (row) => renderRowFile(row, format, px), {
         onSettled: (done) => setProgress((p) => (p ? { ...p, done } : p)),
@@ -621,7 +622,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       const failed = results.filter((r) => !r || !r.ok).length;
       const blob = await zip.generateAsync({ type: 'blob' });
       await saveBlob(blob, `${safeFileName(typeLabelForZip(type))}.zip`);
-      if (failed) setDlError(`${failed} кодыг ZIP-д оруулж чадсангүй.`);
+      if (failed) setDlError(t('{failed} кодыг ZIP-д оруулж чадсангүй.', { failed }));
     } finally {
       setProgress(null);
     }
@@ -668,12 +669,12 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     return (
       <div className="cq-page" aria-busy={loadState === 'loading'}>
         <Link to="/dashboard" className="nav-link hidden md:inline-block">
-          ← Миний QR кодууд
+          {t('← Миний QR кодууд')}
         </Link>
-        {loadState === 'loading' && <PageLoader label="QR кодыг ачаалж байна…" />}
+        {loadState === 'loading' && <PageLoader label={t('QR кодыг ачаалж байна…')} />}
         {loadState === 'notfound' && (
           <p role="alert" className="cq-alert cq-alert-danger">
-            Энэ QR код олдсонгүй эсвэл танд засах эрх алга.
+            {t('Энэ QR код олдсонгүй эсвэл танд засах эрх алга.')}
           </p>
         )}
         {loadState === 'error' && (
@@ -693,32 +694,32 @@ export default function CreateQRPage(props: CreateQRPageProps) {
   const bulkCount = bulk.items.length;
   const saveLabel =
     phase === 'saving'
-      ? 'Хадгалж байна…'
+      ? t('Хадгалж байна…')
       : isBulk
         ? bulkCount
-          ? `${bulkCount} QR код үүсгэх`
-          : 'Эхлээд Excel файлаа оруулна уу'
+          ? t('{bulkCount} QR код үүсгэх', { bulkCount })
+          : t('Эхлээд Excel файлаа оруулна уу')
         : isEdit
-          ? 'Өөрчлөлтийг хадгалах'
-          : 'Хадгалах';
+          ? t('Өөрчлөлтийг хадгалах')
+          : t('Хадгалах');
   const saveDisabled = phase !== 'editing' || quotaFull || expired || typeLocked || (isBulk && !bulkCount);
   const saveHint = expired
-    ? 'Эрхийн хугацаа дууссан тул хадгалах боломжгүй. «Миний багц» хэсгээс сунгана уу.'
+    ? t('Эрхийн хугацаа дууссан тул хадгалах боломжгүй. «Миний багц» хэсгээс сунгана уу.')
     : typeLocked
-    ? `«${typeDef(type).label}» төрөл ${PLAN_NAMES[planForType(type)]} багцаас эхэлнэ. «Миний багц» хэсгээс багцаа ахиулна уу.`
+    ? t('«{label}» төрөл {v} багцаас эхэлнэ. «Миний багц» хэсгээс багцаа ахиулна уу.', { label: typeDef(type).label, v: PLAN_NAMES[planForType(type)] })
     : quotaFull
-    ? 'Динамик QR кодын хязгаартаа хүрсэн байна. «Миний багц» хэсгээс багцаа ахиулна уу.'
+    ? t('Динамик QR кодын хязгаартаа хүрсэн байна. «Миний багц» хэсгээс багцаа ахиулна уу.')
     : anyBusy
-      ? 'Файл хуулагдаж дуусахыг хүлээнэ үү.'
+      ? t('Файл хуулагдаж дуусахыг хүлээнэ үү.')
       : '';
 
-  const dlLabel = isBulk ? 'Бүгдийг ZIP-ээр татах' : `${format.toUpperCase()} татах`;
+  const dlLabel = isBulk ? t('Бүгдийг ZIP-ээр татах') : t('{toUpperCase} татах', { toUpperCase: format.toUpperCase() });
   const dlDisabled = isBulk ? !bulkOutcome || bulkOutcome.created.length === 0 : !savedRow && (dynamic || !complete || blocking);
   const dlHint = isBulk
-    ? 'Кодууд үүссэний дараа бүгдийг нэг ZIP файлаар татна.'
+    ? t('Кодууд үүссэний дараа бүгдийг нэг ZIP файлаар татна.')
     : dynamic
-      ? 'Засварлах боломжтой кодыг хадгалсны дараа татна. Ингэснээр кодонд жинхэнэ богино холбоос орно.'
-      : 'Шууд кодлогдох тул одоо ч татаж болно. Хадгалбал жагсаалтаас дахин татахад хялбар.';
+      ? t('Засварлах боломжтой кодыг хадгалсны дараа татна. Ингэснээр кодонд жинхэнэ богино холбоос орно.')
+      : t('Шууд кодлогдох тул одоо ч татаж болно. Хадгалбал жагсаалтаас дахин татахад хялбар.');
 
   const savedInfo = (() => {
     if (phase !== 'saved') return null;
@@ -726,19 +727,19 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       const n = bulkOutcome?.created.length ?? 0;
       const errs = bulkOutcome?.errors ?? [];
       return {
-        heading: `${n} QR код үүслээ`,
-        note: errs.length ? `${errs.length} мөрийг үүсгэж чадсангүй.` : 'Кодууд таны жагсаалтад нэмэгдлээ.',
+        heading: t('{n} QR код үүслээ', { n }),
+        note: errs.length ? t('{count} мөрийг үүсгэж чадсангүй.', { count: errs.length }) : t('Кодууд таны жагсаалтад нэмэгдлээ.'),
         listHref: '/dashboard',
         onAnother: startAnother,
         imageError,
         onRetryImage: imageError ? retryImages : undefined,
         extra: errs.length ? (
           <details>
-            <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>Үүсээгүй мөрүүд</summary>
+            <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('Үүсээгүй мөрүүд')}</summary>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
               {errs.map((er) => (
                 <li key={er.index}>
-                  {(bulk.items[er.index]?.row ?? er.index + 2)}-р мөр: {er.message}
+                  {t('{row}-р мөр: {message}', { row: bulk.items[er.index]?.row ?? er.index + 2, message: tr(er.message) })}
                 </li>
               ))}
             </ul>
@@ -750,24 +751,24 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     if (!row) return null;
     const link = dynamicQrUrl(origin, row.id);
     return {
-      heading: `«${row.title}» хадгалагдлаа`,
+      heading: t('«{title}» хадгалагдлаа', { title: row.title }),
       note: dynamic
-        ? 'Кодонд доорх богино холбоос бичигдсэн. Очих хаяг, хамгаалалтыг хүссэн үедээ засахад хэвлэсэн код хэвээрээ ажиллана.'
+        ? t('Кодонд доорх богино холбоос бичигдсэн. Очих хаяг, хамгаалалтыг хүссэн үедээ засахад хэвлэсэн код хэвээрээ ажиллана.')
         : isEdit
-          ? 'Шинэ код үүслээ. Хуучин хэвлэсэн кодын оронд үүнийг ашиглана уу.'
-          : 'Код таны жагсаалтад нэмэгдлээ.',
+          ? t('Шинэ код үүслээ. Хуучин хэвлэсэн кодын оронд үүнийг ашиглана уу.')
+          : t('Код таны жагсаалтад нэмэгдлээ.'),
       detailHref: `/qr/${row.id}`,
-      detailLabel: isEdit ? 'QR-ын хуудас руу буцах' : 'Дэлгэрэнгүй харах',
+      detailLabel: isEdit ? t('QR-ын хуудас руу буцах') : t('Дэлгэрэнгүй харах'),
       listHref: '/dashboard',
       onAnother: isEdit ? continueEditing : startAnother,
-      anotherLabel: isEdit ? 'Үргэлжлүүлэн засах' : 'Өөр QR үүсгэх',
+      anotherLabel: isEdit ? t('Үргэлжлүүлэн засах') : t('Өөр QR үүсгэх'),
       imageError,
       onRetryImage: imageError ? retryImages : undefined,
       link: dynamic ? link : undefined,
       onCopyLink: dynamic
         ? async () => {
-            if (await copyText(link)) toast.success('Богино холбоос хуулагдлаа');
-            else toast.error('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.');
+            if (await copyText(link)) toast.success(t('Богино холбоос хуулагдлаа'));
+            else toast.error(t('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.'));
           }
         : undefined,
       onMoreFormats: () => setMoreFormats(true),
@@ -780,7 +781,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
       data={deferredData}
       style={deferredStyle}
       size={280}
-      label={`QR кодын урьдчилсан зураг. ${status.l}.`}
+      label={t('QR кодын урьдчилсан зураг. {l}.', { l: status.l })}
       showQuiet={showQuiet}
       dimmed={!complete}
     />
@@ -790,31 +791,31 @@ export default function CreateQRPage(props: CreateQRPageProps) {
     <FieldContext.Provider value={fieldCtx}>
       <div className="cq-page">
         <Link to={isEdit && editId ? `/qr/${editId}` : '/dashboard'} className="nav-link hidden md:inline-block">
-          ← {isEdit ? 'QR-ын хуудас' : 'Миний QR кодууд'}
+          ← {isEdit ? t('QR-ын хуудас') : t('Миний QR кодууд')}
         </Link>
         <header style={{ margin: '12px 0 24px' }}>
           <h1 id="cq-h1" tabIndex={-1} style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25 }}>
-            {isEdit ? 'QR код засах' : 'Шинэ QR код үүсгэх'}
+            {isEdit ? t('QR код засах') : t('Шинэ QR код үүсгэх')}
           </h1>
           <p style={{ color: 'var(--color-muted)', marginTop: 6, maxWidth: 640 }}>
             {isEdit
-              ? 'Өөрчлөлт бүр баруун талын зурагт шууд харагдана. Хадгалах товч дарахад хадгалагдана.'
-              : 'Төрлөө сонгоод агуулгаа оруулна уу. Баруун талын зураг таны өөрчлөлт бүрийг шууд харуулна.'}
+              ? t('Өөрчлөлт бүр баруун талын зурагт шууд харагдана. Хадгалах товч дарахад хадгалагдана.')
+              : t('Төрлөө сонгоод агуулгаа оруулна уу. Баруун талын зураг таны өөрчлөлт бүрийг шууд харуулна.')}
           </p>
           {isEdit && typeLocked && (
             <div className="cq-alert" style={{ marginTop: 12 }}>
-              <LockNote text={`«${typeDef(type).label}» төрөл ${PLAN_NAMES[planForType(type)]} багцаас эхэлнэ. Код уншигдсаар байгаа ч засах боломжгүй.`} />
+              <LockNote text={t('«{label}» төрөл {v} багцаас эхэлнэ. Код уншигдсаар байгаа ч засах боломжгүй.', { label: typeDef(type).label, v: PLAN_NAMES[planForType(type)] })} />
             </div>
           )}
           {quotaFull && (
             <p role="alert" className="cq-alert cq-alert-danger" style={{ marginTop: 12 }}>
-              QR кодын хязгаартаа ({me.qr_limit}) хүрсэн байна. Шинэ код үүсгэхийн тулд хуучнаа устгах эсвэл <Link to="/billing">«Миний багц»</Link> хэсгээс багцаа ахиулна уу.
+              {t('QR кодын хязгаартаа ({qr_limit}) хүрсэн байна. Шинэ код үүсгэхийн тулд хуучнаа устгах эсвэл', { qr_limit: me.qr_limit })}{' '}<Link to="/billing">{t('«Миний багц»')}</Link>{' '}{t('хэсгээс багцаа ахиулна уу.')}
             </p>
           )}
         </header>
         <div className="cq-layout">
           <fieldset className="cq-main cq-fieldset" disabled={phase !== 'editing'} onChange={clearServer}>
-            <legend className="cq-sr">QR кодын тохиргоо</legend>
+            <legend className="cq-sr">{t('QR кодын тохиргоо')}</legend>
             <TypePicker value={type} onChange={setType} allowed={me.allowed_qr_types} locked={isEdit} plan={plan} />
             <ContentForm
               me={me}
@@ -889,30 +890,30 @@ export default function CreateQRPage(props: CreateQRPageProps) {
           />
         </div>
         <DownloadDialog row={moreFormats && phase === 'saved' ? savedRow : null} onClose={() => setMoreFormats(false)} />
-        <div className="cq-mbar" role="region" aria-label="Товч үйлдэл">
+        <div className="cq-mbar" role="region" aria-label={t('Товч үйлдэл')}>
           <div className="cq-mbar-qr" aria-hidden="true">
             <QrPreview data={deferredData} style={deferredStyle} size={52} dimmed={!complete} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 14, fontWeight: 600 }}>{phase === 'saved' ? 'Хадгалагдлаа' : status.l}</p>
+            <p style={{ fontSize: 14, fontWeight: 600 }}>{phase === 'saved' ? t('Хадгалагдлаа') : status.l}</p>
             <a href="#pv-h" className="cq-mbar-link" onClick={(e) => {
               e.preventDefault();
               const h = document.getElementById('pv-h');
               h?.scrollIntoView({ block: 'start' });
               h?.focus();
             }}>
-              Томоор харах
+              {t('Томоор харах')}
             </a>
           </div>
           {phase === 'saved' ? (
             <button type="button" className="btn btn-p" onClick={download} disabled={dlBusy || dlDisabled}>
               {dlBusy && <BusyMark />}
-              Татах
+              {t('Татах')}
             </button>
           ) : (
             <button type="button" className="btn btn-p" onClick={save} disabled={saveDisabled}>
               {phase === 'saving' && <BusyMark />}
-              {phase === 'saving' ? 'Хадгалж байна…' : isBulk ? 'Үүсгэх' : 'Хадгалах'}
+              {phase === 'saving' ? t('Хадгалж байна…') : isBulk ? t('Үүсгэх') : t('Хадгалах')}
             </button>
           )}
         </div>

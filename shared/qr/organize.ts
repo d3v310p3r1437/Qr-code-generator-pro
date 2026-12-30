@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Folders, tags and UTM campaign tags. Shared by the editor, the dashboard
  * filters and the server, so all three clean names the same way.
@@ -35,10 +36,10 @@ export function normalizeTags(input: string | readonly string[] | null | undefin
 
 /** A message when the folder or tags break a limit, else null. */
 export function organizeError(folder: string | null, tags: readonly string[]): { field: 'folder' | 'tags'; message: string } | null {
-  if (folder && folder.length > FOLDER_MAX) return { field: 'folder', message: `Хавтасны нэр ${FOLDER_MAX} тэмдэгтээс ихгүй байна.` };
-  if (tags.length > TAGS_MAX) return { field: 'tags', message: `Шошго ${TAGS_MAX}-аас ихгүй байна.` };
+  if (folder && folder.length > FOLDER_MAX) return { field: 'folder', message: t('Хавтасны нэр {FOLDER_MAX} тэмдэгтээс ихгүй байна.', { FOLDER_MAX }) };
+  if (tags.length > TAGS_MAX) return { field: 'tags', message: t('Шошго {TAGS_MAX}-аас ихгүй байна.', { TAGS_MAX }) };
   const long = tags.find((t) => t.length > TAG_MAX);
-  if (long) return { field: 'tags', message: `«${long.slice(0, 12)}…» шошго ${TAG_MAX} тэмдэгтээс ихгүй байна.` };
+  if (long) return { field: 'tags', message: t('«{slice}…» шошго {TAG_MAX} тэмдэгтээс ихгүй байна.', { slice: long.slice(0, 12), TAG_MAX }) };
   return null;
 }
 

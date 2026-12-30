@@ -5,6 +5,7 @@ import { describedBy, ErrorText, useFieldCtx } from './Field';
 import { detectMime, formatBytes, type FileState } from './helpers';
 import { uploadPrivateFile, UploadError } from './upload';
 
+import { t } from '../../shared/i18n';
 const ACCEPT = Object.keys(FILE_MIME_BY_EXT).map((e) => `.${e}`).join(',');
 
 export function FileField({
@@ -36,15 +37,15 @@ export function FileField({
     setError('');
     const mime = detectMime(f.name, f.type, FILE_MIME_BY_EXT);
     if (!mime) {
-      setError('Энэ төрлийн файлыг хүлээн авахгүй. PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3 эсвэл ZIP оруулна уу.');
+      setError(t('Энэ төрлийн файлыг хүлээн авахгүй. PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3 эсвэл ZIP оруулна уу.'));
       return;
     }
     if (f.size > FILE_MAX_BYTES) {
-      setError(`Файл ${formatBytes(f.size)} байна. 10 MB-аас ихгүй файл оруулна уу.`);
+      setError(t('Файл {formatBytes} байна. 10 MB-аас ихгүй файл оруулна уу.', { formatBytes: formatBytes(f.size) }));
       return;
     }
     if (f.size === 0) {
-      setError('Файл хоосон байна.');
+      setError(t('Файл хоосон байна.'));
       return;
     }
     const path = `${uid}/${qrId}/${storageKeyName(f.name)}`;
@@ -57,8 +58,8 @@ export function FileField({
       await uploadPrivateFile(path, f, mime, setProgress, ctrl.signal);
       onChange({ fileName: f.name, size: f.size, path, mime });
     } catch (e) {
-      if ((e as Error)?.name === 'AbortError') setError('Хуулахыг зогсоолоо.');
-      else setError(e instanceof UploadError ? e.message : 'Файл хуулахад алдаа гарлаа. Дахин оролдоно уу.');
+      if ((e as Error)?.name === 'AbortError') setError(t('Хуулахыг зогсоолоо.'));
+      else setError(e instanceof UploadError ? e.message : t('Файл хуулахад алдаа гарлаа. Дахин оролдоно уу.'));
     } finally {
       setProgress(null);
       onBusy('file', false);
@@ -89,25 +90,25 @@ export function FileField({
           <>
             <p style={{ fontWeight: 600 }}>{file.fileName}</p>
             <p className="hint" style={{ margin: 0 }}>
-              {file.size ? `${formatBytes(file.size)}. ` : ''}Хуулагдсан. Уншуулсан хүнд 10 минутын хугацаатай холбоосоор нээгдэнэ.
+              {t('{v}Хуулагдсан. Уншуулсан хүнд 10 минутын хугацаатай холбоосоор нээгдэнэ.', { v: file.size ? `${formatBytes(file.size)}. ` : '' })}
             </p>
           </>
         ) : (
           <>
-            <p style={{ fontWeight: 600 }}>Файлаа энд чирж оруулна уу</p>
+            <p style={{ fontWeight: 600 }}>{t('Файлаа энд чирж оруулна уу')}</p>
             <p id="f-file-h" className="hint" style={{ margin: 0 }}>
-              PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3, ZIP. 10 MB хүртэл. .exe, .html, .svg зэрэг файлыг хүлээн авахгүй.
+              {t('PDF, Word, Excel, PowerPoint, зураг, бичлэг, MP3, ZIP. 10 MB хүртэл. .exe, .html, .svg зэрэг файлыг хүлээн авахгүй.')}
             </p>
           </>
         )}
         {busy ? (
           <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label htmlFor="f-file-p" style={{ fontSize: 14 }}>
-              «{current}» хуулж байна: {pct}%
+              {t('«{current}» хуулж байна: {pct}%', { current, pct })}
             </label>
             <progress id="f-file-p" max={100} value={pct} style={{ width: '100%' }} />
             <button type="button" className="btn btn-s" onClick={() => abortRef.current?.abort()}>
-              Зогсоох
+              {t('Зогсоох')}
             </button>
           </div>
         ) : (
@@ -119,7 +120,7 @@ export function FileField({
             aria-invalid={fieldError ? true : undefined}
             aria-describedby={describedBy(!file && 'f-file-h', fieldError && 'f-file-e')}
           >
-            {file ? 'Файл солих' : 'Файл сонгох'}
+            {file ? t('Файл солих') : t('Файл сонгох')}
           </button>
         )}
         <input ref={inputRef} type="file" accept={ACCEPT} hidden onChange={(e) => start(e.target.files?.[0])} />

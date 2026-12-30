@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { t } from '../../shared/i18n';
 type Kind = 'info' | 'success' | 'error';
 interface ToastItem { id: number; kind: Kind; text: string }
 
@@ -67,7 +68,7 @@ function ToastView({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
         type="button"
         onClick={() => onDismiss(item.id)}
         className="ml-1 inline-grid place-items-center w-11 h-11 -my-2 -mr-3 rounded-md bg-transparent border-0 text-inherit cursor-pointer hover:bg-current/15"
-        aria-label="Мэдэгдлийг хаах"
+        aria-label={t('Мэдэгдлийг хаах')}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
       </button>

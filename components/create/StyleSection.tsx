@@ -8,6 +8,7 @@ import { formatBytes } from './helpers';
 import { uploadUserImage, UploadError } from './upload';
 import { BusyMark } from '../ui/Spinner';
 
+import { t } from '../../shared/i18n';
 interface SavedStyle {
   id: string;
   name: string;
@@ -79,7 +80,7 @@ export function StyleSection({
       setStoreError('');
       return true;
     } catch {
-      setStoreError('Загварыг энэ хөтөч дээр хадгалж чадсангүй. Хөтчийн санах ой дүүрсэн байж магадгүй.');
+      setStoreError(t('Загварыг энэ хөтөч дээр хадгалж чадсангүй. Хөтчийн санах ой дүүрсэн байж магадгүй.'));
       return false;
     }
   };
@@ -94,7 +95,7 @@ export function StyleSection({
     if (persist([...styles, entry])) {
       setNaming(false);
       setNewName('');
-      setAnnounce(`«${name}» загвар хадгалагдлаа.`);
+      setAnnounce(t('«{name}» загвар хадгалагдлаа.', { name }));
     }
   };
 
@@ -108,7 +109,7 @@ export function StyleSection({
       set({ logoSrc: url, logoSize: style.logoSize ?? 18 });
       setLogoInfo(`${file.name}, ${formatBytes(file.size)}`);
     } catch (e) {
-      setLogoError(e instanceof UploadError ? e.message : 'Лого хуулахад алдаа гарлаа. Дахин оролдоно уу.');
+      setLogoError(e instanceof UploadError ? e.message : t('Лого хуулахад алдаа гарлаа. Дахин оролдоно уу.'));
     } finally {
       setLogoBusy(false);
       onBusy('logo', false);
@@ -121,7 +122,7 @@ export function StyleSection({
       const i = (capIdx + 1) % captions.length;
       setCapIdx(i);
       set({ caption: captions[i] });
-      setAnnounce(`Санал ${i + 1}: ${captions[i]}`);
+      setAnnounce(t('Санал {v}: {v2}', { v: i + 1, v2: captions[i] }));
       return;
     }
     setCapBusy(true);
@@ -133,13 +134,13 @@ export function StyleSection({
       setCaptions(list);
       setCapIdx(0);
       set({ caption: list[0] });
-      setAnnounce(`Санал 1: ${list[0]}. Дахин дарвал дараагийн санал гарна.`);
+      setAnnounce(t('Санал 1: {v}. Дахин дарвал дараагийн санал гарна.', { v: list[0] }));
     } catch (e) {
       if (e instanceof ApiError && (e.code === 'ai_unavailable' || e.status === 503)) {
         setCaptions(FALLBACK_CAPTIONS);
         setCapIdx(0);
         set({ caption: FALLBACK_CAPTIONS[0] });
-        setCapNote('AI санал одоогоор ажиллахгүй байгаа тул бэлэн жишээ санал болголоо.');
+        setCapNote(t('AI санал одоогоор ажиллахгүй байгаа тул бэлэн жишээ санал болголоо.'));
       } else setCapNote(mapError(e));
     } finally {
       setCapBusy(false);
@@ -147,11 +148,11 @@ export function StyleSection({
   };
 
   return (
-    <Section id="s3" step={3} title="Харагдах байдал" gap={22}>
+    <Section id="s3" step={3} title={t('Харагдах байдал')} gap={22}>
       {styles.length > 0 && (
         <div>
           <p id="my-styles" style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-ink-2)', marginBottom: 8 }}>
-            Миний загварууд
+            {t('Миний загварууд')}
           </p>
           <ul aria-labelledby="my-styles" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {styles.map((st) => (
@@ -162,7 +163,7 @@ export function StyleSection({
                   onClick={() => {
                     setStyle((s) => ({ ...s, fgColor: st.fg, bgColor: st.bg, dotsStyle: st.dots, cornersStyle: st.corners }));
                     setPreset('');
-                    setAnnounce(`«${st.name}» загварыг хэрэглэлээ.`);
+                    setAnnounce(t('«{name}» загварыг хэрэглэлээ.', { name: st.name }));
                   }}
                 >
                   <span aria-hidden="true" className="cq-swatch-sm" style={{ background: st.fg, boxShadow: `0 0 0 3px ${st.bg}, 0 0 0 4px var(--color-line-strong)` }} />
@@ -171,9 +172,9 @@ export function StyleSection({
                 <button
                   type="button"
                   className="cq-chip-x"
-                  aria-label={`«${st.name}» загварыг устгах`}
+                  aria-label={t('«{name}» загварыг устгах', { name: st.name })}
                   onClick={() => {
-                    if (persist(styles.filter((x) => x.id !== st.id))) setAnnounce(`«${st.name}» загвар устлаа.`);
+                    if (persist(styles.filter((x) => x.id !== st.id))) setAnnounce(t('«{name}» загвар устлаа.', { name: st.name }));
                     document.getElementById('f-sstart')?.focus();
                   }}
                 >
@@ -188,7 +189,7 @@ export function StyleSection({
       )}
 
       <fieldset className="cq-fieldset">
-        <legend className="cq-legend">Бэлэн өнгө</legend>
+        <legend className="cq-legend">{t('Бэлэн өнгө')}</legend>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
           {PRESETS.map((p) => (
             <label className="opt" key={p.id}>
@@ -211,13 +212,13 @@ export function StyleSection({
       </fieldset>
 
       <div className="cq-grid-200">
-        <ColorField id="c-fg" label="Кодын өнгө" value={style.fgColor} onChange={(fgColor) => { set({ fgColor }); setPreset(''); }} />
-        <ColorField id="c-bg" label="Дэвсгэр өнгө" value={style.bgColor} onChange={(bgColor) => { set({ bgColor }); setPreset(''); }} />
+        <ColorField id="c-fg" label={t('Кодын өнгө')} value={style.fgColor} onChange={(fgColor) => { set({ fgColor }); setPreset(''); }} />
+        <ColorField id="c-bg" label={t('Дэвсгэр өнгө')} value={style.bgColor} onChange={(bgColor) => { set({ bgColor }); setPreset(''); }} />
       </div>
 
       <div className="cq-grid-240">
-        <TileGroup legend="Цэгийн хэлбэр" name="dots" value={style.dotsStyle} options={DOT_OPTIONS} onChange={(dotsStyle) => set({ dotsStyle })} />
-        <TileGroup legend="Булангийн хэлбэр" name="corners" value={style.cornersStyle} options={CORNER_OPTIONS} onChange={(cornersStyle) => set({ cornersStyle })} />
+        <TileGroup legend={t('Цэгийн хэлбэр')} name="dots" value={style.dotsStyle} options={DOT_OPTIONS} onChange={(dotsStyle) => set({ dotsStyle })} />
+        <TileGroup legend={t('Булангийн хэлбэр')} name="corners" value={style.cornersStyle} options={CORNER_OPTIONS} onChange={(cornersStyle) => set({ cornersStyle })} />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -231,20 +232,20 @@ export function StyleSection({
             }
           }}
         >
-          <strong>Төвд лого байрлуулах</strong>
+          <strong>{t('Төвд лого байрлуулах')}</strong>
         </Checkbox>
         {logoOn && (
           <div className="cq-panel">
             <div className="cq-row">
               <button type="button" className="btn btn-s" onClick={() => logoInput.current?.click()} disabled={logoBusy} aria-describedby="f-logo-file-h">
                 {logoBusy && <BusyMark />}
-                {logoBusy ? 'Хуулж байна…' : style.logoSrc ? 'Лого солих' : 'Лого сонгох'}
+                {logoBusy ? t('Хуулж байна…') : style.logoSrc ? t('Лого солих') : t('Лого сонгох')}
               </button>
-              <span style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>{logoInfo || (style.logoSrc ? 'Одоогийн лого' : 'Лого сонгоогүй байна')}</span>
+              <span style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>{logoInfo || (style.logoSrc ? t('Одоогийн лого') : t('Лого сонгоогүй байна'))}</span>
             </div>
             <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => pickLogo(e.target.files?.[0])} />
             <p id="f-logo-file-h" className="hint" style={{ margin: 0 }}>
-              PNG, JPG эсвэл WEBP, 1 MB хүртэл. Тунгалаг дэвсгэртэй дөрвөлжин лого хамгийн сайн.
+              {t('PNG, JPG эсвэл WEBP, 1 MB хүртэл. Тунгалаг дэвсгэртэй дөрвөлжин лого хамгийн сайн.')}
             </p>
             {logoError && (
               <p role="alert" className="err" style={{ margin: 0 }}>
@@ -253,7 +254,7 @@ export function StyleSection({
             )}
             <div>
               <label className="lbl" htmlFor="f-logo">
-                Логоны хэмжээ: {style.logoSize ?? 18}%
+                {t('Логоны хэмжээ: {v}%', { v: style.logoSize ?? 18 })}
               </label>
               <input
                 id="f-logo"
@@ -264,11 +265,11 @@ export function StyleSection({
                 value={style.logoSize ?? 18}
                 onChange={(e) => set({ logoSize: Number(e.target.value) })}
                 aria-describedby="f-logo-h"
-                aria-valuetext={`${style.logoSize ?? 18} хувь`}
+                aria-valuetext={t('{v} хувь', { v: style.logoSize ?? 18 })}
                 style={{ width: '100%', accentColor: 'var(--color-primary)', minHeight: 44 }}
               />
               <p id="f-logo-h" className="hint" style={{ margin: 0 }}>
-                Лого нэмэхэд алдаа засах түвшин автоматаар хамгийн өндөр (H) болно. 22%-иас том лого уншигдахад саад болно.
+                {t('Лого нэмэхэд алдаа засах түвшин автоматаар хамгийн өндөр (H) болно. 22%-иас том лого уншигдахад саад болно.')}
               </p>
             </div>
           </div>
@@ -277,17 +278,17 @@ export function StyleSection({
 
       <div>
         <label className="lbl" htmlFor="f-cap">
-          Кодын доорх бичиг (заавал биш)
+          {t('Кодын доорх бичиг (заавал биш)')}
         </label>
         <div className="cq-row" style={{ gap: 8 }}>
           <input id="f-cap" className="in" value={style.caption ?? ''} onChange={(e) => set({ caption: e.target.value })} maxLength={40} style={{ flex: '1 1 240px' }} aria-describedby="f-cap-h" />
           <button type="button" className="btn btn-s" onClick={nextCaption} disabled={capBusy} aria-describedby="f-cap-h">
             {capBusy && <BusyMark />}
-            {capBusy ? 'Санал авч байна…' : 'AI-аар санал авах'}
+            {capBusy ? t('Санал авч байна…') : t('AI-аар санал авах')}
           </button>
         </div>
         <p id="f-cap-h" className="hint">
-          Жишээ нь: «Уншуулаад бүртгүүлээрэй». 40 тэмдэгт хүртэл. {(style.caption ?? '').length} / 40.
+          {t('Жишээ нь: «Уншуулаад бүртгүүлээрэй». 40 тэмдэгт хүртэл. {length} / 40.', { length: (style.caption ?? '').length })}
         </p>
         {capNote && <p className="hint" role="status">{capNote}</p>}
       </div>
@@ -295,13 +296,13 @@ export function StyleSection({
       <div>
         {!naming ? (
           <button type="button" id="f-sstart" className="btn btn-s" onClick={() => { setNaming(true); requestAnimationFrame(() => document.getElementById('f-sname')?.focus()); }}>
-            Одоогийн загварыг хадгалах
+            {t('Одоогийн загварыг хадгалах')}
           </button>
         ) : (
           <div className="cq-row" style={{ alignItems: 'flex-end', gap: 8 }}>
             <div style={{ flex: '1 1 220px' }}>
               <label className="lbl" htmlFor="f-sname">
-                Загварын нэр
+                {t('Загварын нэр')}
               </label>
               <input
                 id="f-sname"
@@ -315,18 +316,18 @@ export function StyleSection({
                     saveStyle();
                   }
                 }}
-                placeholder="Жишээ нь: Байгууллагын хөх"
+                placeholder={t('Жишээ нь: Байгууллагын хөх')}
               />
             </div>
             <button type="button" className="btn btn-p" onClick={saveStyle}>
-              Хадгалах
+              {t('Хадгалах')}
             </button>
             <button type="button" className="btn btn-s" onClick={() => { setNaming(false); setNewName(''); requestAnimationFrame(() => document.getElementById('f-sstart')?.focus()); }}>
-              Болих
+              {t('Болих')}
             </button>
           </div>
         )}
-        <p className="hint">Өнгө, хэлбэрийг энэ хөтөч дээр хадгална. Лого, бичиг хадгалагдахгүй.</p>
+        <p className="hint">{t('Өнгө, хэлбэрийг энэ хөтөч дээр хадгална. Лого, бичиг хадгалагдахгүй.')}</p>
         {storeError && (
           <p role="alert" className="err">
             {storeError}

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Bank account numbers people transfer to. Shared by the admin form and the
  * server so both accept the same thing: a plain account number (digits, with
@@ -24,14 +25,14 @@ export function ibanChecksumOk(iban: string): boolean {
 /** Null when the value is acceptable, otherwise a Mongolian message for the form. */
 export function bankAccountError(value: string): string | null {
   const v = value.trim().toUpperCase();
-  if (!/^[0-9A-Z][0-9A-Z -]*$/.test(v)) return 'Зөвхөн үсэг, тоо, зай эсвэл зураас бичнэ үү.';
+  if (!/^[0-9A-Z][0-9A-Z -]*$/.test(v)) return t('Зөвхөн үсэг, тоо, зай эсвэл зураас бичнэ үү.');
   const c = compactAccount(v);
   if (c.startsWith('MN')) {
-    if (!/^MN[0-9]{18}$/.test(c)) return 'IBAN нь MN, дараа нь 18 оронтой тоо байна (жишээ нь MN12 0005 0050 1234 5678).';
-    if (!ibanChecksumOk(c)) return 'IBAN-ы шалгах орон таарахгүй байна. Дугаараа дахин шалгана уу.';
+    if (!/^MN[0-9]{18}$/.test(c)) return t('IBAN нь MN, дараа нь 18 оронтой тоо байна (жишээ нь MN12 0005 0050 1234 5678).');
+    if (!ibanChecksumOk(c)) return t('IBAN-ы шалгах орон таарахгүй байна. Дугаараа дахин шалгана уу.');
     return null;
   }
-  if (!/^[0-9]{4,30}$/.test(c)) return 'Дансны дугаар 4–30 оронтой тоо, эсвэл MN-ээр эхэлсэн IBAN байна.';
+  if (!/^[0-9]{4,30}$/.test(c)) return t('Дансны дугаар 4–30 оронтой тоо, эсвэл MN-ээр эхэлсэн IBAN байна.');
   return null;
 }
 

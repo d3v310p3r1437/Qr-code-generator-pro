@@ -7,6 +7,7 @@ import { AppLayout, CenteredPage } from './AppLayout';
 import { PageLoader } from './ui/Spinner';
 import { Icon } from './ui/icons';
 
+import { t } from '../shared/i18n';
 /** Guard for the signed-in app: needs a session and a usable profile (GET /api/me). */
 export function RequireAuth() {
   const { session, loading } = useSession();
@@ -49,11 +50,11 @@ function MeGate() {
     return (
       <CenteredPage>
         <div role="alert" className="card p-7 flex flex-col gap-3">
-          <h1 className="text-[22px] font-bold m-0">Бүртгэлийн мэдээллийг ачаалж чадсангүй</h1>
-          <p className="text-ink-2 m-0">{error ? mapError(error) : 'Системд алдаа гарлаа. Дахин оролдоно уу.'}</p>
+          <h1 className="text-[22px] font-bold m-0">{t('Бүртгэлийн мэдээллийг ачаалж чадсангүй')}</h1>
+          <p className="text-ink-2 m-0">{error ? mapError(error) : t('Системд алдаа гарлаа. Дахин оролдоно уу.')}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-p" onClick={() => refresh()}>Дахин оролдох</button>
-            <button type="button" className="btn btn-s" onClick={() => signOut()}>Гарах</button>
+            <button type="button" className="btn btn-p" onClick={() => refresh()}>{t('Дахин оролдох')}</button>
+            <button type="button" className="btn btn-s" onClick={() => signOut()}>{t('Гарах')}</button>
           </div>
         </div>
       </CenteredPage>
@@ -67,16 +68,16 @@ function AccountProblem({ code }: { code: 'no_profile' | 'account_expired' | 'un
   const navigate = useNavigate();
   const text = {
     no_profile: {
-      title: 'Таны бүртгэл бүрэн үүсээгүй байна',
-      body: 'Энэ имэйлээр нэвтэрсэн ч хэрэглэгчийн эрх үүсээгүй байна. Сайтын админд хандана уу.',
+      title: t('Таны бүртгэл бүрэн үүсээгүй байна'),
+      body: t('Энэ имэйлээр нэвтэрсэн ч хэрэглэгчийн эрх үүсээгүй байна. Сайтын админд хандана уу.'),
     },
     account_expired: {
-      title: 'Таны эрхийн хугацаа дууссан байна',
-      body: 'Шинээр QR код үүсгэх, засах боломжгүй боллоо. Дахин нэвтэрч «Миний багц» хэсгээс эрхээ сунгана уу.',
+      title: t('Таны эрхийн хугацаа дууссан байна'),
+      body: t('Шинээр QR код үүсгэх, засах боломжгүй боллоо. Дахин нэвтэрч «Миний багц» хэсгээс эрхээ сунгана уу.'),
     },
     unauthorized: {
-      title: 'Нэвтрэх хугацаа дууссан',
-      body: 'Дахин нэвтэрнэ үү.',
+      title: t('Нэвтрэх хугацаа дууссан'),
+      body: t('Дахин нэвтэрнэ үү.'),
     },
   }[code];
   return (
@@ -95,7 +96,7 @@ function AccountProblem({ code }: { code: 'no_profile' | 'account_expired' | 'un
             navigate('/login', { replace: true });
           }}
         >
-          Гарах
+          {t('Гарах')}
         </button>
       </div>
     </CenteredPage>
@@ -106,8 +107,8 @@ function ConfigMissing() {
   return (
     <CenteredPage>
       <div role="alert" className="card p-7 flex flex-col gap-3">
-        <h1 className="text-[22px] font-bold m-0">Тохиргоо дутуу байна</h1>
-        <p className="text-ink-2 m-0">{SUPABASE_CONFIG_ERROR} Сайтын админ орчны хувьсагчаа тохируулаад дахин build хийх шаардлагатай.</p>
+        <h1 className="text-[22px] font-bold m-0">{t('Тохиргоо дутуу байна')}</h1>
+        <p className="text-ink-2 m-0">{t('{SUPABASE_CONFIG_ERROR} Сайтын админ орчны хувьсагчаа тохируулаад дахин build хийх шаардлагатай.', { SUPABASE_CONFIG_ERROR })}</p>
       </div>
     </CenteredPage>
   );
@@ -119,8 +120,8 @@ export function RequireAdmin({ children }: { children: React.ReactNode }) {
   if (me?.role !== 'admin') {
     return (
       <div role="alert" className="card p-8 flex flex-col gap-3 items-start">
-        <h1 className="text-[22px] font-bold m-0">Энэ хуудсыг зөвхөн админ үзнэ</h1>
-        <p className="text-ink-2 m-0">Танд энэ хэсэгт хандах эрх алга.</p>
+        <h1 className="text-[22px] font-bold m-0">{t('Энэ хуудсыг зөвхөн админ үзнэ')}</h1>
+        <p className="text-ink-2 m-0">{t('Танд энэ хэсэгт хандах эрх алга.')}</p>
       </div>
     );
   }

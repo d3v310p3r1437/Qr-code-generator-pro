@@ -8,6 +8,7 @@ import { httpsUrl, PublicError, PublicLoading, text, useTitle, MadeWith } from '
 import { hex, readable } from './colors';
 import { useForcedTheme } from '../../lib/theme';
 
+import { t } from '../../shared/i18n';
 /** Only http(s), tel: and mailto: links survive; anything else is dropped. */
 export function safeHref(raw: unknown, icon?: string): string | null {
   const v = text(raw);
@@ -98,12 +99,12 @@ export default function BioPage() {
               style={{ background: saveBg, color: saveText }}
             >
               <Icon name="userPlus" size={20} />
-              Холбоо барих мэдээлэл хадгалах
+              {t('Холбоо барих мэдээлэл хадгалах')}
             </a>
           )}
 
           {links.length > 0 && (
-            <nav aria-label="Холбоосууд" className="flex flex-col gap-2.5 mt-1">
+            <nav aria-label={t('Холбоосууд')} className="flex flex-col gap-2.5 mt-1">
               {links.map((l, i) => (
                 <a
                   key={l.id || i}
@@ -121,10 +122,10 @@ export default function BioPage() {
 
           {hasContact && (
             <section aria-labelledby="bio-contact" className="rounded-xl border p-4 mt-1" style={{ background: '#FFFFFF', color: '#15171C', borderColor: 'rgba(21,23,28,0.12)' }}>
-              <h2 id="bio-contact" className="text-[15px] font-bold mt-0 mb-2">Холбоо барих</h2>
+              <h2 id="bio-contact" className="text-[15px] font-bold mt-0 mb-2">{t('Холбоо барих')}</h2>
               <ul className="list-none m-0 p-0 flex flex-col gap-1 text-sm">
                 {mobile && <li><a className="inline-flex items-center gap-2 min-h-11 font-semibold" href={`tel:${mobile}`}><Icon name="phone" size={16} />{c.personalPhone}</a></li>}
-                {phone && <li><a className="inline-flex items-center gap-2 min-h-11 font-semibold" href={`tel:${phone}`}><Icon name="phone" size={16} />{c.phone} <span className="font-normal text-ink-2">(ажлын)</span></a></li>}
+                {phone && <li><a className="inline-flex items-center gap-2 min-h-11 font-semibold" href={`tel:${phone}`}><Icon name="phone" size={16} />{c.phone} <span className="font-normal text-ink-2">{t('(ажлын)')}</span></a></li>}
                 {email && <li><a className="inline-flex items-center gap-2 min-h-11 font-semibold break-all" href={`mailto:${email}`}><Icon name="mail" size={16} />{email}</a></li>}
                 {website && <li><a className="inline-flex items-center gap-2 min-h-11 font-semibold break-all" href={website} rel="noopener noreferrer"><Icon name="globe" size={16} />{website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></li>}
                 {address && (

@@ -22,6 +22,7 @@ import { FeedbackResponses } from '../components/FeedbackResponses';
 import { SequenceImages } from '../components/SequenceImages';
 import { LockNote } from '../components/create/PlanLock';
 
+import { t } from '../shared/i18n';
 const ScanChart = lazy(() => import('../components/ScanChart'));
 
 // Statistics come from a daily aggregate; every 2 minutes is enough and keeps database calls low.
@@ -64,7 +65,7 @@ export default function QrDetailPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = `${row?.title ?? 'QR код'} | QR Код Үүсгэгч`;
+    document.title = t('{v} | QR Код Үүсгэгч', { v: row?.title ?? t('QR код') });
   }, [row?.title]);
 
   async function confirmDelete() {
@@ -72,7 +73,7 @@ export default function QrDetailPage() {
     setDeleteError(null);
     try {
       await apiFetch(`/api/qr-codes/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
-      toast.success(`«${row.title}» устгагдлаа`);
+      toast.success(t('«{title}» устгагдлаа', { title: row.title }));
       refreshMe();
       navigate('/dashboard', { replace: true });
     } catch (err) {
@@ -82,28 +83,28 @@ export default function QrDetailPage() {
 
   async function copy() {
     if (!row) return;
-    if (await copyText(shortLink(row.id))) toast.success('Богино холбоос хуулагдлаа');
-    else toast.error('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.');
+    if (await copyText(shortLink(row.id))) toast.success(t('Богино холбоос хуулагдлаа'));
+    else toast.error(t('Хуулж чадсангүй. Холбоосыг гараар сонгож хуулна уу.'));
   }
 
   const back = (
-    <nav aria-label="Байршил" className="hidden md:block">
+    <nav aria-label={t('Байршил')} className="hidden md:block">
       <Link to="/dashboard" className="text-sm font-semibold inline-flex gap-1.5 items-center min-h-11">
         <Icon name="back" size={16} />
-        Миний QR кодууд
+        {t('Миний QR кодууд')}
       </Link>
     </nav>
   );
 
-  if (state === 'loading' && !row) return <>{back}<PageLoader label="QR кодыг ачаалж байна…" /></>;
+  if (state === 'loading' && !row) return <>{back}<PageLoader label={t('QR кодыг ачаалж байна…')} /></>;
   if (state === 'error') {
     return (
       <div className="flex flex-col gap-4">
         {back}
         <div role="alert" className="card px-6 py-12 flex flex-col items-center gap-3 text-center">
-          <h1 className="text-[22px] font-bold m-0">QR кодыг ачаалж чадсангүй</h1>
+          <h1 className="text-[22px] font-bold m-0">{t('QR кодыг ачаалж чадсангүй')}</h1>
           <p className="text-ink-2 m-0">{error}</p>
-          <button type="button" className="btn btn-p" onClick={load}>Дахин оролдох</button>
+          <button type="button" className="btn btn-p" onClick={load}>{t('Дахин оролдох')}</button>
         </div>
       </div>
     );
@@ -113,9 +114,9 @@ export default function QrDetailPage() {
       <div className="flex flex-col gap-4">
         {back}
         <div className="card px-6 py-12 flex flex-col items-center gap-3 text-center">
-          <h1 className="text-[22px] font-bold m-0">QR код олдсонгүй</h1>
-          <p className="text-ink-2 m-0">Энэ код устгагдсан эсвэл танд харах эрх алга.</p>
-          <Link className="btn btn-p" to="/dashboard">Миний QR кодууд руу буцах</Link>
+          <h1 className="text-[22px] font-bold m-0">{t('QR код олдсонгүй')}</h1>
+          <p className="text-ink-2 m-0">{t('Энэ код устгагдсан эсвэл танд харах эрх алга.')}</p>
+          <Link className="btn btn-p" to="/dashboard">{t('Миний QR кодууд руу буцах')}</Link>
         </div>
       </div>
     );
@@ -129,7 +130,7 @@ export default function QrDetailPage() {
       {back}
 
       <div className="flex flex-wrap gap-6 items-center">
-        <QrThumb row={row} size={144} alt={`«${row.title}» QR код`} />
+        <QrThumb row={row} size={144} alt={t('«{title}» QR код', { title: row.title })} />
         <div className="flex-[1_1_420px] flex flex-col gap-2 min-w-0">
           <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0 break-words">{row.title}</h1>
           <div className="flex flex-wrap gap-x-3 gap-y-2 items-center">
@@ -139,12 +140,12 @@ export default function QrDetailPage() {
               {typeLabel(row.type)}. <span className={`font-semibold ${dyn ? 'text-primary-hover' : ''}`}>{kindLabel(row.type)}</span>
             </span>
           </div>
-          {ownerNote && <p className="text-sm text-ink-2 m-0">Эзэмшигч: {ownerNote}</p>}
+          {ownerNote && <p className="text-sm text-ink-2 m-0">{t('Эзэмшигч: {ownerNote}', { ownerNote })}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link className="btn btn-p" to={`/qr/${row.id}/edit`}>Засах</Link>
-          <button type="button" className="btn btn-s" onClick={() => setDownload(true)}>Татах</button>
-          {dyn && <button type="button" className="btn btn-s" onClick={copy}>Холбоос хуулах</button>}
+          <Link className="btn btn-p" to={`/qr/${row.id}/edit`}>{t('Засах')}</Link>
+          <button type="button" className="btn btn-s" onClick={() => setDownload(true)}>{t('Татах')}</button>
+          {dyn && <button type="button" className="btn btn-s" onClick={copy}>{t('Холбоос хуулах')}</button>}
         </div>
       </div>
 
@@ -157,26 +158,26 @@ export default function QrDetailPage() {
         <AnalyticsSection row={row} />
       ) : (
         <section className="card p-6 flex flex-col gap-2" aria-labelledby="static-h">
-          <h2 id="static-h" className="text-xl font-bold m-0">Уншилт тоологдохгүй</h2>
+          <h2 id="static-h" className="text-xl font-bold m-0">{t('Уншилт тоологдохгүй')}</h2>
           <p className="text-ink-2 m-0">
-            Энэ кодын мэдээлэл кодод шууд бичигдсэн тул уншилт манай серверээр дамжихгүй. Засвал шинэ зураг үүснэ, харин өмнө хэвлэсэн код хуучин агуулгаараа ажилласаар байна.
+            {t('Энэ кодын мэдээлэл кодод шууд бичигдсэн тул уншилт манай серверээр дамжихгүй. Засвал шинэ зураг үүснэ, харин өмнө хэвлэсэн код хуучин агуулгаараа ажилласаар байна.')}
           </p>
         </section>
       )}
 
       <section className="card p-6 flex flex-wrap items-center justify-between gap-4" aria-labelledby="del-h">
         <div className="flex flex-col gap-1">
-          <h2 id="del-h" className="text-lg font-bold m-0">Кодыг устгах</h2>
-          <p className="text-sm text-ink-2 m-0">{dyn ? 'Хэвлэсэн код ажиллахаа болино.' : 'Хэвлэсэн код ажилласаар байна.'}</p>
+          <h2 id="del-h" className="text-lg font-bold m-0">{t('Кодыг устгах')}</h2>
+          <p className="text-sm text-ink-2 m-0">{dyn ? t('Хэвлэсэн код ажиллахаа болино.') : t('Хэвлэсэн код ажилласаар байна.')}</p>
         </div>
-        <button type="button" className="btn btn-d" onClick={() => { setDeleteError(null); setAskDelete(true); }}>Устгах</button>
+        <button type="button" className="btn btn-d" onClick={() => { setDeleteError(null); setAskDelete(true); }}>{t('Устгах')}</button>
       </section>
 
       <ConfirmDialog
         open={askDelete}
-        title={`«${row.title}» кодыг устгах уу?`}
+        title={t('«{title}» кодыг устгах уу?', { title: row.title })}
         description={deleteText(row)}
-        confirmLabel="Устгах"
+        confirmLabel={t('Устгах')}
         danger
         error={deleteError}
         onConfirm={confirmDelete}
@@ -200,9 +201,9 @@ function DetailsCard({ row }: { row: QrRow }) {
   const dyn = isDynamicType(row.type);
   const c = (row.content ?? {}) as Record<string, any>;
   let target: React.ReactNode = null;
-  let targetTerm = 'Очих хаяг';
+  let targetTerm = t('Очих хаяг');
   const publicLink = (path: string, label: string) => (
-    <a href={path} target="_blank" rel="noopener noreferrer">{label}<span className="sr-only"> (шинэ цонхонд нээгдэнэ)</span></a>
+    <a href={path} target="_blank" rel="noopener noreferrer">{label}<span className="sr-only">{' '}{t('(шинэ цонхонд нээгдэнэ)')}</span></a>
   );
 
   switch (row.type) {
@@ -211,75 +212,75 @@ function DetailsCard({ row }: { row: QrRow }) {
       break;
     case 'bio':
     case 'mini_web_contact':
-      targetTerm = 'Хуудас';
-      target = <>{c.name ? `${c.name}. ` : ''}{publicLink(`/p/${row.id}`, 'Хуудсыг үзэх')}</>;
+      targetTerm = t('Хуудас');
+      target = <>{c.name ? `${c.name}. ` : ''}{publicLink(`/p/${row.id}`, t('Хуудсыг үзэх'))}</>;
       break;
     case 'file':
-      targetTerm = 'Файл';
-      target = <>{c.fileName ?? 'Файл'}{typeof c.size === 'number' ? ` (${(c.size / 1024 / 1024).toFixed(1)} MB)` : ''}. {publicLink(`/view/${row.id}`, 'Нээх')}</>;
+      targetTerm = t('Файл');
+      target = <>{c.fileName ?? t('Файл')}{typeof c.size === 'number' ? ` (${(c.size / 1024 / 1024).toFixed(1)} MB)` : ''}. {publicLink(`/view/${row.id}`, t('Нээх'))}</>;
       break;
     case 'vcard':
     case 'vcard_bulk':
-      targetTerm = 'Харилцагч';
-      target = <>{[c.lastName, c.firstName].filter(Boolean).join(' ') || c.organization || ''}. {publicLink(`/c/${row.id}`, 'Хуудсыг үзэх')}</>;
+      targetTerm = t('Харилцагч');
+      target = <>{[c.lastName, c.firstName].filter(Boolean).join(' ') || c.organization || ''}. {publicLink(`/c/${row.id}`, t('Хуудсыг үзэх'))}</>;
       break;
     case 'event':
-      targetTerm = 'Арга хэмжээ';
-      target = <>{c.title ?? ''}. {publicLink(`/e/${row.id}`, 'Хуудсыг үзэх')}</>;
+      targetTerm = t('Арга хэмжээ');
+      target = <>{c.title ?? ''}. {publicLink(`/e/${row.id}`, t('Хуудсыг үзэх'))}</>;
       break;
     case 'menu': {
-      targetTerm = 'Цэс';
+      targetTerm = t('Цэс');
       const sections: { items?: unknown[] }[] = Array.isArray(c.sections) ? c.sections : [];
       const items = sections.reduce((n, sec) => n + (Array.isArray(sec.items) ? sec.items.length : 0), 0);
-      target = <>{c.name ? `${c.name}, ` : ''}{items} хоол. {publicLink(`/m/${row.id}`, 'Цэсийг үзэх')}</>;
+      target = <>{t('{v}{items} хоол. {publicLink}', { v: c.name ? `${c.name}, ` : '', items, publicLink: publicLink(`/m/${row.id}`, t('Цэсийг үзэх')) })}</>;
       break;
     }
     case 'image_sequence': {
-      targetTerm = 'Зургууд';
+      targetTerm = t('Зургууд');
       const n = Array.isArray(c.images) ? c.images.length : 0;
-      target = <>{n} зураг, {c.repeat ? 'давхардаж болно' : 'давхардахгүй'}, {c.order === 'sequence' ? 'дарааллаар' : 'холимог'}. {publicLink(`/g/${row.id}`, 'Хуудсыг үзэх')}</>;
+      target = <>{t('{n} зураг, {v}, {v2}. {publicLink}', { n, v: c.repeat ? t('давхардаж болно') : t('давхардахгүй'), v2: c.order === 'sequence' ? t('дарааллаар') : t('холимог'), publicLink: publicLink(`/g/${row.id}`, t('Хуудсыг үзэх')) })}</>;
       break;
     }
     case 'feedback':
-      targetTerm = 'Маягт';
-      target = <>{c.name ? `${c.name}. ` : ''}{c.question ? `«${c.question}» ` : ''}{publicLink(`/f/${row.id}`, 'Маягтыг үзэх')}</>;
+      targetTerm = t('Маягт');
+      target = <>{c.name ? `${c.name}. ` : ''}{c.question ? `«${c.question}» ` : ''}{publicLink(`/f/${row.id}`, t('Маягтыг үзэх'))}</>;
       break;
     case 'app':
-      targetTerm = 'Апп';
+      targetTerm = t('Апп');
       target = [c.iosUrl && `App Store: ${c.iosUrl}`, c.androidUrl && `Google Play: ${c.androidUrl}`].filter(Boolean).join(' · ');
       break;
     case 'wifi':
-      targetTerm = 'Wi-Fi сүлжээ';
-      target = `${c.ssid ?? ''}${c.encryption === 'nopass' ? ', нууц үггүй' : ''}${c.hidden ? ', нуугдмал' : ''}`;
+      targetTerm = t('Wi-Fi сүлжээ');
+      target = `${c.ssid ?? ''}${c.encryption === 'nopass' ? t(', нууц үггүй') : ''}${c.hidden ? t(', нуугдмал') : ''}`;
       break;
     case 'phone':
     case 'phone_bulk':
-      targetTerm = 'Утасны дугаар';
+      targetTerm = t('Утасны дугаар');
       target = c.phone ?? (row.target_url ?? '').replace(/^tel:/, '');
       break;
     case 'text':
-      targetTerm = 'Текст';
+      targetTerm = t('Текст');
       target = <span className="whitespace-pre-line">{c.text ?? row.target_url ?? ''}</span>;
       break;
   }
 
-  let expiry = 'Хугацаагүй';
+  let expiry = t('Хугацаагүй');
   if (row.expires_at) {
     const left = daysUntil(row.expires_at);
-    expiry = `${fmtDate(row.expires_at, row.tz)} (${left > 0 ? `${left} хоног үлдсэн` : 'дууссан'})`;
+    expiry = `${fmtDate(row.expires_at, row.tz)} (${left > 0 ? t('{left} хоног үлдсэн', { left }) : t('дууссан')})`;
   }
 
   return (
     <dl className="card px-6 py-5 grid gap-x-6 gap-y-4 m-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-      {dyn && <Item term="Богино холбоос" mono>{shortLinkLabel(row.id)}</Item>}
+      {dyn && <Item term={t('Богино холбоос')} mono>{shortLinkLabel(row.id)}</Item>}
       <Item term={targetTerm}>{target || '—'}</Item>
       {(row.folder || (row.tags ?? []).length > 0) && (
-        <Item term="Хавтас, шошго">
+        <Item term={t('Хавтас, шошго')}>
           {[row.folder, ...(row.tags ?? []).map((t) => `#${t}`)].filter(Boolean).join(' · ')}
         </Item>
       )}
       {row.type === 'url' && row.routing_rules && row.routing_rules.length > 0 && (
-        <Item term="Ухаалаг чиглүүлэлт">
+        <Item term={t('Ухаалаг чиглүүлэлт')}>
           <ol className="m-0 pl-4">
             {row.routing_rules.map((r, i) => (
               <li key={i}>
@@ -289,14 +290,14 @@ function DetailsCard({ row }: { row: QrRow }) {
           </ol>
         </Item>
       )}
-      {dyn && <Item term="Дуусах огноо">{expiry}</Item>}
-      <Item term="Хамгаалалт">
+      {dyn && <Item term={t('Дуусах огноо')}>{expiry}</Item>}
+      <Item term={t('Хамгаалалт')}>
         {dyn
-          ? `${row.has_password ? 'Нууц үгтэй' : 'Нууц үггүй'}. ${row.scan_limit != null ? `Уншилтын хязгаар ${fmtNum(row.scan_limit)}.` : 'Уншилтын хязгааргүй.'}`
-          : 'Шууд кодлогдсон кодод хамгаалалт тавих боломжгүй.'}
+          ? `${row.has_password ? t('Нууц үгтэй') : t('Нууц үггүй')}. ${row.scan_limit != null ? t('Уншилтын хязгаар {scan_limit}.', { scan_limit: row.scan_limit }) : t('Уншилтын хязгааргүй.')}`
+          : t('Шууд кодлогдсон кодод хамгаалалт тавих боломжгүй.')}
       </Item>
-      <Item term="Үүсгэсэн">{fmtDate(row.created_at, row.tz)}</Item>
-      {row.description && <Item term="Тайлбар">{row.description}</Item>}
+      <Item term={t('Үүсгэсэн')}>{fmtDate(row.created_at, row.tz)}</Item>
+      {row.description && <Item term={t('Тайлбар')}>{row.description}</Item>}
     </dl>
   );
 }
@@ -306,18 +307,18 @@ function top(o: Record<string, number> | undefined, label: (k: string) => string
   const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
   const head = entries.slice(0, n).map(([k, v]) => ({ name: label(k), n: v, p: Math.round((v / total) * 100) }));
   const rest = entries.slice(n).reduce((s, [, v]) => s + v, 0);
-  if (rest > 0) head.push({ name: 'Бусад', n: rest, p: Math.round((rest / total) * 100) });
+  if (rest > 0) head.push({ name: t('Бусад'), n: rest, p: Math.round((rest / total) * 100) });
   return head;
 }
 
-const unknown = (k: string) => (!k || k === 'null' || k.toLowerCase() === 'unknown' ? 'Тодорхойгүй' : k);
+const unknown = (k: string) => (!k || k === 'null' || k.toLowerCase() === 'unknown' ? t('Тодорхойгүй') : k);
 
 function buildPoints(a: Analytics, range: Range): ChartPoint[] {
   const days = [...a.byDay].sort((x, y) => x.date.localeCompare(y.date));
   if (range === 'day') {
     return days.map((d) => {
       const [, m, dd] = d.date.split('-');
-      return { label: `${m}.${dd}`, full: `${Number(m)}-р сарын ${Number(dd)}`, count: d.count };
+      return { label: `${m}.${dd}`, full: t('{Number}-р сарын {Number2}', { Number: Number(m), Number2: Number(dd) }), count: d.count };
     });
   }
   const months = new Map<string, number>();
@@ -327,7 +328,7 @@ function buildPoints(a: Analytics, range: Range): ChartPoint[] {
   }
   return Array.from(months.entries()).map(([key, count]) => {
     const [y, m] = key.split('-');
-    return { label: `${Number(m)}-р сар`, full: `${y} оны ${Number(m)}-р сар`, count };
+    return { label: t('{Number}-р сар', { Number: Number(m) }), full: t('{y} оны {Number}-р сар', { y, Number: Number(m) }), count };
   });
 }
 
@@ -381,12 +382,12 @@ function AnalyticsSection({ row }: { row: QrRow }) {
   const periodTotal = points.reduce((s, p) => s + p.count, 0);
   const maxPoint = points.reduce<ChartPoint | null>((m, p) => (!m || p.count > m.count ? p : m), null);
   const chartAlt = data
-    ? `${range === 'day' ? 'Сүүлийн 30 хоногийн' : 'Сүүлийн 6 сарын'} уншилт: нийт ${fmtNum(periodTotal)}${maxPoint && maxPoint.count > 0 ? `, хамгийн их нь ${maxPoint.full}-нд ${fmtNum(maxPoint.count)}` : ''}.`
+    ? t('{v} уншилт: нийт {periodTotal}{v2}.', { v: range === 'day' ? t('Сүүлийн 30 хоногийн') : t('Сүүлийн 6 сарын'), periodTotal, v2: maxPoint && maxPoint.count > 0 ? t(', хамгийн их нь {full}-нд {count}', { full: maxPoint.full, count: maxPoint.count }) : '' })
     : '';
 
   function exportCsv() {
     if (!data) return;
-    const head = ['Хэзээ', 'Улс', 'Хот', 'Төхөөрөмж', 'Үйлдлийн систем', 'Хөтөч'];
+    const head = [t('Хэзээ'), t('Улс'), t('Хот'), t('Төхөөрөмж'), t('Үйлдлийн систем'), t('Хөтөч')];
     const lines = data.recent.map((r) => [
       fmtDateTime(r.scanned_at, row.tz), r.country ?? '', r.city ?? '', deviceLabel(r.device_type), r.os_name ?? '', r.browser_name ?? '',
     ].map(csvCell).join(','));
@@ -394,13 +395,13 @@ function AnalyticsSection({ row }: { row: QrRow }) {
     downloadText(`${safeName}-unshilt.csv`, `\uFEFF${[head.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
   }
 
-  if (!data && loading) return <div className="card p-6"><Spinner label="Статистик ачаалж байна…" /></div>;
+  if (!data && loading) return <div className="card p-6"><Spinner label={t('Статистик ачаалж байна…')} /></div>;
   if (!data && error) {
     return (
       <div role="alert" className="card px-6 py-10 flex flex-col items-center gap-3 text-center">
-        <h2 className="text-xl font-bold m-0">Статистикийг ачаалж чадсангүй</h2>
+        <h2 className="text-xl font-bold m-0">{t('Статистикийг ачаалж чадсангүй')}</h2>
         <p className="text-ink-2 m-0">{error}</p>
-        <button type="button" className="btn btn-p" onClick={() => fetchStats(false)}>Дахин оролдох</button>
+        <button type="button" className="btn btn-p" onClick={() => fetchStats(false)}>{t('Дахин оролдох')}</button>
       </div>
     );
   }
@@ -408,44 +409,44 @@ function AnalyticsSection({ row }: { row: QrRow }) {
 
   const avg = points.length ? Math.round(periodTotal / RANGE_DAYS[range]) : 0;
   const breakdowns = [
-    { title: 'Төхөөрөмж', items: top(data.byDevice, deviceLabel) },
-    { title: 'Үйлдлийн систем', items: top(data.byOs, unknown) },
-    { title: 'Хот', items: top(Object.keys(data.byCity ?? {}).length ? data.byCity : data.byCountry, unknown) },
-    { title: 'Хөтөч', items: top(data.byBrowser, unknown) },
+    { title: t('Төхөөрөмж'), items: top(data.byDevice, deviceLabel) },
+    { title: t('Үйлдлийн систем'), items: top(data.byOs, unknown) },
+    { title: t('Хот'), items: top(Object.keys(data.byCity ?? {}).length ? data.byCity : data.byCountry, unknown) },
+    { title: t('Хөтөч'), items: top(data.byBrowser, unknown) },
   ].filter((b) => b.items.length > 0);
 
   return (
     <>
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="card px-5 py-[18px]">
-          <p className="text-sm text-ink-2 font-semibold m-0">Нийт уншилт</p>
+          <p className="text-sm text-ink-2 font-semibold m-0">{t('Нийт уншилт')}</p>
           <p className="stat-num m-0">{fmtNum(Math.max(row.scan_count, data.total))}</p>
-          <p className="text-[13px] text-ink-2 m-0">{dateAblative(row.created_at, row.tz)} хойш</p>
+          <p className="text-[13px] text-ink-2 m-0">{t('{date} хойш', { date: dateAblative(row.created_at, row.tz) })}</p>
         </div>
         <div className="card px-5 py-[18px]">
-          <p className="text-sm text-ink-2 font-semibold m-0">Өнөөдөр</p>
+          <p className="text-sm text-ink-2 font-semibold m-0">{t('Өнөөдөр')}</p>
           <p className="stat-num m-0">{fmtNum(data.today)}</p>
-          <p className="text-[13px] text-ink-2 m-0">Цагийн бүс: {tzName(row.tz)}</p>
+          <p className="text-[13px] text-ink-2 m-0">{t('Цагийн бүс: {tzName}', { tzName: tzName(row.tz) })}</p>
         </div>
         <div className="card px-5 py-[18px]">
-          <p className="text-sm text-ink-2 font-semibold m-0">Өдрийн дундаж</p>
+          <p className="text-sm text-ink-2 font-semibold m-0">{t('Өдрийн дундаж')}</p>
           <p className="stat-num m-0">{fmtNum(avg)}</p>
-          <p className="text-[13px] text-ink-2 m-0">{range === 'day' ? 'Сүүлийн 30 хоногоор' : 'Сүүлийн 6 сараар'}</p>
+          <p className="text-[13px] text-ink-2 m-0">{range === 'day' ? t('Сүүлийн 30 хоногоор') : t('Сүүлийн 6 сараар')}</p>
         </div>
       </div>
 
       <section className="card p-6 flex flex-col gap-4" aria-labelledby={`${id}-ch`}>
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h2 id={`${id}-ch`} className="text-xl font-bold m-0">Уншилт</h2>
+            <h2 id={`${id}-ch`} className="text-xl font-bold m-0">{t('Уншилт')}</h2>
             <p className="text-[13px] text-ink-2 m-0">
-              {updatedAt ? `Сүүлд шинэчилсэн: өнөөдөр ${timeIn(updatedAt, row.tz)}. ` : ''}Хуудас нээлттэй байхад 2 минут тутам шинэчлэгдэнэ.
+              {t('{v}Хуудас нээлттэй байхад 2 минут тутам шинэчлэгдэнэ.', { v: updatedAt ? t('Сүүлд шинэчилсэн: өнөөдөр {v}. ', { v: timeIn(updatedAt, row.tz) }) : '' })}
             </p>
           </div>
           <fieldset className="border-0 m-0 p-0 min-w-0">
-            <legend className="sr-only">Хугацааны алхам</legend>
+            <legend className="sr-only">{t('Хугацааны алхам')}</legend>
             <div className="flex gap-1.5">
-              {([['day', 'Өдрөөр, 30 хоног'], ['month', 'Сараар, 6 сар']] as [Range, string][]).map(([key, label]) => (
+              {([['day', t('Өдрөөр, 30 хоног')], ['month', t('Сараар, 6 сар')]] as [Range, string][]).map(([key, label]) => (
                 <label key={key} className="opt">
                   <input type="radio" name={`${id}-range`} checked={range === key} onChange={() => setRange(key)} />
                   <span className="opt-pill">{label}</span>
@@ -454,28 +455,28 @@ function AnalyticsSection({ row }: { row: QrRow }) {
             </div>
           </fieldset>
         </div>
-        {error && <p role="alert" className="err m-0">{error} <button type="button" className="btn btn-g btn-sm" onClick={() => fetchStats(false)}>Дахин оролдох</button></p>}
+        {error && <p role="alert" className="err m-0">{error} <button type="button" className="btn btn-g btn-sm" onClick={() => fetchStats(false)}>{t('Дахин оролдох')}</button></p>}
         <div role="img" aria-label={chartAlt} aria-busy={loading}>
           {periodTotal === 0 ? (
-            <p className="text-ink-2 m-0 py-10 text-center">Энэ хугацаанд уншилт бүртгэгдээгүй байна.</p>
+            <p className="text-ink-2 m-0 py-10 text-center">{t('Энэ хугацаанд уншилт бүртгэгдээгүй байна.')}</p>
           ) : (
-            <Suspense fallback={<div className="h-[240px] grid place-items-center"><Spinner label="График ачаалж байна…" /></div>}>
+            <Suspense fallback={<div className="h-[240px] grid place-items-center"><Spinner label={t('График ачаалж байна…')} /></div>}>
               <ScanChart data={points} />
             </Suspense>
           )}
         </div>
         <table className="sr-only">
           <caption>{chartAlt}</caption>
-          <thead><tr><th scope="col">Хугацаа</th><th scope="col">Уншилт</th></tr></thead>
+          <thead><tr><th scope="col">{t('Хугацаа')}</th><th scope="col">{t('Уншилт')}</th></tr></thead>
           <tbody>{points.map((p) => <tr key={p.full}><td>{p.full}</td><td>{p.count}</td></tr>)}</tbody>
         </table>
       </section>
 
       {data.locked ? (
         <section className="card p-6 flex flex-col gap-2" aria-labelledby={`${id}-lk`}>
-          <h2 id={`${id}-lk`} className="text-xl font-bold m-0">Дэлгэрэнгүй статистик</h2>
-          <p className="text-ink-2 m-0">Хаанаас, ямар төхөөрөмжөөс уншуулсныг Бизнес багцад харуулна. Уншилтын тоо бүх багцад харагдана.</p>
-          <LockNote text="Дэлгэрэнгүй статистик Бизнес багцаас эхэлнэ." />
+          <h2 id={`${id}-lk`} className="text-xl font-bold m-0">{t('Дэлгэрэнгүй статистик')}</h2>
+          <p className="text-ink-2 m-0">{t('Хаанаас, ямар төхөөрөмжөөс уншуулсныг Бизнес багцад харуулна. Уншилтын тоо бүх багцад харагдана.')}</p>
+          <LockNote text={t('Дэлгэрэнгүй статистик Бизнес багцаас эхэлнэ.')} />
         </section>
       ) : (
       <>
@@ -505,41 +506,41 @@ function AnalyticsSection({ row }: { row: QrRow }) {
       <section className="card pt-6 pb-2 flex flex-col gap-3" aria-labelledby={`${id}-rs`}>
         <div className="flex flex-wrap justify-between items-center gap-3 px-6">
           <div>
-            <h2 id={`${id}-rs`} className="text-xl font-bold m-0">Сүүлийн уншилтууд</h2>
-            <p className="text-[13px] text-ink-2 m-0">Хувийн нууцыг хамгаалах үүднээс IP хаягийг харуулахгүй.</p>
+            <h2 id={`${id}-rs`} className="text-xl font-bold m-0">{t('Сүүлийн уншилтууд')}</h2>
+            <p className="text-[13px] text-ink-2 m-0">{t('Хувийн нууцыг хамгаалах үүднээс IP хаягийг харуулахгүй.')}</p>
           </div>
-          <button type="button" className="btn btn-s" onClick={exportCsv} disabled={data.recent.length === 0}>CSV татах</button>
+          <button type="button" className="btn btn-s" onClick={exportCsv} disabled={data.recent.length === 0}>{t('CSV татах')}</button>
         </div>
         {data.recent.length === 0 ? (
-          <p className="px-6 pb-4 text-ink-2 m-0">Одоогоор уншилт алга.</p>
+          <p className="px-6 pb-4 text-ink-2 m-0">{t('Одоогоор уншилт алга.')}</p>
         ) : (
           <>
           <ul className="sm:hidden list-none m-0 px-6 pb-4 flex flex-col divide-y divide-line">
             {data.recent.map((r, i) => (
               <li key={`${r.scanned_at}-${i}`} className="py-3 flex flex-col gap-0.5">
-                <span className="text-sm font-semibold">{fmtRelative(r.scanned_at, row.tz)} · {r.city || r.country || 'Тодорхойгүй'}</span>
-                <span className="text-[13px] text-ink-2">{[deviceLabel(r.device_type), r.os_name, r.browser_name].filter(Boolean).join(', ') || 'Төхөөрөмж тодорхойгүй'}</span>
+                <span className="text-sm font-semibold">{fmtRelative(r.scanned_at, row.tz)} · {r.city || r.country || t('Тодорхойгүй')}</span>
+                <span className="text-[13px] text-ink-2">{[deviceLabel(r.device_type), r.os_name, r.browser_name].filter(Boolean).join(', ') || t('Төхөөрөмж тодорхойгүй')}</span>
               </li>
             ))}
           </ul>
           <div className="overflow-x-auto hidden sm:block">
             <table className="tbl min-w-[640px]">
-              <caption className="sr-only">Сүүлийн {data.recent.length} уншилт</caption>
+              <caption className="sr-only">{t('Сүүлийн {length} уншилт', { length: data.recent.length })}</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: '22%' }}>Хэзээ</th>
-                  <th scope="col" style={{ width: '22%' }}>Хот</th>
-                  <th scope="col" style={{ width: '32%' }}>Төхөөрөмж</th>
-                  <th scope="col">Хөтөч</th>
+                  <th scope="col" style={{ width: '22%' }}>{t('Хэзээ')}</th>
+                  <th scope="col" style={{ width: '22%' }}>{t('Хот')}</th>
+                  <th scope="col" style={{ width: '32%' }}>{t('Төхөөрөмж')}</th>
+                  <th scope="col">{t('Хөтөч')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.recent.map((r, i) => (
                   <tr key={`${r.scanned_at}-${i}`}>
                     <td style={{ fontSize: 14 }}>{fmtRelative(r.scanned_at, row.tz)}</td>
-                    <td style={{ fontSize: 14 }}>{r.city || r.country || 'Тодорхойгүй'}</td>
+                    <td style={{ fontSize: 14 }}>{r.city || r.country || t('Тодорхойгүй')}</td>
                     <td style={{ fontSize: 14 }}>{[deviceLabel(r.device_type), r.os_name].filter(Boolean).join(', ')}</td>
-                    <td style={{ fontSize: 14 }}>{r.browser_name || 'Тодорхойгүй'}</td>
+                    <td style={{ fontSize: 14 }}>{r.browser_name || t('Тодорхойгүй')}</td>
                   </tr>
                 ))}
               </tbody>
