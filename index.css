@@ -126,6 +126,7 @@
   .chip-warn { background: var(--color-warning-soft); color: var(--color-warning); }
   .chip-bad { background: var(--color-danger-soft); color: var(--color-danger); }
   .chip-muted { background: var(--color-hover); color: var(--color-ink-2); }
+  .chip-info { background: var(--color-primary-tint); color: var(--color-primary-hover); }
   .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--color-surface); }
   .tbl caption { text-align: left; }
   .tbl thead th { text-align: left; font-size: 13px; font-weight: 600; color: var(--color-ink-2); padding: 12px 16px; border-bottom: 1px solid var(--color-line); background: var(--color-subtle); white-space: nowrap; }

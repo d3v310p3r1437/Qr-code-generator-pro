@@ -1,3 +1,4 @@
+import type { PlanCode } from './shared/billing/tiers';
 /**
  * App-wide types. The API shapes live in lib/apiTypes.ts and the QR type list
  * in shared/qr/payloads.ts; this file re-exports them and adds the few
@@ -23,4 +24,6 @@ export interface AdminUser {
   allowed_qr_types: QrType[] | null;
   expires_at: string | null;
   created_at?: string;
+  /** Plan in force; null for admins, missing on older servers. */
+  plan?: PlanCode | null;
 }

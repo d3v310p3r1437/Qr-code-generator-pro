@@ -13,6 +13,15 @@ describe('admin endpoints', () => {
     expect(a).toMatchObject({ email: 'alice@example.mn', role: 'user', qr_count: 2, qr_limit: 10 });
   });
 
+  it('shows the plan of each user in the list (admins have none)', async () => {
+    const { app, db, admin } = setup();
+    const basic = db.addUser({ email: 'basic@example.mn', plan_code: 'basic' });
+    db.tables.profiles.find((p) => p.id === admin.user.id)!.plan_code = null;
+    const res = await request(app).get('/api/admin/users').set(auth(admin.token));
+    expect(res.body.find((u: any) => u.id === basic.user.id).plan).toBe('basic');
+    expect(res.body.find((u: any) => u.id === admin.user.id).plan).toBeNull();
+  });
+
   it('creates a user through auth admin and a profile row', async () => {
     const { app, db, admin } = setup();
     const res = await request(app)

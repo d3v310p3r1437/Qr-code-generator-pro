@@ -14,6 +14,7 @@ import { EditUserModal } from './EditUserModal';
 import { BillingSettingsPanel, ClaimsPanel, UserBillingDialog } from './AdminBilling';
 import { PasswordChip, QrThumb, StatusChip } from './QrBits';
 import { ablative, daysUntil, deleteText, fmtDate, fmtNum, TYPE_LABELS, typeLabel } from './qrMeta';
+import { FilterChips, QrRows, QrSheet, UserRows, UserSheet, matchesQr, matchesUser, type QrFilter, type UserFilter } from './AdminMobileLists';
 
 type Tab = 'users' | 'claims' | 'qrs' | 'billing';
 const PAGE = 100;
@@ -107,6 +108,9 @@ function UsersPanel() {
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [billingFor, setBillingFor] = useState<AdminUser | null>(null);
+  // Phone view: filter chips and the sheet of the row tapped.
+  const [userFilter, setUserFilter] = useState<UserFilter>('all');
+  const [sheetUser, setSheetUser] = useState<AdminUser | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -125,6 +129,17 @@ function UsersPanel() {
     const needle = q.trim().toLowerCase();
     return (users ?? []).filter((u) => !needle || u.email.toLowerCase().includes(needle));
   }, [users, q]);
+
+  const mobileUsers = useMemo(() => shown.filter((u) => matchesUser(u, userFilter)), [shown, userFilter]);
+  const userFilters = useMemo(
+    () =>
+      ([['all', 'Бүгд'], ['soon', 'Дуусах дөхсөн'], ['expired', 'Дууссан'], ['admin', 'Админ']] as [UserFilter, string][]).map(([key, text]) => ({
+        key,
+        text,
+        count: shown.filter((u) => matchesUser(u, key)).length,
+      })),
+    [shown],
+  );
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -171,7 +186,15 @@ function UsersPanel() {
           <p role="status" className="text-sm text-ink-2 m-0">
             {shown.length === users.length ? `${users.length} хэрэглэгч` : `${ablative(users.length)} ${shown.length} хэрэглэгч харагдаж байна`}
           </p>
-          <div className="tbl-wrap">
+          <div className="sm:hidden flex flex-col gap-3">
+            <FilterChips label="Хэрэглэгчдийг шүүх" options={userFilters} value={userFilter} onChange={setUserFilter} />
+            {mobileUsers.length > 0 ? (
+              <UserRows users={mobileUsers} meId={me.id} onOpen={setSheetUser} />
+            ) : (
+              <p className="card p-6 m-0 text-center text-ink-2">Тохирох хэрэглэгч алга.</p>
+            )}
+          </div>
+          <div className="tbl-wrap hidden sm:block">
             <table id={`${id}-table`} className="tbl min-w-[860px]">
               <caption className="sr-only">Хэрэглэгчид</caption>
               <thead>
@@ -229,6 +252,14 @@ function UsersPanel() {
         </>
       )}
 
+      <UserSheet
+        user={sheetUser}
+        meId={me.id}
+        onClose={() => setSheetUser(null)}
+        onBilling={(u) => { setSheetUser(null); setBillingFor(u); }}
+        onEdit={(u) => { setSheetUser(null); setEditing({ user: u }); }}
+        onDelete={(u) => { setSheetUser(null); setDeleteError(null); setToDelete(u); }}
+      />
       <UserBillingDialog user={billingFor} onClose={() => setBillingFor(null)} onChanged={load} />
       <EditUserModal open={!!editing} user={editing?.user ?? null} selfId={me.id} onClose={() => setEditing(null)} onSaved={onSaved} />
       <ConfirmDialog
@@ -260,6 +291,10 @@ function QrsPanel() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
   const [toDownload, setToDownload] = useState<QrRow | null>(null);
+  // Phone view: filter chips, select mode for bulk delete, and the sheet of the row tapped.
+  const [qrFilter, setQrFilter] = useState<QrFilter>('all');
+  const [selecting, setSelecting] = useState(false);
+  const [sheetRow, setSheetRow] = useState<QrRow | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -284,6 +319,15 @@ function QrsPanel() {
     });
   }, [rows, q, type]);
   const visible = filtered.slice(0, limit);
+  const mobileFiltered = useMemo(() => filtered.filter((r) => matchesQr(r, qrFilter)), [filtered, qrFilter]);
+  const mobileVisible = mobileFiltered.slice(0, limit);
+  const qrFilters = useMemo(
+    () =>
+      ([['all', 'Бүгд'], ['active', 'Идэвхтэй'], ['ended', 'Дууссан, хязгаарт'], ['inactive', 'Идэвхгүй'], ['password', 'Нууц үгтэй']] as [QrFilter, string][])
+        .map(([key, text]) => ({ key, text, count: filtered.filter((r) => matchesQr(r, key)).length }))
+        .filter((o) => o.key === 'all' || o.count > 0 || o.key === qrFilter),
+    [filtered, qrFilter],
+  );
   const typesPresent = useMemo(() => Array.from(new Set((rows ?? []).map((r) => r.type))), [rows]);
   const visibleSelected = visible.filter((r) => selected.has(r.id)).length;
 
@@ -389,6 +433,26 @@ function QrsPanel() {
             {filtered.length === rows.length ? `${fmtNum(rows.length)} QR код` : `${ablative(rows.length)} ${fmtNum(filtered.length)} QR код олдлоо`}
             {selected.size > 0 ? `. ${fmtNum(selected.size)} сонгосон.` : ''}
           </p>
+          <div className="sm:hidden flex flex-col gap-3">
+            <FilterChips label="QR кодуудыг шүүх" options={qrFilters} value={qrFilter} onChange={(f) => { setQrFilter(f); setLimit(PAGE); }} />
+            <div className="flex items-center gap-2">
+              <p className="m-0 flex-1 text-sm text-ink-2">{selecting ? 'Устгах кодуудаа сонгоно уу.' : 'Мөр дээр дарж дэлгэрэнгүйг харна.'}</p>
+              <button type="button" className="btn btn-s btn-sm" aria-pressed={selecting} onClick={() => setSelecting((v) => !v)}>
+                {selecting ? 'Болих' : 'Сонгох'}
+              </button>
+            </div>
+            {mobileVisible.length > 0 ? (
+              <QrRows rows={mobileVisible} selecting={selecting} selected={selected} onToggle={toggle} onOpen={setSheetRow} />
+            ) : (
+              <p className="card p-6 m-0 text-center text-ink-2">Тохирох QR код олдсонгүй.</p>
+            )}
+            {mobileFiltered.length > mobileVisible.length && (
+              <button type="button" className="btn btn-s self-center" onClick={() => setLimit((l) => l + PAGE)}>
+                Цааш үзэх ({fmtNum(mobileFiltered.length - mobileVisible.length)} үлдсэн)
+              </button>
+            )}
+          </div>
+          <div className="hidden sm:contents">
           {visible.length > 0 ? (
             <div className="tbl-wrap">
               <table id={`${id}-table`} className="tbl min-w-[1040px]">
@@ -460,6 +524,7 @@ function QrsPanel() {
               Цааш үзэх ({fmtNum(filtered.length - visible.length)} үлдсэн)
             </button>
           )}
+          </div>
         </>
       )}
 
@@ -472,6 +537,12 @@ function QrsPanel() {
         error={askError}
         onConfirm={runAsk}
         onClose={() => setAsk(null)}
+      />
+      <QrSheet
+        row={sheetRow}
+        onClose={() => setSheetRow(null)}
+        onDownload={(r) => { setSheetRow(null); setToDownload(r); }}
+        onDelete={(r) => { setSheetRow(null); setAskError(null); setAsk({ kind: 'one', row: r }); }}
       />
       <DownloadDialog row={toDownload} onClose={() => setToDownload(null)} />
     </div>
