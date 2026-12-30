@@ -14,7 +14,8 @@ import {
   type SubscriptionRow,
 } from '../lib/billing.js';
 import { HttpError, asyncHandler, sendError, zodFields } from '../lib/errors.js';
-import { supabaseUrl } from '../lib/env.js';
+import { appOrigin, supabaseUrl } from '../lib/env.js';
+import { claimMessage, notifyAdmin, telegramConfigured } from '../lib/notify.js';
 import { isUuid } from '../lib/gate.js';
 import type { AdminClient } from '../lib/supabase.js';
 import {
@@ -182,7 +183,20 @@ export function billingRouter(): Router {
       const { kind, plan_code, months } = parsed.data;
       const { data, error } = await admin.rpc('create_payment_claim', { p_user: auth.userId, p_kind: kind, p_plan: plan_code, p_months: months ?? 0 });
       if (error) throw billingRpcError(error);
-      res.status(201).json(claimOut(data as ClaimRow));
+      const claim = data as ClaimRow;
+      // Tell the admin at once. Awaited (at most a few seconds) because a Worker may stop
+      // background work once the response is sent; a failure is logged, never shown.
+      if (telegramConfigured()) {
+        const plan = (await plans(admin).catch(() => [] as PlanRow[])).find((p) => p.code === claim.plan_code);
+        const origin = appOrigin(req);
+        await notifyAdmin(
+          claimMessage(
+            { email: auth.profile.email ?? auth.email, kind: claim.kind, plan_name: plan?.name ?? claim.plan_code, months: claim.months, amount_mnt: claim.amount_mnt, reference: claim.reference },
+            origin ? `${origin}/admin` : null,
+          ),
+        );
+      }
+      res.status(201).json(claimOut(claim));
     }),
   );
 
@@ -326,7 +340,7 @@ export function adminBillingRouter(): Router {
       const admin = getAdmin(res);
       const cfg = await config(admin);
       res.set('Cache-Control', 'no-store');
-      res.json(cfg ? { ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path) } : null);
+      res.json(cfg ? { ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured() } : null);
     }),
   );
 
@@ -349,7 +363,17 @@ export function adminBillingRouter(): Router {
       check(error);
       if (!data) throw new HttpError('billing_unavailable', 'Төлбөрийн хэсэг одоохондоо идэвхжээгүй байна');
       const cfg = data as ConfigRow;
-      res.json({ ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path) });
+      res.json({ ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured() });
+    }),
+  );
+
+  router.post(
+    '/admin/billing/notify-test',
+    asyncHandler(async (_req, res) => {
+      const auth = getAuth(res);
+      if (!telegramConfigured()) return res.json({ configured: false, sent: false });
+      const sent = await notifyAdmin(`QR Код Үүсгэгч: туршилтын мэдэгдэл (${auth.profile.email ?? auth.email ?? 'админ'}). Telegram мэдэгдэл ажиллаж байна.`);
+      res.json({ configured: true, sent });
     }),
   );
 

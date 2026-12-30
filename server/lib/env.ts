@@ -92,3 +92,15 @@ export function scanLogRetentionDays(): number {
   const n = Number(process.env.SCAN_LOG_RETENTION_DAYS);
   return Number.isInteger(n) && n >= 7 && n <= 3650 ? n : 90;
 }
+
+/** Telegram bot for admin alerts (BotFather token). Alerts are off without it or the chat id. */
+export function telegramBotToken(): string | null {
+  const raw = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  return /^\d{5,15}:[A-Za-z0-9_-]{30,60}$/.test(raw) ? raw : null;
+}
+
+/** Chat that receives admin alerts: a person's id, or a group's (negative). */
+export function telegramChatId(): string | null {
+  const raw = (process.env.TELEGRAM_CHAT_ID || '').trim();
+  return /^-?\d{3,20}$/.test(raw) ? raw : null;
+}
