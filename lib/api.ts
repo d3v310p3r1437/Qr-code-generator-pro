@@ -5,7 +5,7 @@ export type ApiErrorCode =
   | 'payload_too_large' | 'quota_exceeded' | 'type_not_allowed' | 'conflict' | 'rate_limited'
   | 'password_required' | 'wrong_password' | 'expired' | 'limit_reached' | 'ai_unavailable'
   | 'claim_open' | 'claim_not_open' | 'account_blocked' | 'not_upgradable' | 'billing_unavailable'
-  | 'network' | 'server_error';
+  | 'plan_locked' | 'network' | 'server_error';
 
 export class ApiError extends Error {
   constructor(
@@ -41,6 +41,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   account_blocked: 'Таны бүртгэл түр хаагдсан байна. Админд хандана уу.',
   not_upgradable: 'Энэ багц руу одоо ахиулах боломжгүй.',
   billing_unavailable: 'Төлбөрийн хэсэг одоохондоо идэвхжээгүй байна.',
+  plan_locked: 'Энэ боломж таны багцад ороогүй байна. «Миний багц» хэсгээс багцаа ахиулна уу.',
   network: 'Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.',
   server_error: 'Системд алдаа гарлаа. Дахин оролдоно уу.',
 };

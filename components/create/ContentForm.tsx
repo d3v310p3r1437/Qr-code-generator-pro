@@ -11,6 +11,8 @@ import { ImageSequenceEditor } from './ImageSequenceEditor';
 import { FileField } from './FileField';
 import { BulkForm, type BulkState } from './BulkForm';
 import { OrganizeFields, UtmFields } from './OrganizeFields';
+import { PlanGate } from './PlanLock';
+import { asPlan } from '../../shared/billing/tiers';
 import type { OrganizeState } from './organize';
 
 export type SetContent = (fn: (c: ContentState) => ContentState) => void;
@@ -37,6 +39,7 @@ export interface ContentFormProps {
 export function ContentForm(props: ContentFormProps) {
   const { type, content: c, setContent } = props;
   const isBulk = type === 'vcard_bulk' || type === 'phone_bulk';
+  const plan = asPlan(props.me.plan);
   return (
     <Section id="s2" step={2} title={`Агуулга оруулах: ${typeDef(type).label}${isBulk ? ' (Excel)' : ''}`} gap={18}>
       {!isBulk && <TitleField value={props.title} onChange={props.setTitle} inputRef={props.titleRef} />}
@@ -53,7 +56,11 @@ export function ContentForm(props: ContentFormProps) {
           hint="https:// бичихгүй байж болно, автоматаар нэмнэ. Хадгалсны дараа ч хаягийг сольж болно."
         />
       )}
-      {type === 'url' && <UtmFields url={c.url} onChange={(url) => setContent((s) => ({ ...s, url }))} />}
+      {type === 'url' && (
+        <PlanGate plan={plan} feature="utm">
+          <UtmFields url={c.url} onChange={(url) => setContent((s) => ({ ...s, url }))} />
+        </PlanGate>
+      )}
       {type === 'text' && <TextForm value={c.text} onChange={(text) => setContent((s) => ({ ...s, text }))} />}
       {type === 'phone' && (
         <TextField
@@ -92,7 +99,9 @@ export function ContentForm(props: ContentFormProps) {
         <FileField uid={props.ownerId} qrId={props.qrId} file={c.file} onChange={(file) => setContent((s) => ({ ...s, file }))} onBusy={props.onBusy} />
       )}
       {isBulk && <BulkForm type={type} bulk={props.bulk} setBulk={props.setBulk} me={props.me} />}
-      <OrganizeFields org={props.org} setOrg={props.setOrg} />
+      <PlanGate plan={plan} feature="organize">
+        <OrganizeFields org={props.org} setOrg={props.setOrg} />
+      </PlanGate>
     </Section>
   );
 }

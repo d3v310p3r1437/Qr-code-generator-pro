@@ -31,7 +31,7 @@ begin
   select * into s from public.subscriptions where user_id = u;
   assert s.plan_code = 'business' and pg_temp.near(s.trial_ends_at, now() + interval '14 days'), 'open: 14-day Бизнес trial';
   select * into p from public.profiles where id = u;
-  assert p.qr_limit = 300 and pg_temp.near(p.expires_at, now() + interval '14 days'), 'open: profile follows the trial';
+  assert p.qr_limit = 300 and pg_temp.near(p.expires_at, now() + interval '28 days'), 'open: editing until the Free window after the trial';
   assert exists (select 1 from public.billing_events where user_id = u and type = 'trial'), 'trial is logged';
 
   -- Trial length comes from the admin setting.

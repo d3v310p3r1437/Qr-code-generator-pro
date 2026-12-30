@@ -4,6 +4,8 @@ import { Checkbox, Section, SecretField, TextField, TileGroup } from './Field';
 import { todayLocal, type PasswordMode, type ProtectionState } from './helpers';
 import { RoutingRules } from './RoutingRules';
 import { emptyRule } from './routingState';
+import { PlanGate } from './PlanLock';
+import type { PlanCode } from '../../shared/billing/tiers';
 
 export function ProtectionSection({
   type,
@@ -13,6 +15,7 @@ export function ProtectionSection({
   scanCount,
   p,
   setP,
+  plan = null,
 }: {
   type: QrType;
   dynamic: boolean;
@@ -21,6 +24,8 @@ export function ProtectionSection({
   scanCount: number | null;
   p: ProtectionState;
   setP: (fn: (p: ProtectionState) => ProtectionState) => void;
+  /** Plan in force; null = no plan limits. */
+  plan?: PlanCode | null;
 }) {
   const set = (patch: Partial<ProtectionState>) => setP((s) => ({ ...s, ...patch }));
   const [announce, setAnnounce] = useState('');
@@ -40,6 +45,7 @@ export function ProtectionSection({
 
   return (
     <Section id="s4" step={4} title="Хамгаалалт ба хугацаа" gap={18}>
+      <PlanGate plan={plan} feature="scan_limits">
       <div className="cq-grid-220">
         <TextField
           id="f-exp"
@@ -62,7 +68,9 @@ export function ProtectionSection({
           hint={`${type === 'image_sequence' ? 'Хоосон бол: давхардахгүй горимд зургийн тоо, давхардах горимд хязгааргүй.' : 'Хоосон бол хязгааргүй.'}${scanCount !== null ? ` Одоогоор ${scanCount} удаа уншуулсан.` : ''}`}
         />
       </div>
+      </PlanGate>
 
+      <PlanGate plan={plan} feature="once_per_device">
       <Checkbox checked={p.oncePerDevice} onChange={(oncePerDevice) => set({ oncePerDevice })}>
         <strong>Нэг төхөөрөмж нэг удаа</strong>
         <span style={{ display: 'block', fontSize: 14, color: 'var(--color-ink-2)' }}>
@@ -70,7 +78,9 @@ export function ProtectionSection({
           Хөтөч дээр хадгалсан тэмдгээр таньдаг тул нууц цонх, өөр хөтөч ашиглах эсвэл cookie цэвэрлэвэл дахин нээж чадна.
         </span>
       </Checkbox>
+      </PlanGate>
 
+      <PlanGate plan={plan} feature="password">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {mode === 'edit' && hadPassword ? (
           <>
@@ -105,8 +115,10 @@ export function ProtectionSection({
           </>
         )}
       </div>
+      </PlanGate>
 
       {type === 'url' && (
+        <PlanGate plan={plan} feature="routing">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Checkbox
             checked={p.routing}
@@ -121,6 +133,7 @@ export function ProtectionSection({
           </Checkbox>
           {p.routing && <RoutingRules rules={p.rules} setRules={(fn) => setP((s) => ({ ...s, rules: fn(s.rules) }))} announce={setAnnounce} />}
         </div>
+        </PlanGate>
       )}
       <p className="cq-sr" aria-live="polite">
         {announce}

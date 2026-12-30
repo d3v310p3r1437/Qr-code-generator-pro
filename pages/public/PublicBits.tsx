@@ -42,3 +42,18 @@ export function httpsUrl(value: unknown): string | null {
 export function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
+
+/**
+ * The small «QR Manager» mark under pages of codes whose owner is on Үнэгүй. Paid plans show
+ * nothing. Links to the site so people who scan can make their own.
+ */
+export function MadeWith({ show, color }: { show: boolean | undefined; color?: string }) {
+  if (!show) return null;
+  return (
+    <footer className="text-center text-[13px] px-5 pt-2 pb-7" style={color ? { color } : undefined}>
+      <a href="/" className="font-semibold underline-offset-2 hover:underline" style={{ color: color ?? 'var(--color-muted)' }}>
+        QR Manager-ээр үүсгэсэн
+      </a>
+    </footer>
+  );
+}

@@ -22,6 +22,8 @@ export function meRouter(): Router {
         qr_count: count ?? 0,
         allowed_qr_types: profile.allowed_qr_types && profile.allowed_qr_types.length ? profile.allowed_qr_types : null,
         expires_at: profile.expires_at,
+        // Plan in force (Үнэгүй / Энгийн / Бизнес); null = no plan limits.
+        plan: profile.plan,
       });
     }),
   );

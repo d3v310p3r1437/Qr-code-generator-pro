@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { AdminClient, AdminFactory } from './supabase.js';
 import { logError, sendError } from './errors.js';
+import { asPlan, type PlanCode } from '../../shared/billing/tiers.js';
 
 export interface Profile {
   id: string;
@@ -9,6 +10,8 @@ export interface Profile {
   qr_limit: number;
   allowed_qr_types: string[] | null;
   expires_at: string | null;
+  /** Plan in force (migration 0016); null = no plan limits (admins, accounts outside billing). */
+  plan: PlanCode | null;
 }
 
 export interface AuthContext {
@@ -19,6 +22,10 @@ export interface AuthContext {
 }
 
 export const PROFILE_COLUMNS = 'id, email, role, qr_limit, allowed_qr_types, expires_at';
+/** With migration 0016. */
+export const PROFILE_COLUMNS_PLAN = `${PROFILE_COLUMNS}, plan_code, plan_until`;
+
+type ProfileRow = Record<string, unknown> & { id: string };
 
 export function getAuth(res: Response): AuthContext {
   return res.locals.auth as AuthContext;
@@ -53,6 +60,19 @@ function normalizeAllowed(v: unknown): string[] | null {
   return null;
 }
 
+/** Profile row, with the plan columns when migration 0016 is in (falls back without them). */
+async function readProfile(admin: AdminClient, id: string): Promise<{ data: ProfileRow | null; error: { code?: string } | null }> {
+  const first = await admin.from('profiles').select(PROFILE_COLUMNS_PLAN).eq('id', id).maybeSingle();
+  if (first.error?.code !== '42703') return first as { data: ProfileRow | null; error: { code?: string } | null };
+  return (await admin.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle()) as { data: ProfileRow | null; error: { code?: string } | null };
+}
+
+function isDue(until: unknown, now = Date.now()): boolean {
+  if (typeof until !== 'string') return false;
+  const t = Date.parse(until);
+  return Number.isFinite(t) && t <= now;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -83,7 +103,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     // that the token belongs to that same user, so nothing is trusted early;
     // it just saves one database round trip on every signed-in request.
     const claimedId = unverifiedSubject(token);
-    const loadProfile = (id: string) => admin.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
+    const loadProfile = (id: string) => readProfile(admin, id);
     // Promise.resolve runs the query builder exactly once (each .then() on a
     // builder would send a new request).
     const early = claimedId ? Promise.resolve(loadProfile(claimedId)) : null;
@@ -94,19 +114,27 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const user = data?.user;
     if (error || !user?.id) return sendError(res, 'unauthorized');
 
-    const { data: prof, error: profError } = await (early && claimedId === user.id ? early : loadProfile(user.id));
+    let { data: prof, error: profError } = await (early && claimedId === user.id ? early : loadProfile(user.id));
     if (profError) {
       logError('auth.profile', profError);
       return sendError(res, 'server_error');
     }
     if (!prof) return sendError(res, 'no_profile');
+    // A trial or paid period that has ended: move to the next plan before anything reads it.
+    if (isDue(prof.plan_until)) {
+      const { error: refreshError } = await admin.rpc('billing_refresh', { p_user: user.id });
+      if (refreshError) logError('auth.billing_refresh', refreshError);
+      else ({ data: prof, error: profError } = await loadProfile(user.id));
+      if (profError || !prof) return sendError(res, 'server_error');
+    }
     const profile: Profile = {
       id: prof.id,
-      email: prof.email ?? user.email ?? null,
+      email: (prof.email as string | null | undefined) ?? user.email ?? null,
       role: prof.role === 'admin' ? 'admin' : 'user',
       qr_limit: typeof prof.qr_limit === 'number' ? prof.qr_limit : 0,
       allowed_qr_types: normalizeAllowed(prof.allowed_qr_types),
-      expires_at: prof.expires_at ?? null,
+      expires_at: (prof.expires_at as string | null) ?? null,
+      plan: prof.role === 'admin' ? null : asPlan(prof.plan_code),
     };
     res.locals.auth = { userId: user.id, email: user.email ?? null, profile, isAdmin: profile.role === 'admin' } satisfies AuthContext;
     next();

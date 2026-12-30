@@ -24,6 +24,7 @@ describe('GET /api/public/qr-codes/:id', () => {
     expect(res.body).toEqual({
       id: row.id, type: 'bio', title: 'Хангай Кофе',
       content: { name: 'Хангай', bio: 'Кофе', theme_color: '#123456', links: [{ id: '1', label: 'Site', url: 'https://khangai.mn/' }] },
+      badge: false,
     });
   });
 

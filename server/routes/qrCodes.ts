@@ -10,6 +10,8 @@ import {
   effectiveRouting, effectiveScanLimit, legacyPasswordHash, sequenceScanLimit, stripLegacyConfig, storedType, toQrRow, type DbQrRow,
 } from '../lib/qr.js';
 import { hashPassword } from '../lib/passwords.js';
+import { checkPlanCreate, checkPlanUpdate } from '../lib/planGate.js';
+import { planAllowsFeature } from '../../shared/billing/tiers.js';
 import { publicFileUrl, removeDroppedImages, removeQrStorage, removeReplacedImage } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
 import { analyticsQuerySchema, bulkSchema, createQrSchema, feedbackListQuerySchema, patchQrSchema } from '../lib/validation.js';
@@ -63,6 +65,11 @@ async function loadOwnedRow(admin: AdminClient, auth: AuthContext, id: string, w
   if (!row) return null;
   if (row.user_id !== auth.userId && !auth.isAdmin) return null;
   return row;
+}
+
+/** The caller's plan for limits; admins have none. */
+function planOf(auth: AuthContext) {
+  return auth.isAdmin ? null : auth.profile.plan;
 }
 
 function profileTz(tz: string | undefined): string {
@@ -119,6 +126,8 @@ export function qrRouter(): Router {
       const body = parsed.data;
       const type = body.type as QrType;
       checkDynamicOnly(type, body);
+      // A locked type is refused before its content is checked.
+      checkPlanCreate(planOf(auth), type, {});
 
       const id = body.id ?? crypto.randomUUID();
       const tz = profileTz(body.tz);
@@ -127,6 +136,15 @@ export function qrRouter(): Router {
       if (type === 'image_sequence') scanLimit = sequenceScanLimit(bio_data, scanLimit);
       const config = buildStyle(body.style, auth.userId);
       const organize = buildOrganize(body);
+      checkPlanCreate(planOf(auth), type, {
+        folder: organize.folder,
+        tags: organize.tags,
+        scan_limit: isDynamicType(type) ? body.scan_limit : null,
+        expires_at: isDynamicType(type) ? body.expires_at : null,
+        password: isDynamicType(type) ? body.password : null,
+        once_per_device: isDynamicType(type) && body.once_per_device === true,
+        routing_rules: type === 'url' ? body.routing_rules ?? null : null,
+      });
       const record = {
         id,
         title: body.title,
@@ -173,6 +191,7 @@ export function qrRouter(): Router {
       const { type, items, style } = parsed.data;
       const config = buildStyle(style, auth.userId);
       const organize = buildOrganize(parsed.data);
+      checkPlanCreate(planOf(auth), type, { folder: organize.folder, tags: organize.tags });
       const rows: Record<string, unknown>[] = [];
       const errors: { index: number; message: string }[] = [];
       items.forEach((item, index) => {
@@ -232,6 +251,16 @@ export function qrRouter(): Router {
         return sendError(res, 'validation', 'QR-ын төрлийг өөрчлөх боломжгүй', { type: 'QR-ын төрлийг өөрчлөх боломжгүй' });
       }
       checkDynamicOnly(type, body);
+      const organize = buildOrganize(body);
+      checkPlanUpdate(planOf(auth), row, {
+        folder: organize.folder,
+        tags: organize.tags,
+        scan_limit: body.scan_limit,
+        expires_at: body.expires_at,
+        password: body.password,
+        once_per_device: body.once_per_device,
+        routing_rules: body.routing_rules,
+      });
       const owner = row.user_id;
       const tz = body.tz ?? row.tz ?? DEFAULT_TZ;
       const patch: Record<string, unknown> = {};
@@ -240,7 +269,7 @@ export function qrRouter(): Router {
       if (body.description !== undefined) patch.description = body.description;
       if (body.tz !== undefined) patch.tz = body.tz;
       if (body.is_active !== undefined) patch.is_active = body.is_active;
-      Object.assign(patch, buildOrganize(body));
+      Object.assign(patch, organize);
       if (body.content !== undefined) {
         const built = buildContent(type, body.content, { ownerId: owner, qrId: row.id, previous: row.bio_data, tz });
         patch.bio_data = built.bio_data;
@@ -413,7 +442,13 @@ export function qrRouter(): Router {
       if (!q.success) return sendError(res, 'validation', undefined, zodFields(q.error));
       const row = await loadOwnedRow(admin, auth, String(req.params.id));
       if (!row) return sendError(res, 'not_found');
-      res.json(await analyticsFor(admin, row, q.data.days));
+      const out = await analyticsFor(admin, row, q.data.days);
+      // Every plan sees how many scans; where and on which device is a Бизнес feature.
+      if (!planAllowsFeature(planOf(auth), 'analytics')) {
+        res.json({ ...out, byCountry: {}, byCity: {}, byDevice: {}, byOs: {}, byBrowser: {}, recent: [], locked: true });
+        return;
+      }
+      res.json(out);
     }),
   );
 

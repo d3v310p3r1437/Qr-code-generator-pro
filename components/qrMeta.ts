@@ -1,24 +1,9 @@
 import { DEFAULT_TZ, dynamicQrUrl, isDynamicType, parseDateTimeInZone } from '../shared/qr/payloads';
-import type { QrRow, QrType } from '../lib/apiTypes';
+import type { QrRow } from '../lib/apiTypes';
 
 
-export const TYPE_LABELS: Record<QrType, string> = {
-  url: 'Вэб холбоос',
-  bio: 'Мини вэб',
-  file: 'Файл, зураг',
-  app: 'Апп татах',
-  vcard: 'Нэрийн хуудас',
-  mini_web_contact: 'Мини вэб + харилцагч',
-  phone: 'Утасны дугаар',
-  text: 'Текст',
-  wifi: 'Wi-Fi',
-  event: 'Арга хэмжээ',
-  menu: 'Хоолны цэс',
-  feedback: 'Санал, үнэлгээ',
-  image_sequence: 'Ээлжит зураг',
-  vcard_bulk: 'Нэрийн хуудас (Excel)',
-  phone_bulk: 'Утасны дугаар (Excel)',
-};
+export { TYPE_LABELS } from '../shared/qr/typeLabels';
+import { TYPE_LABELS } from '../shared/qr/typeLabels';
 
 export function typeLabel(type: string): string {
   return (TYPE_LABELS as Record<string, string>)[type] ?? type;

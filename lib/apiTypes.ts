@@ -1,3 +1,4 @@
+import type { PlanCode } from '../shared/billing/tiers';
 import type { QrType, RoutingRule, WifiEncryption, VCardContent, EventContent } from '../shared/qr/payloads';
 import type { MenuContent } from '../shared/qr/menu';
 import type { FeedbackContent, FeedbackResponse, FeedbackSummary } from '../shared/qr/feedback';
@@ -15,6 +16,8 @@ export interface Me {
   qr_count: number;
   allowed_qr_types: QrType[] | null;
   expires_at: string | null;
+  /** Plan in force; null or missing = no plan limits (admins, older servers). */
+  plan?: PlanCode | null;
 }
 
 export type DotsStyle = 'square' | 'dots' | 'rounded';
@@ -128,6 +131,8 @@ export interface Analytics {
   byOs: Record<string, number>;
   byBrowser: Record<string, number>;
   recent: { scanned_at: string; country: string | null; city: string | null; device_type: string | null; os_name: string | null; browser_name: string | null }[];
+  /** The plan shows the scan count only (detailed statistics are a Бизнес feature). */
+  locked?: boolean;
 }
 
 /** GET /api/public/qr-codes/:id */
@@ -140,6 +145,8 @@ export interface PublicQr {
   file_type?: string | null;
   /** Image sequence: the picture of this scan, null when opened without a valid scan token. */
   image?: { url: string; mime: string } | null;
+  /** The owner is on Үнэгүй: the page shows a small «QR Manager» mark. */
+  badge?: boolean;
 }
 
 // ------------------------------------------------------------------ billing (GET /api/billing)

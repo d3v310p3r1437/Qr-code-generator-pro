@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { PLAN_SUMMARY, asPlan } from '../shared/billing/tiers';
 import { apiFetch, ApiError, mapError } from '../lib/api';
 import type { BillingClaim, BillingInfo, BillingPayment, BillingPlan } from '../lib/apiTypes';
 import { useMe, useRequiredMe } from '../lib/profile';
@@ -163,6 +164,7 @@ function PayForm({ info, onSent }: { info: BillingInfo; onSent: () => void }) {
         <span className="font-bold">{p.name}</span>
         <span className="text-sm">{fmtMnt(p.price_mnt)} / сар</span>
         <span className="text-[13px] text-muted">{p.dynamic_limit.toLocaleString('en-US')} динамик QR{extra ? ` · ${extra}` : ''}</span>
+        {asPlan(p.code) && <span className="text-[13px] text-muted">{PLAN_SUMMARY[asPlan(p.code)!]}</span>}
       </span>
     </label>
   );
@@ -364,7 +366,7 @@ export function BillingPage() {
         </div>
         <dl className="grid gap-x-6 gap-y-3 m-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
           <div>
-            <dt className="text-[13px] font-semibold text-ink-2">{sub.status === 'trial' ? 'Туршилт дуусах' : 'Эрх дуусах'}</dt>
+            <dt className="text-[13px] font-semibold text-ink-2">{sub.status === 'trial' ? 'Туршилт дуусах' : sub.status === 'free' ? 'Засах эрх дуусах' : 'Эрх дуусах'}</dt>
             <dd className="m-0">{until}</dd>
           </div>
           <div>

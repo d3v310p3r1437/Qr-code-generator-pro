@@ -3,12 +3,15 @@ import { Icon } from '../ui/icons';
 import type { QrType } from '../../shared/qr/payloads';
 import { GROUPS, TYPES, typeDef } from './constants';
 import { Section } from './Field';
+import { LockNote } from './PlanLock';
+import { PLAN_NAMES, planAllowsType, planForType, type PlanCode } from '../../shared/billing/tiers';
 
 export function TypePicker({
   value,
   onChange,
   allowed,
   locked,
+  plan = null,
 }: {
   value: QrType;
   onChange: (t: QrType) => void;
@@ -16,10 +19,14 @@ export function TypePicker({
   allowed: QrType[] | null;
   /** Edit mode: the type cannot change. */
   locked: boolean;
+  /** Plan in force: its missing types are shown locked. null = no plan limits. */
+  plan?: PlanCode | null;
 }) {
   const cur = typeDef(value);
   const dyn = cur.dyn;
   const visible = TYPES.filter((t) => (locked ? t.id === value : !allowed || allowed.includes(t.id)));
+  const planLocked = (t: QrType) => !locked && !planAllowsType(plan, t);
+  const anyPlanLocked = visible.some((t) => planLocked(t.id));
   // After a pick by mouse or touch the long list folds into one line, so the
   // next step comes into view. Arrow keys change radios too, so a keyboard
   // pick never folds the list (it would jump away while the user browses).
@@ -74,6 +81,7 @@ export function TypePicker({
           Танд QR үүсгэх төрөл зөвшөөрөгдөөгүй байна. Админд хандана уу.
         </p>
       )}
+      {anyPlanLocked && <LockNote text="Түгжээтэй төрлүүдийг ашиглахын тулд багцаа ахиулна уу." />}
       {GROUPS.map((label, gi) => {
         const items = visible.filter((t) => t.group === gi);
         if (!items.length) return null;
@@ -82,14 +90,14 @@ export function TypePicker({
             <legend className="cq-legend">{label}</legend>
             <div className="cq-type-grid">
               {items.map((t) => (
-                <label className="opt" key={t.id} onPointerUp={() => { pointerPick.current = true; }}>
+                <label className="opt" key={t.id} onPointerUp={() => { pointerPick.current = true; }} style={planLocked(t.id) ? { opacity: 0.6 } : undefined}>
                   <input
                     type="radio"
                     name="qrtype"
                     value={t.id}
                     checked={t.id === value}
                     onChange={() => pick(t.id)}
-                    disabled={locked}
+                    disabled={locked || planLocked(t.id)}
                     aria-describedby={`td-${t.id}`}
                   />
                   <span className="opt-b">
@@ -99,7 +107,14 @@ export function TypePicker({
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                       <span style={{ fontWeight: 600 }}>{t.label}</span>
                       <span id={`td-${t.id}`} style={{ fontSize: 13, color: 'var(--color-muted)', lineHeight: 1.4 }}>
-                        {t.desc}. <span style={{ fontWeight: 600, color: t.dyn ? 'var(--color-primary-hover)' : 'var(--color-ink-2)', fontSize: 12 }}>{t.dyn ? 'Засварлах боломжтой' : 'Шууд кодлогдоно'}</span>
+                        {t.desc}.{' '}
+                        {planLocked(t.id) ? (
+                          <span style={{ fontWeight: 600, color: 'var(--color-ink-2)', fontSize: 12 }}>
+                            {PLAN_NAMES[planForType(t.id)]} багцаас
+                          </span>
+                        ) : (
+                          <span style={{ fontWeight: 600, color: t.dyn ? 'var(--color-primary-hover)' : 'var(--color-ink-2)', fontSize: 12 }}>{t.dyn ? 'Засварлах боломжтой' : 'Шууд кодлогдоно'}</span>
+                        )}
                       </span>
                     </span>
                   </span>

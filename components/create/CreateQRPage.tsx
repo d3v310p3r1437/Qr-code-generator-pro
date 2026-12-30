@@ -27,7 +27,9 @@ import {
   scanChecks,
   type QrType,
 } from '../../shared/qr/payloads';
-import { NOTES, PRESETS, TYPES } from './constants';
+import { NOTES, PRESETS, TYPES, typeDef } from './constants';
+import { LockNote } from './PlanLock';
+import { PLAN_NAMES, asPlan, planAllowsType, planForType } from '../../shared/billing/tiers';
 import { FieldContext, type FieldCtx } from './Field';
 import {
   buildContent,
@@ -151,6 +153,7 @@ async function fetchRow(id: string): Promise<QrRow | null> {
 export default function CreateQRPage(props: CreateQRPageProps) {
   const { me } = props;
   const isEdit = props.mode === 'edit';
+  const plan = asPlan(me.plan);
   const editId = props.mode === 'edit' ? props.qrId : null;
 
   const [qrId, setQrId] = useState<string>(() => editId ?? newId());
@@ -684,6 +687,8 @@ export default function CreateQRPage(props: CreateQRPageProps) {
 
   // Only dynamic codes count against the limit; static ones (text, phone, wifi) are free.
   const quotaFull = !isEdit && dynamic && me.qr_limit > 0 && me.qr_count >= me.qr_limit;
+  // A type the current plan does not include: shown, but not saved (the code keeps scanning).
+  const typeLocked = !planAllowsType(plan, type);
   const expired = isAccountExpired(me);
   const bulkCount = bulk.items.length;
   const saveLabel =
@@ -696,9 +701,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
         : isEdit
           ? 'Өөрчлөлтийг хадгалах'
           : 'Хадгалах';
-  const saveDisabled = phase !== 'editing' || quotaFull || expired || (isBulk && !bulkCount);
+  const saveDisabled = phase !== 'editing' || quotaFull || expired || typeLocked || (isBulk && !bulkCount);
   const saveHint = expired
     ? 'Эрхийн хугацаа дууссан тул хадгалах боломжгүй. «Миний багц» хэсгээс сунгана уу.'
+    : typeLocked
+    ? `«${typeDef(type).label}» төрөл ${PLAN_NAMES[planForType(type)]} багцаас эхэлнэ. «Миний багц» хэсгээс багцаа ахиулна уу.`
     : quotaFull
     ? 'Динамик QR кодын хязгаартаа хүрсэн байна. «Миний багц» хэсгээс багцаа ахиулна уу.'
     : anyBusy
@@ -794,6 +801,11 @@ export default function CreateQRPage(props: CreateQRPageProps) {
               ? 'Өөрчлөлт бүр баруун талын зурагт шууд харагдана. Хадгалах товч дарахад хадгалагдана.'
               : 'Төрлөө сонгоод агуулгаа оруулна уу. Баруун талын зураг таны өөрчлөлт бүрийг шууд харуулна.'}
           </p>
+          {isEdit && typeLocked && (
+            <div className="cq-alert" style={{ marginTop: 12 }}>
+              <LockNote text={`«${typeDef(type).label}» төрөл ${PLAN_NAMES[planForType(type)]} багцаас эхэлнэ. Код уншигдсаар байгаа ч засах боломжгүй.`} />
+            </div>
+          )}
           {quotaFull && (
             <p role="alert" className="cq-alert cq-alert-danger" style={{ marginTop: 12 }}>
               QR кодын хязгаартаа ({me.qr_limit}) хүрсэн байна. Шинэ код үүсгэхийн тулд хуучнаа устгах эсвэл <Link to="/billing">«Миний багц»</Link> хэсгээс багцаа ахиулна уу.
@@ -803,7 +815,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
         <div className="cq-layout">
           <fieldset className="cq-main cq-fieldset" disabled={phase !== 'editing'} onChange={clearServer}>
             <legend className="cq-sr">QR кодын тохиргоо</legend>
-            <TypePicker value={type} onChange={setType} allowed={me.allowed_qr_types} locked={isEdit} />
+            <TypePicker value={type} onChange={setType} allowed={me.allowed_qr_types} locked={isEdit} plan={plan} />
             <ContentForm
               me={me}
               qrId={qrId}
@@ -831,6 +843,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
               scanCount={original ? original.scan_count : null}
               p={prot}
               setP={setProt}
+              plan={plan}
             />
             )}
           </fieldset>

@@ -5,7 +5,7 @@ import {
 } from '../../shared/qr/menu';
 import { normalizePhone } from '../../shared/qr/payloads';
 import { usePublicQr } from './usePublicQr';
-import { PublicError, PublicLoading, useTitle } from './PublicBits';
+import { PublicError, PublicLoading, useTitle, MadeWith } from './PublicBits';
 import { hex, readable } from './colors';
 import { PAPER, useTheme } from '../../lib/theme';
 
@@ -121,7 +121,7 @@ export default function MenuPage() {
           </dl>
         )}
       </main>
-      <footer className="text-center text-[13px] text-muted px-5 pb-7">QR Код Үүсгэгчээр бүтээв</footer>
+      <MadeWith show={qr.badge} />
     </div>
   );
 }

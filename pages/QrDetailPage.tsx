@@ -20,6 +20,7 @@ import {
 
 import { FeedbackResponses } from '../components/FeedbackResponses';
 import { SequenceImages } from '../components/SequenceImages';
+import { LockNote } from '../components/create/PlanLock';
 
 const ScanChart = lazy(() => import('../components/ScanChart'));
 
@@ -470,6 +471,14 @@ function AnalyticsSection({ row }: { row: QrRow }) {
         </table>
       </section>
 
+      {data.locked ? (
+        <section className="card p-6 flex flex-col gap-2" aria-labelledby={`${id}-lk`}>
+          <h2 id={`${id}-lk`} className="text-xl font-bold m-0">Дэлгэрэнгүй статистик</h2>
+          <p className="text-ink-2 m-0">Хаанаас, ямар төхөөрөмжөөс уншуулсныг Бизнес багцад харуулна. Уншилтын тоо бүх багцад харагдана.</p>
+          <LockNote text="Дэлгэрэнгүй статистик Бизнес багцаас эхэлнэ." />
+        </section>
+      ) : (
+      <>
       {breakdowns.length > 0 && (
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
           {breakdowns.map((bd) => (
@@ -539,6 +548,8 @@ function AnalyticsSection({ row }: { row: QrRow }) {
           </>
         )}
       </section>
+      </>
+      )}
     </>
   );
 }

@@ -4,7 +4,7 @@ import { normalizeHttpUrl } from '../../shared/qr/payloads';
 import { CenteredPage } from '../../components/AppLayout';
 import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
-import { PublicError, PublicLoading, useTitle } from './PublicBits';
+import { PublicError, PublicLoading, useTitle, MadeWith } from './PublicBits';
 
 /** Shown on devices that are neither iOS nor Android (the scan redirect handles those). */
 export default function AppPage() {
@@ -46,6 +46,7 @@ export default function AppPage() {
         )}
         {!ios && !android && !web && <p role="alert" className="m-0">Татах холбоос тохируулагдаагүй байна.</p>}
       </div>
+      <MadeWith show={qr.badge} />
     </CenteredPage>
   );
 }

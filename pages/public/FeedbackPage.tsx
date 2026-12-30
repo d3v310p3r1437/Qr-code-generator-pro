@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { apiFetch, mapError } from '../../lib/api';
 import { DEFAULT_THANKS, FEEDBACK_LIMITS, RATING_LABELS, sanitizeFeedback } from '../../shared/qr/feedback';
 import { usePublicQr } from './usePublicQr';
-import { PublicError, PublicLoading, useTitle } from './PublicBits';
+import { PublicError, PublicLoading, useTitle, MadeWith } from './PublicBits';
 import { hex, readable } from './colors';
 import { SURFACE, useTheme } from '../../lib/theme';
 import { BusyMark } from '../../components/ui/Spinner';
@@ -154,6 +154,7 @@ export default function FeedbackPage() {
           </form>
         )}
       </main>
+      <MadeWith show={qr.badge} />
     </div>
   );
 }

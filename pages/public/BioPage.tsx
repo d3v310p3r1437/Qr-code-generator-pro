@@ -4,7 +4,7 @@ import { isEmail, normalizeHttpUrl, normalizePhone } from '../../shared/qr/paylo
 import type { BioContent, BioLink } from '../../lib/apiTypes';
 import { Icon, type IconName } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
-import { httpsUrl, PublicError, PublicLoading, text, useTitle } from './PublicBits';
+import { httpsUrl, PublicError, PublicLoading, text, useTitle, MadeWith } from './PublicBits';
 import { hex, readable } from './colors';
 import { useForcedTheme } from '../../lib/theme';
 
@@ -138,7 +138,7 @@ export default function BioPage() {
             </section>
           )}
         </main>
-        <footer className="text-center px-5 pt-2 pb-7 text-[13px]" style={{ color: bodyText }}>QR Код Үүсгэгчээр бүтээв</footer>
+        <MadeWith show={qr.badge} color={bodyText} />
       </div>
     </div>
   );

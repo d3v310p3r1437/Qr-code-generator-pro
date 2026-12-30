@@ -4,7 +4,7 @@ import { isEmail, normalizeHttpUrl, normalizePhone, type VCardContent } from '..
 import { CenteredPage } from '../../components/AppLayout';
 import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
-import { PublicError, PublicLoading, text, useTitle } from './PublicBits';
+import { PublicError, PublicLoading, text, useTitle, MadeWith } from './PublicBits';
 
 export default function ContactPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +52,7 @@ export default function ContactPage() {
         )}
         <p className="hint m-0">«Харилцагчаар хадгалах» товч таны утасны харилцагчийн жагсаалтад нэмэх файл татна.</p>
       </div>
+      <MadeWith show={qr.badge} />
     </CenteredPage>
   );
 }

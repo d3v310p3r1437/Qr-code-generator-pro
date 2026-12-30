@@ -74,7 +74,8 @@ begin
   s := public.start_trial(u);
   assert s.plan_code = 'business' and pg_temp.near(s.trial_ends_at, now() + interval '14 days'), 'trial 14 days of business';
   select * into p from public.profiles where id = u;
-  assert p.qr_limit = 300 and pg_temp.near(p.expires_at, s.trial_ends_at), 'profile follows the trial';
+  -- Since 0016 editing runs on through the Free window after the trial.
+  assert p.qr_limit = 300 and pg_temp.near(p.expires_at, s.free_until) and pg_temp.near(s.free_until, s.trial_ends_at + interval '14 days'), 'profile follows the trial';
   assert (public.start_trial(u)).trial_ends_at = s.trial_ends_at, 'trial only once';
   assert (select count(*) from public.billing_events where user_id = u and type = 'trial') = 1, 'one trial event';
 end $$;
