@@ -317,4 +317,6 @@ export const billingConfigSchema = z.strictObject({
   /** Path of the bank's QR picture in the public image bucket; the upload itself comes with the admin screen. */
   bank_qr_path: z.string().regex(/^billing\/[A-Za-z0-9._-]{1,120}$/).nullable().optional(),
   trial_days: z.number().int().min(0).max(90).optional(),
+  /** Anyone may create an account (email, Google, Facebook) and gets a trial. Off by default. */
+  signup_open: z.boolean().optional(),
 });

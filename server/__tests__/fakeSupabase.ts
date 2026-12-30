@@ -262,6 +262,7 @@ export class FakeSupabase {
   failEmbeds = false;
   failTables = new Map<string, Err>();
   rpcCalls: { name: string; args: any }[] = [];
+  lastCreateUser: { email: string; app_metadata?: Record<string, unknown> } | null = null;
   private logSeq = 0;
 
   rows(table: string): Row[] {
@@ -576,7 +577,8 @@ export class FakeSupabase {
       return { data: { user: { id: user.id, email: user.email } }, error: null };
     },
     admin: {
-      createUser: async (opts: { email: string; password: string }) => {
+      createUser: async (opts: { email: string; password: string; app_metadata?: Record<string, unknown> }) => {
+        this.lastCreateUser = opts;
         if ([...this.authUsers.values()].some((u) => u.email === opts.email)) {
           return { data: { user: null }, error: { code: 'email_exists', message: 'exists', status: 422 } };
         }

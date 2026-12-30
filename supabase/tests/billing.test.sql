@@ -5,7 +5,7 @@ begin;
 create function pg_temp.mk_user(p_email text, p_role text default 'user') returns uuid language plpgsql as $$
 declare u uuid := gen_random_uuid();
 begin
-  insert into auth.users (id, email) values (u, p_email);
+  insert into auth.users (id, email, raw_app_meta_data) values (u, p_email, '{"qr_admin_created": true}');
   update public.profiles set role = p_role where id = u;
   return u;
 end $$;
