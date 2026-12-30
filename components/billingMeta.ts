@@ -64,3 +64,37 @@ export function isAccountExpired(me: Pick<Me, 'role' | 'expires_at'>, now = Date
 }
 
 export { daysUntil };
+
+/** Admin history line for one billing event. */
+export function eventLabel(type: string): string {
+  switch (type) {
+    case 'start': return 'Төлбөрийн бүртгэл үүссэн';
+    case 'trial': return 'Туршилт эхэлсэн';
+    case 'claim': return '«Төлсөн» хүсэлт ирсэн';
+    case 'cancel': return 'Хүсэлт цуцалсан';
+    case 'approve': return 'Төлбөр баталсан';
+    case 'reject': return 'Хүсэлт татгалзсан';
+    case 'bonus': return 'Бонус хоног өгсөн';
+    case 'suspend': return 'Түр хаасан';
+    case 'resume': return 'Дахин нээсэн';
+    case 'revoke': return 'Цуцалсан';
+    case 'restore': return 'Сэргээсэн';
+    case 'manual': return 'Админ огноо, хязгаар өөрчилсөн';
+    default: return type;
+  }
+}
+
+/** Sum of real payments, total and in the current calendar month (Ulaanbaatar time). */
+export function revenue(claims: { status: string; paid_mnt: number | null; amount_mnt: number; decided_at: string | null }[], now = new Date()): { month: number; total: number } {
+  const ym = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar', year: 'numeric', month: '2-digit' }).format(d);
+  const thisMonth = ym(now);
+  let month = 0;
+  let total = 0;
+  for (const c of claims) {
+    if (c.status !== 'approved') continue;
+    const paid = c.paid_mnt ?? c.amount_mnt;
+    total += paid;
+    if (c.decided_at && ym(new Date(c.decided_at)) === thisMonth) month += paid;
+  }
+  return { month, total };
+}

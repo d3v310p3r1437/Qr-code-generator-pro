@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountNotice, claimStatusLabel, claimWhat, fmtMnt, isAccountExpired, monthsLabel, statusLabel } from './billingMeta';
+import { accountNotice, claimStatusLabel, claimWhat, eventLabel, fmtMnt, isAccountExpired, monthsLabel, revenue, statusLabel } from './billingMeta';
 
 const DAY = 86_400_000;
 const now = Date.parse('2027-01-10T00:00:00Z');
@@ -34,5 +34,23 @@ describe('billingMeta', () => {
     expect(isAccountExpired({ role: 'user', expires_at: at(-1) }, now)).toBe(true);
     expect(isAccountExpired({ role: 'user', expires_at: at(1) }, now)).toBe(false);
     expect(isAccountExpired({ role: 'admin', expires_at: at(-1) }, now)).toBe(false);
+  });
+
+  it('adds up real payments for the month (Ulaanbaatar time) and in total', () => {
+    const nowUb = new Date('2027-02-10T04:00:00Z');
+    const claims = [
+      { status: 'approved', paid_mnt: 9000, amount_mnt: 9900, decided_at: '2027-02-01T03:00:00Z' },
+      // 31 Jan 17:00 UTC is already 1 Feb in Ulaanbaatar.
+      { status: 'approved', paid_mnt: null, amount_mnt: 29900, decided_at: '2027-01-31T17:00:00Z' },
+      { status: 'approved', paid_mnt: 9900, amount_mnt: 9900, decided_at: '2027-01-15T03:00:00Z' },
+      { status: 'rejected', paid_mnt: null, amount_mnt: 50000, decided_at: '2027-02-02T03:00:00Z' },
+    ];
+    expect(revenue(claims, nowUb)).toEqual({ month: 38900, total: 48800 });
+  });
+
+  it('names every history event', () => {
+    for (const t of ['start', 'trial', 'claim', 'cancel', 'approve', 'reject', 'bonus', 'suspend', 'resume', 'revoke', 'restore', 'manual']) {
+      expect(eventLabel(t)).not.toBe(t);
+    }
   });
 });

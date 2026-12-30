@@ -11,17 +11,24 @@ import { Icon } from './ui/icons';
 import { Spinner } from './ui/Spinner';
 import { DownloadDialog } from './DownloadDialog';
 import { EditUserModal } from './EditUserModal';
+import { BillingSettingsPanel, ClaimsPanel, UserBillingDialog } from './AdminBilling';
 import { PasswordChip, QrThumb, StatusChip } from './QrBits';
 import { ablative, daysUntil, deleteText, fmtDate, fmtNum, TYPE_LABELS, typeLabel } from './qrMeta';
 
-type Tab = 'users' | 'qrs';
+type Tab = 'users' | 'claims' | 'qrs' | 'billing';
 const PAGE = 100;
-const TABS: [Tab, string][] = [['users', 'Хэрэглэгчид'], ['qrs', 'Бүх QR кодууд']];
+const TABS: [Tab, string][] = [['users', 'Хэрэглэгчид'], ['claims', 'Төлбөр'], ['qrs', 'Бүх QR кодууд'], ['billing', 'Төлбөрийн тохиргоо']];
 
 export default function AdminDashboard() {
   const id = useId();
   const [tab, setTab] = useState<Tab>('users');
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ users: null, qrs: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ users: null, claims: null, qrs: null, billing: null });
+  const [pending, setPending] = useState<number | null>(null);
+
+  // How many «Төлсөн» claims wait, shown on the tab from the start.
+  useEffect(() => {
+    apiFetch<unknown[]>('/api/admin/billing/claims?status=pending').then((r) => setPending(r.length)).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     document.title = 'Админ | QR Код Үүсгэгч';
@@ -41,9 +48,9 @@ export default function AdminDashboard() {
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">Админ</h1>
-        <p className="text-ink-2 m-0">Хэрэглэгчийн эрх, квот болон бүх QR кодыг удирдана.</p>
+        <p className="text-ink-2 m-0">Хэрэглэгчийн эрх, төлбөр, квот болон бүх QR кодыг удирдана.</p>
       </div>
-      <div role="tablist" aria-label="Админы хэсэг" className="flex gap-1 border-b border-line" onKeyDown={onTabKey}>
+      <div role="tablist" aria-label="Админы хэсэг" className="flex gap-1 border-b border-line overflow-x-auto" onKeyDown={onTabKey}>
         {TABS.map(([key, label]) => (
           <button
             key={key}
@@ -55,15 +62,19 @@ export default function AdminDashboard() {
             aria-controls={`${id}-panel-${key}`}
             tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
-            className={`min-h-11 px-4 -mb-px border-0 border-b-[3px] border-solid bg-transparent font-semibold cursor-pointer text-[15px] ${tab === key ? 'border-primary text-primary-hover' : 'border-transparent text-ink-2 hover:text-ink'}`}
+            className={`min-h-11 px-4 -mb-px border-0 border-b-[3px] border-solid bg-transparent font-semibold cursor-pointer text-[15px] whitespace-nowrap ${tab === key ? 'border-primary text-primary-hover' : 'border-transparent text-ink-2 hover:text-ink'}`}
           >
             {label}
+            {key === 'claims' && !!pending && (
+              <span className="chip chip-warn ml-2 !py-0" aria-label={`${pending} хүсэлт хүлээгдэж байна`}>{pending}</span>
+            )}
           </button>
         ))}
       </div>
       {TABS.map(([key]) => (
         <div key={key} role="tabpanel" id={`${id}-panel-${key}`} aria-labelledby={`${id}-tab-${key}`} hidden={tab !== key}>
-          {tab === key && (key === 'users' ? <UsersPanel /> : <QrsPanel />)}
+          {tab === key &&
+            (key === 'users' ? <UsersPanel /> : key === 'claims' ? <ClaimsPanel onPending={setPending} /> : key === 'billing' ? <BillingSettingsPanel /> : <QrsPanel />)}
         </div>
       ))}
     </div>
@@ -90,6 +101,7 @@ function UsersPanel() {
   const [editing, setEditing] = useState<{ user: AdminUser | null } | null>(null);
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [billingFor, setBillingFor] = useState<AdminUser | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -187,6 +199,9 @@ function UsersPanel() {
                       </td>
                       <td>
                         <div className="flex gap-0.5 justify-end">
+                          {u.role !== 'admin' && (
+                            <button type="button" className="btn btn-g" onClick={() => setBillingFor(u)} aria-label={`${u.email}: төлбөр, эрх`}>Төлбөр</button>
+                          )}
                           <button type="button" className="btn btn-g" onClick={() => setEditing({ user: u })} aria-label={`${u.email}: эрхийг засах`}>Засах</button>
                           {u.id !== me.id && (
                             <button
@@ -209,6 +224,7 @@ function UsersPanel() {
         </>
       )}
 
+      <UserBillingDialog user={billingFor} onClose={() => setBillingFor(null)} onChanged={load} />
       <EditUserModal open={!!editing} user={editing?.user ?? null} selfId={me.id} onClose={() => setEditing(null)} onSaved={onSaved} />
       <ConfirmDialog
         open={!!toDelete}
