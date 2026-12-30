@@ -6,11 +6,13 @@ import { apiFetch } from '../lib/api';
 import { useSession } from '../lib/profile';
 import { Logo } from './ui/icons';
 import { ThemeCycleButton } from './ThemeSwitch';
+import { LanguageCornerSelect } from './LanguageSwitch';
 import { PageLoader, BusyMark } from './ui/Spinner';
 import { isEmail } from '../shared/qr/payloads';
 import { recovery } from '../lib/recovery';
 import { useToast } from './ui/Toast';
 
+import { t, translated } from '../shared/i18n';
 export const WRONG_LOGIN = 'Имэйл эсвэл нууц үг буруу байна. Дахин шалгана уу.';
 const WRONG = WRONG_LOGIN;
 
@@ -20,15 +22,15 @@ const WRONG = WRONG_LOGIN;
  */
 export function authErrorMessage(err: unknown): string {
   const e = err as { status?: number; code?: string; name?: string; message?: string } | null;
-  if (!e) return WRONG;
+  if (!e) return t(WRONG);
   if (e.status === 429 || e.code === 'over_request_rate_limit' || e.code === 'over_email_send_rate_limit') {
-    return 'Хэт олон оролдлого хийлээ. Хэдэн минут хүлээгээд дахин оролдоно уу.';
+    return t('Хэт олон оролдлого хийлээ. Хэдэн минут хүлээгээд дахин оролдоно уу.');
   }
   if (e.name === 'AuthRetryableFetchError' || e.status === 0 || /fetch|network/i.test(e.message || '')) {
-    return 'Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.';
+    return t('Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.');
   }
-  if (typeof e.status === 'number' && e.status >= 500) return 'Системд алдаа гарлаа. Дахин оролдоно уу.';
-  return WRONG;
+  if (typeof e.status === 'number' && e.status >= 500) return t('Системд алдаа гарлаа. Дахин оролдоно уу.');
+  return t(WRONG);
 }
 
 const MIN_PASSWORD = 8;
@@ -37,11 +39,11 @@ const LINK_BTN = 'bg-transparent border-0 p-0 font-semibold text-primary cursor-
 /** Messages for sign-up. Still never says whether an address already has an account. */
 export function signupErrorMessage(err: unknown): string {
   const e = err as { status?: number; code?: string } | null;
-  if (e?.code === 'weak_password') return 'Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.';
-  if (e?.code === 'signup_disabled' || e?.code === 'email_provider_disabled') return 'Шинээр бүртгүүлэх одоогоор хаалттай байна.';
-  if (e?.code === 'email_address_invalid') return 'Энэ имэйл хаягаар бүртгүүлэх боломжгүй. Өөр хаяг оруулна уу.';
+  if (e?.code === 'weak_password') return t('Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.');
+  if (e?.code === 'signup_disabled' || e?.code === 'email_provider_disabled') return t('Шинээр бүртгүүлэх одоогоор хаалттай байна.');
+  if (e?.code === 'email_address_invalid') return t('Энэ имэйл хаягаар бүртгүүлэх боломжгүй. Өөр хаяг оруулна уу.');
   const msg = authErrorMessage(err);
-  return msg === WRONG ? 'Бүртгүүлж чадсангүй. Дахин оролдоно уу.' : msg;
+  return msg === t(WRONG) ? t('Бүртгүүлж чадсангүй. Дахин оролдоно уу.') : msg;
 }
 
 /** An error Supabase put in the address after a confirmation or social sign-in link, as a Mongolian message. */
@@ -49,37 +51,37 @@ export function linkErrorMessage(hash: string, search: string): string | null {
   const params = new URLSearchParams((hash.startsWith('#') ? hash.slice(1) : hash) || search.replace(/^\?/, ''));
   const code = params.get('error_code') || params.get('error');
   if (!code) return null;
-  if (code === 'otp_expired') return 'Баталгаажуулах холбоосын хугацаа дууссан байна. Дахин бүртгүүлж шинэ холбоос авна уу.';
-  if (code === 'access_denied') return 'Нэвтрэх зөвшөөрөл өгөөгүй тул цуцлагдлаа.';
-  return 'Нэвтэрч чадсангүй. Дахин оролдоно уу.';
+  if (code === 'otp_expired') return t('Баталгаажуулах холбоосын хугацаа дууссан байна. Дахин бүртгүүлж шинэ холбоос авна уу.');
+  if (code === 'access_denied') return t('Нэвтрэх зөвшөөрөл өгөөгүй тул цуцлагдлаа.');
+  return t('Нэвтэрч чадсангүй. Дахин оролдоно уу.');
 }
 
 /** Messages for "forgot password". Never says whether the address has an account. */
 export function resetRequestErrorMessage(err: unknown): string | null {
   const msg = authErrorMessage(err);
   // Any answer that is not about the rate limit or the network looks like success.
-  return msg === WRONG ? null : msg;
+  return msg === t(WRONG) ? null : msg;
 }
 
 /** Messages for setting the new password from a reset link. */
 export function newPasswordErrorMessage(err: unknown): string {
   const e = err as { code?: string } | null;
-  if (e?.code === 'same_password') return 'Шинэ нууц үг хуучнаасаа өөр байх ёстой.';
-  if (e?.code === 'weak_password') return 'Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.';
+  if (e?.code === 'same_password') return t('Шинэ нууц үг хуучнаасаа өөр байх ёстой.');
+  if (e?.code === 'weak_password') return t('Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.');
   const msg = authErrorMessage(err);
-  return msg === WRONG ? 'Нууц үг солигдсонгүй. Шинэ холбоос аваад дахин оролдоно уу.' : msg;
+  return msg === t(WRONG) ? t('Нууц үг солигдсонгүй. Шинэ холбоос аваад дахин оролдоно уу.') : msg;
 }
 
 /** An error in the address after a reset link, as a Mongolian message. */
 export function resetLinkErrorMessage(hash: string, search: string): string | null {
   return linkErrorMessage(hash, search)
-    ? 'Нууц үг сэргээх холбоосын хугацаа дууссан эсвэл аль хэдийн ашиглагдсан байна. Шинэ холбоос авна уу.'
+    ? t('Нууц үг сэргээх холбоосын хугацаа дууссан эсвэл аль хэдийн ашиглагдсан байна. Шинэ холбоос авна уу.')
     : null;
 }
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
-const TITLES: Record<Mode, string> = { signin: 'Нэвтрэх', signup: 'Бүртгүүлэх', forgot: 'Нууц үг сэргээх' };
+const TITLES: Record<Mode, string> = translated({ signin: 'Нэвтрэх', signup: 'Бүртгүүлэх', forgot: 'Нууц үг сэргээх' });
 
 export function AuthView() {
   const { session, loading } = useSession();
@@ -101,7 +103,7 @@ export function AuthView() {
   const [linkError] = useState(() => linkErrorMessage(window.location.hash, window.location.search));
 
   useEffect(() => {
-    document.title = `${TITLES[mode]} | QR Код Үүсгэгч`;
+    document.title = t('{v} | QR Код Үүсгэгч', { v: TITLES[mode] });
   }, [mode]);
 
   useEffect(() => {
@@ -145,12 +147,12 @@ export function AuthView() {
     e.preventDefault();
     setError(null);
     const fe: typeof fieldErr = {};
-    if (!email.trim()) fe.email = 'Имэйл хаягаа бичнэ үү.';
-    else if (!isEmail(email.trim())) fe.email = 'Имэйл хаяг буруу байна. Жишээ нь: ner@example.mn';
+    if (!email.trim()) fe.email = t('Имэйл хаягаа бичнэ үү.');
+    else if (!isEmail(email.trim())) fe.email = t('Имэйл хаяг буруу байна. Жишээ нь: ner@example.mn');
     if (mode === 'forgot') {
       // Only the email is asked for.
-    } else if (!password) fe.password = 'Нууц үгээ бичнэ үү.';
-    else if (mode === 'signup' && password.length < MIN_PASSWORD) fe.password = `Нууц үг ${MIN_PASSWORD}-аас доошгүй тэмдэгттэй байна.`;
+    } else if (!password) fe.password = t('Нууц үгээ бичнэ үү.');
+    else if (mode === 'signup' && password.length < MIN_PASSWORD) fe.password = t('Нууц үг {MIN_PASSWORD}-аас доошгүй тэмдэгттэй байна.', { MIN_PASSWORD });
     setFieldErr(fe);
     if (fe.email) return emailRef.current?.focus();
     if (fe.password) return passRef.current?.focus();
@@ -227,38 +229,38 @@ export function AuthView() {
           <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">{TITLES[mode]}</h1>
           <p className="text-ink-2 m-0">
             {mode === 'signup'
-              ? `Бизнес багцыг ${signup?.trial_days ?? 14} хоног үнэгүй туршина. Карт шаардахгүй.`
+              ? t('Бизнес багцыг {v} хоног үнэгүй туршина. Карт шаардахгүй.', { v: signup?.trial_days ?? 14 })
               : mode === 'forgot'
-                ? 'Бүртгэлтэй имэйлээ оруулна уу. Нууц үг шинэчлэх холбоос илгээнэ.'
-                : 'Имэйл, нууц үгээрээ нэвтэрнэ үү.'}
+                ? t('Бүртгэлтэй имэйлээ оруулна уу. Нууц үг шинэчлэх холбоос илгээнэ.')
+                : t('Имэйл, нууц үгээрээ нэвтэрнэ үү.')}
           </p>
         </div>
         {linkError && !error && <p role="alert" className="m-0 p-3 rounded-lg bg-danger-soft text-danger font-semibold text-sm">{linkError}</p>}
         {sentTo && (
           <p role="status" className="m-0 p-3 rounded-lg bg-success-soft text-success font-semibold text-sm">
             {mode === 'forgot'
-              ? `${sentTo} бүртгэлтэй бол нууц үг шинэчлэх холбоос илгээлээ. Имэйлээ (Spam хавтсыг ч) шалгаад холбоос дээр дарна уу.`
-              : `${sentTo} хаяг руу баталгаажуулах холбоос илгээлээ. Имэйлээ (Spam хавтсыг ч) шалгаад холбоос дээр дарна уу.`}
+              ? t('{sentTo} бүртгэлтэй бол нууц үг шинэчлэх холбоос илгээлээ. Имэйлээ (Spam хавтсыг ч) шалгаад холбоос дээр дарна уу.', { sentTo })
+              : t('{sentTo} хаяг руу баталгаажуулах холбоос илгээлээ. Имэйлээ (Spam хавтсыг ч) шалгаад холбоос дээр дарна уу.', { sentTo })}
           </p>
         )}
         {signup && mode !== 'forgot' && (providers.google || providers.facebook) && (
           <div className="flex flex-col gap-2">
             {providers.google && (
-              <button type="button" className="btn btn-s" onClick={() => social('google')} disabled={busy}>Google-ээр үргэлжлүүлэх</button>
+              <button type="button" className="btn btn-s" onClick={() => social('google')} disabled={busy}>{t('Google-ээр үргэлжлүүлэх')}</button>
             )}
             {providers.facebook && (
-              <button type="button" className="btn btn-s" onClick={() => social('facebook')} disabled={busy}>Facebook-ээр үргэлжлүүлэх</button>
+              <button type="button" className="btn btn-s" onClick={() => social('facebook')} disabled={busy}>{t('Facebook-ээр үргэлжлүүлэх')}</button>
             )}
-            <p className="m-0 text-center text-[13px] text-muted">эсвэл имэйлээр</p>
+            <p className="m-0 text-center text-[13px] text-muted">{t('эсвэл имэйлээр')}</p>
           </div>
         )}
         {state.expired && !error && (
           <p role="status" className="m-0 p-3 rounded-lg bg-warning-soft text-warning font-semibold text-sm">
-            Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.
+            {t('Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.')}
           </p>
         )}
         <div>
-          <label className="lbl" htmlFor={`${id}-email`}>Имэйл</label>
+          <label className="lbl" htmlFor={`${id}-email`}>{t('Имэйл')}</label>
           <input
             ref={emailRef}
             id={`${id}-email`}
@@ -276,7 +278,7 @@ export function AuthView() {
         </div>
         {mode !== 'forgot' && (
         <div>
-          <label className="lbl" htmlFor={`${id}-pw`}>Нууц үг</label>
+          <label className="lbl" htmlFor={`${id}-pw`}>{t('Нууц үг')}</label>
           <PasswordInput
               ref={passRef}
               id={`${id}-pw`}
@@ -287,12 +289,12 @@ export function AuthView() {
               aria-describedby={fieldErr.password ? `${id}-pw-e` : undefined}
               required
             />
-          {mode === 'signup' && !fieldErr.password && <p className="hint">{MIN_PASSWORD}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.</p>}
+          {mode === 'signup' && !fieldErr.password && <p className="hint">{t('{MIN_PASSWORD}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.', { MIN_PASSWORD })}</p>}
           {fieldErr.password && <p id={`${id}-pw-e`} className="err">{fieldErr.password}</p>}
           {mode === 'signin' && (
             <p className="m-0 mt-2 text-right text-sm">
               <button type="button" className={LINK_BTN} onClick={() => switchMode('forgot')}>
-                Нууц үгээ мартсан уу?
+                {t('Нууц үгээ мартсан уу?')}
               </button>
             </p>
           )}
@@ -302,23 +304,23 @@ export function AuthView() {
         <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
           {busy && <BusyMark />}
           {mode === 'signup'
-            ? busy ? 'Бүртгэж байна…' : 'Бүртгүүлэх'
+            ? busy ? t('Бүртгэж байна…') : t('Бүртгүүлэх')
             : mode === 'forgot'
-              ? busy ? 'Илгээж байна…' : 'Холбоос илгээх'
-              : busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}
+              ? busy ? t('Илгээж байна…') : t('Холбоос илгээх')
+              : busy ? t('Нэвтэрч байна…') : t('Нэвтрэх')}
         </button>
         {mode === 'forgot' ? (
           <p className="m-0 text-sm text-center">
             <button type="button" className={LINK_BTN} onClick={() => switchMode('signin')}>
-              Нэвтрэх рүү буцах
+              {t('Нэвтрэх рүү буцах')}
             </button>
           </p>
         ) : (
           signup && (
             <p className="m-0 text-sm text-center">
-              {mode === 'signup' ? 'Бүртгэлтэй юу? ' : 'Бүртгэлгүй юу? '}
+              {mode === 'signup' ? t('Бүртгэлтэй юу? ') : t('Бүртгэлгүй юу? ')}
               <button type="button" className={LINK_BTN} onClick={() => switchMode(mode === 'signup' ? 'signin' : 'signup')}>
-                {mode === 'signup' ? 'Нэвтрэх' : 'Бүртгүүлэх'}
+                {mode === 'signup' ? t('Нэвтрэх') : t('Бүртгүүлэх')}
               </button>
             </p>
           )
@@ -332,7 +334,8 @@ export function AuthView() {
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-bg relative">
-      <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+8px)]">
+      <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+8px)] flex items-center gap-1">
+        <LanguageCornerSelect />
         <ThemeCycleButton />
       </div>
       <main id="main" className="flex-1 flex flex-col items-center px-4 pt-10 pb-10 box-border">
@@ -341,12 +344,12 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         <span className="rounded-[26px] shadow-[0_14px_30px_rgba(0,0,0,0.3)] ring-1 ring-white/15">
           <Logo size={88} />
         </span>
-        <p className="m-0 font-bold text-[22px] tracking-[-0.01em]">QR Код Үүсгэгч</p>
+        <p className="m-0 font-bold text-[22px] tracking-[-0.01em]">{t('QR Код Үүсгэгч')}</p>
       </div>
       {children}
       </div>
       </main>
-      <footer className="text-center text-[13px] text-muted px-5 pb-[calc(28px+env(safe-area-inset-bottom))]">© 2026 QR Код Үүсгэгч</footer>
+      <footer className="text-center text-[13px] text-muted px-5 pb-[calc(28px+env(safe-area-inset-bottom))]">{t('© 2026 QR Код Үүсгэгч')}</footer>
     </div>
   );
 }
@@ -376,7 +379,7 @@ export function ResetPasswordView() {
   const repeatRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = 'Шинэ нууц үг | QR Код Үүсгэгч';
+    document.title = t('Шинэ нууц үг | QR Код Үүсгэгч');
   }, []);
 
   useEffect(() => {
@@ -399,12 +402,12 @@ export function ResetPasswordView() {
     return (
       <AuthShell>
         <div role="alert" className="card p-7 flex flex-col gap-4 shadow-[0_18px_40px_rgba(21,23,28,0.12)]">
-          <h1 className="text-[24px] font-bold leading-tight m-0">Холбоос хүчингүй байна</h1>
+          <h1 className="text-[24px] font-bold leading-tight m-0">{t('Холбоос хүчингүй байна')}</h1>
           <p className="text-ink-2 m-0">
-            {linkError ?? 'Нууц үг сэргээх холбоос хүчингүй эсвэл хугацаа нь дууссан байна. Шинэ холбоос авна уу.'}
+            {linkError ?? t('Нууц үг сэргээх холбоос хүчингүй эсвэл хугацаа нь дууссан байна. Шинэ холбоос авна уу.')}
           </p>
           <button type="button" className="btn btn-p" onClick={() => navigate('/login', { replace: true, state: { mode: 'forgot' } })}>
-            Шинэ холбоос авах
+            {t('Шинэ холбоос авах')}
           </button>
         </div>
       </AuthShell>
@@ -415,9 +418,9 @@ export function ResetPasswordView() {
     e.preventDefault();
     setError(null);
     const fe: typeof fieldErr = {};
-    if (!password) fe.password = 'Шинэ нууц үгээ бичнэ үү.';
-    else if (password.length < MIN_PASSWORD) fe.password = `Нууц үг ${MIN_PASSWORD}-аас доошгүй тэмдэгттэй байна.`;
-    if (!fe.password && repeat !== password) fe.repeat = 'Хоёр нууц үг таарахгүй байна.';
+    if (!password) fe.password = t('Шинэ нууц үгээ бичнэ үү.');
+    else if (password.length < MIN_PASSWORD) fe.password = t('Нууц үг {MIN_PASSWORD}-аас доошгүй тэмдэгттэй байна.', { MIN_PASSWORD });
+    if (!fe.password && repeat !== password) fe.repeat = t('Хоёр нууц үг таарахгүй байна.');
     setFieldErr(fe);
     if (fe.password) return passRef.current?.focus();
     if (fe.repeat) return repeatRef.current?.focus();
@@ -429,7 +432,7 @@ export function ResetPasswordView() {
         return;
       }
       recovery.clear();
-      toast.success('Нууц үг шинэчлэгдлээ.');
+      toast.success(t('Нууц үг шинэчлэгдлээ.'));
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(newPasswordErrorMessage(err));
@@ -442,11 +445,11 @@ export function ResetPasswordView() {
     <AuthShell>
       <form onSubmit={submit} noValidate className="card p-7 flex flex-col gap-4 shadow-[0_18px_40px_rgba(21,23,28,0.12)]" aria-labelledby={`${id}-h`}>
         <div className="flex flex-col gap-1">
-          <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">Шинэ нууц үг</h1>
-          <p className="text-ink-2 m-0">{session?.user.email ? `${session.user.email} бүртгэлийн шинэ нууц үгээ оруулна уу.` : 'Шинэ нууц үгээ оруулна уу.'}</p>
+          <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">{t('Шинэ нууц үг')}</h1>
+          <p className="text-ink-2 m-0">{session?.user.email ? t('{email} бүртгэлийн шинэ нууц үгээ оруулна уу.', { email: session.user.email }) : t('Шинэ нууц үгээ оруулна уу.')}</p>
         </div>
         <div>
-          <label className="lbl" htmlFor={`${id}-pw`}>Шинэ нууц үг</label>
+          <label className="lbl" htmlFor={`${id}-pw`}>{t('Шинэ нууц үг')}</label>
           <PasswordInput
             ref={passRef}
             id={`${id}-pw`}
@@ -459,10 +462,10 @@ export function ResetPasswordView() {
           />
           {fieldErr.password
             ? <p id={`${id}-pw-e`} className="err">{fieldErr.password}</p>
-            : <p id={`${id}-pw-h`} className="hint">{MIN_PASSWORD}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.</p>}
+            : <p id={`${id}-pw-h`} className="hint">{t('{MIN_PASSWORD}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.', { MIN_PASSWORD })}</p>}
         </div>
         <div>
-          <label className="lbl" htmlFor={`${id}-rp`}>Шинэ нууц үгээ давтах</label>
+          <label className="lbl" htmlFor={`${id}-rp`}>{t('Шинэ нууц үгээ давтах')}</label>
           <PasswordInput
             ref={repeatRef}
             id={`${id}-rp`}
@@ -478,7 +481,7 @@ export function ResetPasswordView() {
         <div role="alert">{error && <p className="err m-0 text-sm">{error}</p>}</div>
         <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
           {busy && <BusyMark />}
-          {busy ? 'Хадгалж байна…' : 'Нууц үг хадгалах'}
+          {busy ? t('Хадгалж байна…') : t('Нууц үг хадгалах')}
         </button>
       </form>
     </AuthShell>

@@ -1,3 +1,4 @@
+import { t, tr, translated } from '../shared/i18n';
 
 /** Error codes the API returns (see server). */
 export type ApiErrorCode =
@@ -19,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-const MESSAGES: Record<ApiErrorCode, string> = {
+const MESSAGES: Record<ApiErrorCode, string> = translated({
   unauthorized: 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.',
   forbidden: 'Энэ үйлдлийг хийх эрх танд алга.',
   no_profile: 'Таны бүртгэл бүрэн үүсээгүй байна. Админд хандана уу.',
@@ -44,12 +45,19 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   plan_locked: 'Энэ боломж таны багцад ороогүй байна. «Миний багц» хэсгээс багцаа ахиулна уу.',
   network: 'Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.',
   server_error: 'Системд алдаа гарлаа. Дахин оролдоно уу.',
-};
+});
 
 /** A Mongolian message for any error, safe to show to the person. */
 export function mapError(err: unknown): string {
   if (err instanceof ApiError) return err.message || MESSAGES[err.code] || MESSAGES.server_error;
   return MESSAGES.server_error;
+}
+
+function translateFields(fields: unknown): Record<string, string> | undefined {
+  if (!fields || typeof fields !== 'object') return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(fields as Record<string, unknown>)) out[k] = tr(String(v ?? ''));
+  return out;
 }
 
 async function authHeader(): Promise<Record<string, string>> {
@@ -90,11 +98,12 @@ export async function apiFetch<T = unknown>(path: string, opts: ApiOptions = {})
     const code =
       (data?.error as ApiErrorCode) ||
       (res.status === 401 ? 'unauthorized' : res.status === 404 ? 'not_found' : res.status === 413 ? 'payload_too_large' : res.status === 429 ? 'rate_limited' : 'server_error');
-    let message: string = data?.message || MESSAGES[code] || MESSAGES.server_error;
+    // The server writes in Mongolian; show it in the person's language.
+    let message: string = (data?.message ? tr(data.message) : '') || MESSAGES[code] || MESSAGES.server_error;
     // A short reference the server also logged, so the cause can be found later.
-    if (code === 'server_error' && typeof data?.ref === 'string' && /^[0-9a-f]{8}$/.test(data.ref)) message = `${message} (Алдааны код: ${data.ref})`;
+    if (code === 'server_error' && typeof data?.ref === 'string' && /^[0-9a-f]{8}$/.test(data.ref)) message = t('{message} (Алдааны код: {ref})', { message, ref: data.ref });
     else if (code === 'server_error' && !data) message = `${message} (HTTP ${res.status})`;
-    throw new ApiError(code, res.status, message, data?.fields);
+    throw new ApiError(code, res.status, message, translateFields(data?.fields));
   }
   return data as T;
 }

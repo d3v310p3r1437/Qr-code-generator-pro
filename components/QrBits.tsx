@@ -3,6 +3,7 @@ import type { QrRow } from '../lib/apiTypes';
 import { Icon, Logo } from './ui/icons';
 import { statusInfo } from './qrMeta';
 
+import { t } from '../shared/i18n';
 /** Status chip: colour + icon + text, never colour alone. */
 export function StatusChip({ row }: { row: QrRow }) {
   const s = statusInfo(row);
@@ -18,7 +19,7 @@ export function PasswordChip() {
   return (
     <span className="text-[13px] text-ink-2 inline-flex items-center gap-1">
       <Icon name="lock" size={13} strokeWidth={2.2} />
-      Нууц үгтэй
+      {t('Нууц үгтэй')}
     </span>
   );
 }
@@ -36,7 +37,7 @@ export function QrThumb({ row, size = 56, alt = '' }: { row: Pick<QrRow, 'qr_ima
       ) : (
         <>
           <Logo size={Math.round(size * 0.6)} muted />
-          {alt && <span className="sr-only">{alt}: зураг хараахан үүсээгүй</span>}
+          {alt && <span className="sr-only">{t('{alt}: зураг хараахан үүсээгүй', { alt })}</span>}
         </>
       )}
     </span>

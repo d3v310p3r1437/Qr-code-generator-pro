@@ -14,6 +14,7 @@ import { Icon } from './ui/icons';
 import { PasswordChip, QrThumb, StatusChip } from './QrBits';
 import { daysUntil, fmtDate, fmtNum, qrStatus, typeLabel } from './qrMeta';
 
+import { t } from '../shared/i18n';
 /** Days before the end date that count as "expiring soon". */
 export const SOON_DAYS = 14;
 
@@ -77,7 +78,7 @@ export function FilterChips<T extends string>({
 }
 
 function planLabel(u: AdminUser): { text: string; cls: string } | null {
-  if (u.role === 'admin') return { text: 'Админ', cls: 'chip-warn' };
+  if (u.role === 'admin') return { text: t('Админ'), cls: 'chip-warn' };
   if (!u.plan) return null;
   return { text: PLAN_NAMES[u.plan], cls: u.plan === 'business' ? 'chip-info' : 'chip-muted' };
 }
@@ -88,8 +89,8 @@ function SmallChip({ cls, children }: { cls: string; children: React.ReactNode }
 
 function stateChip(u: AdminUser): React.ReactNode {
   const st = userState(u);
-  if (st === 'expired') return <SmallChip cls="chip-bad">Дууссан</SmallChip>;
-  if (st === 'soon' && u.expires_at) return <SmallChip cls="chip-warn">{daysUntil(u.expires_at)} хоног</SmallChip>;
+  if (st === 'expired') return <SmallChip cls="chip-bad">{t('Дууссан')}</SmallChip>;
+  if (st === 'soon' && u.expires_at) return <SmallChip cls="chip-warn">{t('{daysUntil} хоног', { daysUntil: daysUntil(u.expires_at) })}</SmallChip>;
   return null;
 }
 
@@ -112,7 +113,7 @@ export function UserRows({ users, meId, onOpen }: { users: AdminUser[]; meId: st
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="font-semibold truncate">
                   {u.email}
-                  {u.id === meId && <span className="font-normal text-ink-2"> (та)</span>}
+                  {u.id === meId && <span className="font-normal text-ink-2">{' '}{t('(та)')}</span>}
                 </span>
                 <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
                   {plan && <SmallChip cls={plan.cls}>{plan.text}</SmallChip>}
@@ -120,7 +121,7 @@ export function UserRows({ users, meId, onOpen }: { users: AdminUser[]; meId: st
                 </span>
               </span>
               <span className="flex-none flex flex-col items-end gap-1">
-                <span className="text-[13px] text-ink-2 tabular-nums">{u.expires_at ? fmtDate(u.expires_at) : 'Хугацаагүй'}</span>
+                <span className="text-[13px] text-ink-2 tabular-nums">{u.expires_at ? fmtDate(u.expires_at) : t('Хугацаагүй')}</span>
                 {stateChip(u)}
               </span>
             </button>
@@ -172,28 +173,28 @@ export function UserSheet({
   const u = user;
   const plan = u ? planLabel(u) : null;
   return (
-    <Dialog open={!!u} onClose={onClose} title={u?.email ?? ''} description={u ? (u.role === 'admin' ? 'Админ' : 'Хэрэглэгч') : undefined}>
+    <Dialog open={!!u} onClose={onClose} title={u?.email ?? ''} description={u ? (u.role === 'admin' ? t('Админ') : t('Хэрэглэгч')) : undefined}>
       {u && (
         <>
           <dl className="m-0 grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-paper">
-            <Fact label="Багц">{plan ? <SmallChip cls={plan.cls}>{plan.text}</SmallChip> : '—'}</Fact>
-            <Fact label="Эрх дуусах">
-              {u.expires_at ? fmtDate(u.expires_at) : 'Хугацаагүй'}
+            <Fact label={t('Багц')}>{plan ? <SmallChip cls={plan.cls}>{plan.text}</SmallChip> : '—'}</Fact>
+            <Fact label={t('Эрх дуусах')}>
+              {u.expires_at ? fmtDate(u.expires_at) : t('Хугацаагүй')}
               {stateChip(u) && <span className="block mt-1">{stateChip(u)}</span>}
             </Fact>
-            <Fact label="QR код (ашигласан / хязгаар)"><Usage used={u.qr_count ?? 0} limit={u.qr_limit} /></Fact>
-            <Fact label="Бүртгүүлсэн">{u.created_at ? fmtDate(u.created_at) : '—'}</Fact>
+            <Fact label={t('QR код (ашигласан / хязгаар)')}><Usage used={u.qr_count ?? 0} limit={u.qr_limit} /></Fact>
+            <Fact label={t('Бүртгүүлсэн')}>{u.created_at ? fmtDate(u.created_at) : '—'}</Fact>
           </dl>
           <div className="grid grid-cols-2 gap-2.5">
             {u.role !== 'admin' && (
-              <button type="button" className="btn btn-p" onClick={() => onBilling(u)}>Төлбөр, эрх</button>
+              <button type="button" className="btn btn-p" onClick={() => onBilling(u)}>{t('Төлбөр, эрх')}</button>
             )}
-            <button type="button" className={`btn btn-s${u.role === 'admin' ? ' col-span-2' : ''}`} onClick={() => onEdit(u)}>Засах</button>
+            <button type="button" className={`btn btn-s${u.role === 'admin' ? ' col-span-2' : ''}`} onClick={() => onEdit(u)}>{t('Засах')}</button>
           </div>
           {u.id !== meId && (
             <button type="button" className="btn btn-d" onClick={() => onDelete(u)}>
               <Icon name="trash" />
-              Хэрэглэгчийг устгах
+              {t('Хэрэглэгчийг устгах')}
             </button>
           )}
         </>
@@ -205,13 +206,13 @@ export function UserSheet({
 function shortStatus(r: QrRow): { text: string; cls: string } {
   switch (qrStatus(r)) {
     case 'expired':
-      return { text: 'Дууссан', cls: 'chip-bad' };
+      return { text: t('Дууссан'), cls: 'chip-bad' };
     case 'limit':
-      return { text: 'Хязгаарт', cls: 'chip-warn' };
+      return { text: t('Хязгаарт'), cls: 'chip-warn' };
     case 'inactive':
-      return { text: 'Идэвхгүй', cls: 'chip-muted' };
+      return { text: t('Идэвхгүй'), cls: 'chip-muted' };
     default:
-      return { text: 'Идэвхтэй', cls: 'chip-ok' };
+      return { text: t('Идэвхтэй'), cls: 'chip-ok' };
   }
 }
 
@@ -255,7 +256,7 @@ export function QrRows({
             {selecting ? (
               <label className={cls}>
                 <input type="checkbox" className="flex-none w-[18px] h-[18px]" checked={selected.has(r.id)} onChange={() => onToggle(r.id)} />
-                <span className="sr-only">Сонгох:</span>
+                <span className="sr-only">{t('Сонгох:')}</span>
                 {inner}
               </label>
             ) : (
@@ -293,23 +294,23 @@ export function QrSheet({
       {r && (
         <>
           <dl className="m-0 grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-paper">
-            <Fact label="Төлөв">
+            <Fact label={t('Төлөв')}>
               <span className="flex flex-col items-start gap-1">
                 <StatusChip row={r} />
                 {r.has_password && <PasswordChip />}
               </span>
             </Fact>
-            <Fact label="Уншилт">{isDynamicType(r.type) ? fmtNum(r.scan_count) : 'Тоологдохгүй'}</Fact>
-            <Fact label="Үүсгэсэн">{fmtDate(r.created_at, r.tz)}</Fact>
-            <Fact label="Эзэмшигч">{r.owner_email ?? '—'}</Fact>
+            <Fact label={t('Уншилт')}>{isDynamicType(r.type) ? fmtNum(r.scan_count) : t('Тоологдохгүй')}</Fact>
+            <Fact label={t('Үүсгэсэн')}>{fmtDate(r.created_at, r.tz)}</Fact>
+            <Fact label={t('Эзэмшигч')}>{r.owner_email ?? '—'}</Fact>
           </dl>
           <div className="grid grid-cols-2 gap-2.5">
-            <Link className="btn btn-p" to={`/qr/${r.id}`}>Дэлгэрэнгүй</Link>
-            <button type="button" className="btn btn-s" onClick={() => onDownload(r)}>Татах</button>
+            <Link className="btn btn-p" to={`/qr/${r.id}`}>{t('Дэлгэрэнгүй')}</Link>
+            <button type="button" className="btn btn-s" onClick={() => onDownload(r)}>{t('Татах')}</button>
           </div>
           <button type="button" className="btn btn-d" onClick={() => onDelete(r)}>
             <Icon name="trash" />
-            QR кодыг устгах
+            {t('QR кодыг устгах')}
           </button>
         </>
       )}

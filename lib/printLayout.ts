@@ -10,18 +10,20 @@
  */
 import { minPrintCm } from '../shared/qr/payloads';
 
+import { translated } from '../shared/i18n';
+import { t } from '../shared/i18n';
 // ---------------------------------------------------------------------------
 // Frames
 // ---------------------------------------------------------------------------
 
 export type FrameId = 'none' | 'label_bottom' | 'label_top' | 'badge';
 
-export const FRAMES: { id: FrameId; label: string }[] = [
+export const FRAMES: { id: FrameId; label: string }[] = translated([
   { id: 'none', label: 'Хүрээгүй' },
   { id: 'label_bottom', label: 'Доор бичигтэй' },
   { id: 'label_top', label: 'Дээр бичигтэй' },
   { id: 'badge', label: 'Товч хэлбэрийн бичигтэй' },
-];
+]);
 
 export const DEFAULT_LABEL = 'Уншуулна уу';
 export const LABEL_MAX = 24;
@@ -33,7 +35,7 @@ export function isFrameId(v: unknown): v is FrameId {
 /** The label drawn on a frame: what the user typed, else the code's caption, else the default. */
 export function frameLabel(input: string | null | undefined, caption?: string | null): string {
   const clean = (s: string | null | undefined) => (s || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const text = clean(input) || clean(caption) || DEFAULT_LABEL;
+  const text = clean(input) || clean(caption) || t(DEFAULT_LABEL);
   return Array.from(text).slice(0, LABEL_MAX).join('');
 }
 
@@ -138,11 +140,11 @@ export const A5: PageSize = { w: 148, h: 210 };
 
 export type PrintTemplateId = 'stickers' | 'table_tent' | 'flyer';
 
-export const PRINT_TEMPLATES: { id: PrintTemplateId; label: string; hint: string }[] = [
+export const PRINT_TEMPLATES: { id: PrintTemplateId; label: string; hint: string }[] = translated([
   { id: 'stickers', label: 'Наалтын хуудас (A4)', hint: 'Нэг A4 дээр олон наалт, тайрах шугамтай.' },
   { id: 'table_tent', label: 'Ширээний карт (A4)', hint: 'Дундуур нь нугалахад хоёр талаасаа харагдана.' },
   { id: 'flyer', label: 'Флаер (A5)', hint: 'Гарчиг, код, заавартай нэг хуудас.' },
-];
+]);
 
 export function isPrintTemplateId(v: unknown): v is PrintTemplateId {
   return typeof v === 'string' && PRINT_TEMPLATES.some((t) => t.id === v);

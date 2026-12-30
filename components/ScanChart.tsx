@@ -2,6 +2,7 @@ import React from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTheme, type Theme } from '../lib/theme';
 
+import { t } from '../shared/i18n';
 export interface ChartPoint { label: string; full: string; count: number }
 
 /** Chart colours per theme (the same values as the tokens in index.css). */
@@ -25,7 +26,7 @@ export default function ScanChart({ data }: { data: ChartPoint[] }) {
           <YAxis allowDecimals={false} tick={{ fill: c.tick, fontSize: 12 }} tickLine={false} axisLine={false} width={44} />
           <Tooltip
             cursor={{ fill: c.cursor }}
-            formatter={(v) => [String(v), 'Уншилт']}
+            formatter={(v) => [String(v), t('Уншилт')]}
             labelFormatter={(_l, payload) => (payload?.[0]?.payload as ChartPoint | undefined)?.full ?? ''}
             contentStyle={{ borderRadius: 8, border: `1px solid ${c.line}`, background: c.bg, color: c.ink, fontFamily: 'inherit' }}
           />

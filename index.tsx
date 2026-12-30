@@ -6,6 +6,7 @@ import './index.css';
 import { setupPwa } from './lib/pwa';
 import { startEarlyLoads } from './lib/boot';
 import { startTheme } from './lib/theme';
+import { initI18n } from './lib/i18n';
 
 // First: start the current page's code and data downloads in parallel.
 startEarlyLoads(window.location.pathname);
@@ -17,10 +18,13 @@ if (!rootElement) {
   throw new Error('Root element #root not found');
 }
 
-ReactDOM.createRoot(rootElement).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
-);
+// The language's dictionary loads first (only for English, Russian, Korean).
+void initI18n().then(() => {
+  ReactDOM.createRoot(rootElement).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+});

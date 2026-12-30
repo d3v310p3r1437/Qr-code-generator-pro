@@ -13,7 +13,7 @@ function locked(field: string, message: string): HttpError {
 }
 
 function featureError(field: string, feature: Feature): HttpError {
-  return locked(field, `${FEATURE_NAMES[feature]} ${PLAN_NAMES[planForFeature(feature)]} багцаас эхэлнэ. ${UPGRADE}`);
+  return locked(field, `«${FEATURE_NAMES[feature]}» ${PLAN_NAMES[planForFeature(feature)]} багцаас эхэлнэ. ${UPGRADE}`);
 }
 
 /** Fields of a create or update request that a plan may lock. Undefined = not sent. */

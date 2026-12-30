@@ -15,6 +15,7 @@ import { PlanGate } from './PlanLock';
 import { asPlan } from '../../shared/billing/tiers';
 import type { OrganizeState } from './organize';
 
+import { t, translated } from '../../shared/i18n';
 export type SetContent = (fn: (c: ContentState) => ContentState) => void;
 
 export interface ContentFormProps {
@@ -41,19 +42,19 @@ export function ContentForm(props: ContentFormProps) {
   const isBulk = type === 'vcard_bulk' || type === 'phone_bulk';
   const plan = asPlan(props.me.plan);
   return (
-    <Section id="s2" step={2} title={`Агуулга оруулах: ${typeDef(type).label}${isBulk ? ' (Excel)' : ''}`} gap={18}>
+    <Section id="s2" step={2} title={t('Агуулга оруулах: {label}{v}', { label: typeDef(type).label, v: isBulk ? ' (Excel)' : '' })} gap={18}>
       {!isBulk && <TitleField value={props.title} onChange={props.setTitle} inputRef={props.titleRef} />}
       {type === 'url' && (
         <TextField
           id="f-url"
-          label="Очих вэб хаяг"
+          label={t('Очих вэб хаяг')}
           type="url"
           inputMode="url"
           autoComplete="url"
           placeholder="example.mn/burtgel"
           value={c.url}
           onChange={(url) => setContent((s) => ({ ...s, url }))}
-          hint="https:// бичихгүй байж болно, автоматаар нэмнэ. Хадгалсны дараа ч хаягийг сольж болно."
+          hint={t('https:// бичихгүй байж болно, автоматаар нэмнэ. Хадгалсны дараа ч хаягийг сольж болно.')}
         />
       )}
       {type === 'url' && (
@@ -65,13 +66,13 @@ export function ContentForm(props: ContentFormProps) {
       {type === 'phone' && (
         <TextField
           id="f-phone"
-          label="Утасны дугаар"
+          label={t('Утасны дугаар')}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           value={c.phone}
           onChange={(phone) => setContent((s) => ({ ...s, phone }))}
-          hint="+976 кодтой бичвэл гадаад дугаараас ч залгана."
+          hint={t('+976 кодтой бичвэл гадаад дугаараас ч залгана.')}
         />
       )}
       {type === 'wifi' && <WifiForm c={c} setContent={setContent} />}
@@ -112,7 +113,7 @@ function TitleField({ value, onChange, inputRef }: { value: string; onChange: (v
   return (
     <div>
       <label className="lbl" htmlFor="f-title">
-        QR-ын нэр
+        {t('QR-ын нэр')}
       </label>
       <input
         id="f-title"
@@ -126,7 +127,7 @@ function TitleField({ value, onChange, inputRef }: { value: string; onChange: (v
         aria-describedby={describedBy('f-title-h', error && 'f-title-e')}
       />
       <p id="f-title-h" className="hint">
-        Зөвхөн танд жагсаалтад харагдана.
+        {t('Зөвхөн танд жагсаалтад харагдана.')}
       </p>
       <ErrorText id="f-title" error={error} />
     </div>
@@ -138,7 +139,7 @@ function TextForm({ value, onChange }: { value: string; onChange: (v: string) =>
   return (
     <TextArea
       id="f-text"
-      label="Текст"
+      label={t('Текст')}
       rows={4}
       maxLength={TEXT_MAX}
       value={value}
@@ -146,9 +147,8 @@ function TextForm({ value, onChange }: { value: string; onChange: (v: string) =>
       hint={
         <>
           <span aria-live="polite">
-            {count} / {TEXT_MAX} тэмдэгт.
-          </span>{' '}
-          Текст урт байх тусам код нягт болж, жижиг хэвлэхэд уншигдахад хэцүү болно.
+            {t('{count} / {TEXT_MAX} тэмдэгт.', { count, TEXT_MAX })}
+          </span>{' '}{t('Текст урт байх тусам код нягт болж, жижиг хэвлэхэд уншигдахад хэцүү болно.')}
         </>
       }
     />
@@ -160,31 +160,31 @@ function WifiForm({ c, setContent }: { c: ContentState; setContent: SetContent }
   const set = (patch: Partial<ContentState['wifi']>) => setContent((s) => ({ ...s, wifi: { ...s.wifi, ...patch } }));
   return (
     <div className="cq-grid-220">
-      <TextField id="f-ssid" label="Сүлжээний нэр" value={w.ssid} onChange={(ssid) => set({ ssid })} autoComplete="off" />
+      <TextField id="f-ssid" label={t('Сүлжээний нэр')} value={w.ssid} onChange={(ssid) => set({ ssid })} autoComplete="off" />
       {w.encryption !== 'nopass' ? (
-        <SecretField id="f-wpass" label="Нууц үг" value={w.password} onChange={(password) => set({ password })} hint={w.encryption === 'WPA' ? '8-63 тэмдэгт.' : undefined} />
+        <SecretField id="f-wpass" label={t('Нууц үг')} value={w.password} onChange={(password) => set({ password })} hint={w.encryption === 'WPA' ? t('8-63 тэмдэгт.') : undefined} />
       ) : (
         <div />
       )}
       <div>
         <label className="lbl" htmlFor="f-wenc">
-          Хамгаалалтын төрөл
+          {t('Хамгаалалтын төрөл')}
         </label>
         <select id="f-wenc" className="in" value={w.encryption} onChange={(e) => set({ encryption: e.target.value as ContentState['wifi']['encryption'] })}>
           <option value="WPA">WPA / WPA2 / WPA3</option>
-          <option value="WEP">WEP (хуучин)</option>
-          <option value="nopass">Нууц үггүй</option>
+          <option value="WEP">{t('WEP (хуучин)')}</option>
+          <option value="nopass">{t('Нууц үггүй')}</option>
         </select>
       </div>
       <label className="cq-check" style={{ alignSelf: 'end' }}>
         <input type="checkbox" checked={w.hidden} onChange={(e) => set({ hidden: e.target.checked })} />
-        <span>Нуугдмал сүлжээ</span>
+        <span>{t('Нуугдмал сүлжээ')}</span>
       </label>
     </div>
   );
 }
 
-const VCARD_FIELDS: { key: keyof VCardState; label: string; type?: string; auto?: string; placeholder?: string; wide?: boolean; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] }[] = [
+const VCARD_FIELDS: { key: keyof VCardState; label: string; type?: string; auto?: string; placeholder?: string; wide?: boolean; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] }[] = translated([
   { key: 'lastName', label: 'Овог', auto: 'family-name' },
   { key: 'firstName', label: 'Нэр', auto: 'given-name' },
   { key: 'organization', label: 'Байгууллага', auto: 'organization', placeholder: 'Жишээ нь: Хангай Кофе ХХК' },
@@ -196,13 +196,13 @@ const VCARD_FIELDS: { key: keyof VCardState; label: string; type?: string; auto?
   { key: 'website', label: 'Вэб хаяг', type: 'url', auto: 'url', inputMode: 'url' },
   { key: 'address', label: 'Хаяг', auto: 'street-address', wide: true },
   { key: 'note', label: 'Тэмдэглэл', wide: true },
-];
+]);
 
 function VCardForm({ v, onChange }: { v: VCardState; onChange: (v: VCardState) => void }) {
   return (
     <>
       <p className="hint" style={{ margin: 0 }}>
-        Нэр эсвэл байгууллагын нэрийн аль нэг заавал хэрэгтэй. Бусад талбар заавал биш.
+        {t('Нэр эсвэл байгууллагын нэрийн аль нэг заавал хэрэгтэй. Бусад талбар заавал биш.')}
       </p>
       <div className="cq-grid-220">
         {VCARD_FIELDS.map((f) => (
@@ -229,12 +229,12 @@ function EventForm({ c, setContent }: { c: ContentState; setContent: SetContent 
   const set = (patch: Partial<ContentState['event']>) => setContent((s) => ({ ...s, event: { ...s.event, ...patch } }));
   return (
     <div className="cq-grid-220">
-      <TextField id="e-title" className="cq-span-all" label="Арга хэмжээний нэр" placeholder="Жишээ нь: Жилийн эцсийн хурал" value={e.title} onChange={(title) => set({ title })} />
-      <TextField id="e-start" label="Эхлэх" type="datetime-local" value={e.startDate} onChange={(startDate) => set({ startDate })} />
-      <TextField id="e-end" label="Дуусах" type="datetime-local" value={e.endDate} min={e.startDate || undefined} onChange={(endDate) => set({ endDate })} />
+      <TextField id="e-title" className="cq-span-all" label={t('Арга хэмжээний нэр')} placeholder={t('Жишээ нь: Жилийн эцсийн хурал')} value={e.title} onChange={(title) => set({ title })} />
+      <TextField id="e-start" label={t('Эхлэх')} type="datetime-local" value={e.startDate} onChange={(startDate) => set({ startDate })} />
+      <TextField id="e-end" label={t('Дуусах')} type="datetime-local" value={e.endDate} min={e.startDate || undefined} onChange={(endDate) => set({ endDate })} />
       <div className="cq-span-all">
         <label className="lbl" htmlFor="e-tz">
-          Цагийн бүс
+          {t('Цагийн бүс')}
         </label>
         <select id="e-tz" className="in" value={e.tz} onChange={(ev) => set({ tz: ev.target.value })} aria-describedby="e-tz-h">
           {TIME_ZONES.some((z) => z.id === e.tz) ? null : <option value={e.tz}>{e.tz}</option>}
@@ -245,11 +245,11 @@ function EventForm({ c, setContent }: { c: ContentState; setContent: SetContent 
           ))}
         </select>
         <p id="e-tz-h" className="hint">
-          Эхлэх, дуусах цагийг энэ бүсийн цагаар уншина. Хуанлид хүн бүрийн өөрийн цагаар харагдана.
+          {t('Эхлэх, дуусах цагийг энэ бүсийн цагаар уншина. Хуанлид хүн бүрийн өөрийн цагаар харагдана.')}
         </p>
       </div>
-      <TextField id="e-location" className="cq-span-all" label="Байршил" placeholder="Жишээ нь: Их танхим, 2 давхар" value={e.location} onChange={(location) => set({ location })} />
-      <TextArea id="e-description" className="cq-span-all" label="Тайлбар (заавал биш)" rows={3} value={e.description} onChange={(description) => set({ description })} />
+      <TextField id="e-location" className="cq-span-all" label={t('Байршил')} placeholder={t('Жишээ нь: Их танхим, 2 давхар')} value={e.location} onChange={(location) => set({ location })} />
+      <TextArea id="e-description" className="cq-span-all" label={t('Тайлбар (заавал биш)')} rows={3} value={e.description} onChange={(description) => set({ description })} />
     </div>
   );
 }
@@ -259,17 +259,17 @@ function AppForm({ c, setContent }: { c: ContentState; setContent: SetContent })
   const set = (patch: Partial<ContentState['app']>) => setContent((s) => ({ ...s, app: { ...s.app, ...patch } }));
   return (
     <div className="cq-grid-220">
-      <TextField id="a-ios" label="App Store холбоос" type="url" inputMode="url" placeholder="apps.apple.com/..." value={a.iosUrl} onChange={(iosUrl) => set({ iosUrl })} />
-      <TextField id="a-android" label="Google Play холбоос" type="url" inputMode="url" placeholder="play.google.com/..." value={a.androidUrl} onChange={(androidUrl) => set({ androidUrl })} />
+      <TextField id="a-ios" label={t('App Store холбоос')} type="url" inputMode="url" placeholder="apps.apple.com/..." value={a.iosUrl} onChange={(iosUrl) => set({ iosUrl })} />
+      <TextField id="a-android" label={t('Google Play холбоос')} type="url" inputMode="url" placeholder="play.google.com/..." value={a.androidUrl} onChange={(androidUrl) => set({ androidUrl })} />
       <TextField
         id="a-fallback"
         className="cq-span-all"
-        label="Бусад төхөөрөмжид нээх хаяг (заавал биш)"
+        label={t('Бусад төхөөрөмжид нээх хаяг (заавал биш)')}
         type="url"
         inputMode="url"
         value={a.fallbackUrl}
         onChange={(fallbackUrl) => set({ fallbackUrl })}
-        hint="Компьютерээс уншуулбал энэ хаяг нээгдэнэ. Хоосон бол сонгох хуудас харагдана."
+        hint={t('Компьютерээс уншуулбал энэ хаяг нээгдэнэ. Хоосон бол сонгох хуудас харагдана.')}
       />
     </div>
   );

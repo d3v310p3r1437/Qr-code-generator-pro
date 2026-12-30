@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../ui/icons';
 import { FEATURE_NAMES, lockedMessage, planAllowsFeature, planForFeature, type Feature, type PlanCode } from '../../shared/billing/tiers';
 
+import { t } from '../../shared/i18n';
 /** "🔒 … Энгийн багцаас эхэлнэ. Багц ахиулах" */
 export function LockNote({ text }: { text: string }) {
   return (
     <p className="hint" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
       <Icon name="lock" size={14} />
       <span>{text}</span>
-      <Link to="/billing" className="font-semibold">Багц ахиулах</Link>
+      <Link to="/billing" className="font-semibold">{t('Багц ахиулах')}</Link>
     </p>
   );
 }

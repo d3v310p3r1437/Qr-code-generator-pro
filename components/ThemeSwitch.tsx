@@ -2,14 +2,15 @@ import React, { useId } from 'react';
 import { useTheme, type ThemePref } from '../lib/theme';
 import { Icon, type IconName } from './ui/icons';
 
-export const THEME_OPTIONS: { value: ThemePref; label: string; icon: IconName }[] = [
+import { t, translated } from '../shared/i18n';
+export const THEME_OPTIONS: { value: ThemePref; label: string; icon: IconName }[] = translated([
   { value: 'system', label: 'Систем', icon: 'monitor' },
   { value: 'light', label: 'Цайвар', icon: 'sun' },
   { value: 'dark', label: 'Бараан', icon: 'moon' },
-];
+]);
 
 /** Систем / Цайвар / Бараан as one row of radio buttons. The choice is kept on this device. */
-export function ThemeSwitch({ label = 'Харагдах байдал', compact = false, className = '' }: { label?: string; compact?: boolean; className?: string }) {
+export function ThemeSwitch({ label = t('Харагдах байдал'), compact = false, className = '' }: { label?: string; compact?: boolean; className?: string }) {
   const { pref, setPref } = useTheme();
   const name = useId();
   return (
@@ -33,14 +34,14 @@ export function ThemeCycleButton({ className = 'appbar-icon' }: { className?: st
   const i = THEME_OPTIONS.findIndex((o) => o.value === pref);
   const cur = THEME_OPTIONS[i] ?? THEME_OPTIONS[0];
   const next = THEME_OPTIONS[(i + 1) % THEME_OPTIONS.length];
-  const shown = pref === 'system' ? (theme === 'dark' ? 'бараан' : 'цайвар') : null;
+  const shown = pref === 'system' ? (theme === 'dark' ? t('бараан') : t('цайвар')) : null;
   return (
     <button
       type="button"
       className={className}
       onClick={() => setPref(next.value)}
-      aria-label={`Харагдах байдал: ${cur.label}${shown ? ` (одоо ${shown})` : ''}. Дарвал «${next.label}» болно.`}
-      title={`Харагдах байдал: ${cur.label}`}
+      aria-label={t('Харагдах байдал: {label}{v}. Дарвал «{label2}» болно.', { label: cur.label, v: shown ? t(' (одоо {shown})', { shown }) : '', label2: next.label })}
+      title={t('Харагдах байдал: {label}', { label: cur.label })}
     >
       <Icon name={cur.icon} size={20} />
     </button>

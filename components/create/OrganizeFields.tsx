@@ -3,35 +3,36 @@ import { FOLDER_MAX, TAGS_MAX, UTM_MEDIUM_HINTS, UTM_SOURCE_HINTS, applyUtm, rea
 import { TextField } from './Field';
 import type { OrganizeState } from './organize';
 
+import { t, translated } from '../../shared/i18n';
 /** Folder and tags: only the owner sees them, to find codes in the list. */
 export function OrganizeFields({ org, setOrg }: { org: OrganizeState; setOrg: React.Dispatch<React.SetStateAction<OrganizeState>> }) {
   return (
     <div className="cq-grid-220">
       <TextField
         id="f-folder"
-        label="Хавтас (заавал биш)"
-        placeholder="Жишээ нь: 1-р салбар"
+        label={t('Хавтас (заавал биш)')}
+        placeholder={t('Жишээ нь: 1-р салбар')}
         value={org.folder}
         maxLength={FOLDER_MAX + 20}
         onChange={(folder) => setOrg((o) => ({ ...o, folder }))}
       />
       <TextField
         id="f-tags"
-        label="Шошго (заавал биш)"
-        placeholder="кафе, зун, постер"
+        label={t('Шошго (заавал биш)')}
+        placeholder={t('кафе, зун, постер')}
         value={org.tags}
         onChange={(tags) => setOrg((o) => ({ ...o, tags }))}
-        hint={`Таслалаар тусгаарлана, ${TAGS_MAX} хүртэл. Жагсаалтаас хайж шүүхэд хэрэгтэй, зөвхөн танд харагдана.`}
+        hint={t('Таслалаар тусгаарлана, {TAGS_MAX} хүртэл. Жагсаалтаас хайж шүүхэд хэрэгтэй, зөвхөн танд харагдана.', { TAGS_MAX })}
       />
     </div>
   );
 }
 
-const FIELDS: { key: UtmKey; label: string; hints: readonly string[]; placeholder: string }[] = [
+const FIELDS: { key: UtmKey; label: string; hints: readonly string[]; placeholder: string }[] = translated([
   { key: 'utm_source', label: 'Эх сурвалж (utm_source)', hints: UTM_SOURCE_HINTS, placeholder: 'poster' },
   { key: 'utm_medium', label: 'Суваг (utm_medium)', hints: UTM_MEDIUM_HINTS, placeholder: 'qr' },
   { key: 'utm_campaign', label: 'Кампанит ажил (utm_campaign)', hints: [], placeholder: 'zuny-hyamdral' },
-];
+]);
 
 /**
  * UTM tags for a web link: written straight into the address, so Google
@@ -45,11 +46,10 @@ export function UtmFields({ url, onChange }: { url: string; onChange: (url: stri
   return (
     <details className="cq-fieldset" open={has || undefined}>
       <summary className="lbl" style={{ cursor: 'pointer' }}>
-        UTM шошго нэмэх (заавал биш)
+        {t('UTM шошго нэмэх (заавал биш)')}
       </summary>
       <p className="hint" id={`${id}-h`}>
-        Хаягийн ард нэмэгдэж, Google Analytics зэрэгт аль постер, тараах хуудаснаас орж ирснийг харуулна.
-        {!usable && ' Эхлээд зөв вэб хаяг бичнэ үү.'}
+        {t('Хаягийн ард нэмэгдэж, Google Analytics зэрэгт аль постер, тараах хуудаснаас орж ирснийг харуулна.{v}', { v: !usable && t(' Эхлээд зөв вэб хаяг бичнэ үү.') })}
       </p>
       <div className="cq-grid-220">
         {FIELDS.map((f) => (

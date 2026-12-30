@@ -8,6 +8,7 @@ import { hex, readable } from './colors';
 import { SURFACE, useTheme } from '../../lib/theme';
 import { BusyMark } from '../../components/ui/Spinner';
 
+import { t, tr } from '../../shared/i18n';
 function Star({ filled }: { filled: boolean }) {
   return (
     <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
@@ -81,13 +82,13 @@ export default function FeedbackPage() {
               </svg>
             </span>
             <h2 ref={doneRef} tabIndex={-1} className="text-xl font-bold m-0 outline-none">
-              {form.thanks || DEFAULT_THANKS}
+              {form.thanks || t(DEFAULT_THANKS)}
             </h2>
           </div>
         ) : (
           <form className="card px-5 py-6 flex flex-col gap-6" onSubmit={submit} noValidate>
             <fieldset className="border-0 m-0 p-0 min-w-0" aria-describedby={needRating && !rating ? 'fb-rating-e' : undefined}>
-              <legend className="text-[18px] font-bold mb-3 p-0">{form.question}</legend>
+              <legend className="text-[18px] font-bold mb-3 p-0">{tr(form.question)}</legend>
               <div ref={starsRef} className="flex gap-1" style={{ color: readable(theme, SURFACE[mode], 3) }}>
                 {RATING_LABELS.map((label, i) => {
                   const value = i + 1;
@@ -106,18 +107,18 @@ export default function FeedbackPage() {
                       />
                       <Star filled={value <= rating} />
                       <span className="sr-only">
-                        {value} од, {label}
+                        {t('{value} од, {label}', { value, label })}
                       </span>
                     </label>
                   );
                 })}
               </div>
               <p className="m-0 mt-2 text-[14px] text-ink-2" aria-live="polite">
-                {rating ? RATING_LABELS[rating - 1] : 'Од дээр дарж үнэлнэ үү.'}
+                {rating ? RATING_LABELS[rating - 1] : t('Од дээр дарж үнэлнэ үү.')}
               </p>
               {needRating && !rating && (
                 <p id="fb-rating-e" role="alert" className="m-0 mt-1 text-[14px] text-danger">
-                  Үнэлгээгээ сонгоно уу.
+                  {t('Үнэлгээгээ сонгоно уу.')}
                 </p>
               )}
             </fieldset>
@@ -125,7 +126,7 @@ export default function FeedbackPage() {
             {form.ask_comment && (
               <div>
                 <label className="lbl" htmlFor="fb-comment">
-                  Сэтгэгдэл (заавал биш)
+                  {t('Сэтгэгдэл (заавал биш)')}
                 </label>
                 <textarea id="fb-comment" className="in" rows={4} maxLength={FEEDBACK_LIMITS.comment} value={comment} onChange={(e) => setComment(e.target.value)} style={{ resize: 'vertical' }} />
               </div>
@@ -133,11 +134,11 @@ export default function FeedbackPage() {
             {form.ask_contact && (
               <div>
                 <label className="lbl" htmlFor="fb-contact">
-                  Утас эсвэл имэйл (заавал биш)
+                  {t('Утас эсвэл имэйл (заавал биш)')}
                 </label>
                 <input id="fb-contact" className="in" autoComplete="off" maxLength={FEEDBACK_LIMITS.contact} value={contact} onChange={(e) => setContact(e.target.value)} aria-describedby="fb-contact-h" />
                 <p id="fb-contact-h" className="hint">
-                  Хариу авахыг хүсвэл үлдээнэ үү.
+                  {t('Хариу авахыг хүсвэл үлдээнэ үү.')}
                 </p>
               </div>
             )}
@@ -149,7 +150,7 @@ export default function FeedbackPage() {
             )}
             <button type="submit" className="btn btn-p" disabled={sending} style={{ background: theme, borderColor: theme, color: onTheme }}>
               {sending && <BusyMark />}
-              {sending ? 'Илгээж байна…' : 'Илгээх'}
+              {sending ? t('Илгээж байна…') : t('Илгээх')}
             </button>
           </form>
         )}

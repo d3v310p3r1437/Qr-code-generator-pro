@@ -4,9 +4,10 @@ import { Spinner } from '../../components/ui/Spinner';
 import { useBootHold } from '../../lib/bootSplash';
 import { normalizeHttpUrl } from '../../shared/qr/payloads';
 
+import { t } from '../../shared/i18n';
 export function useTitle(title: string | null | undefined) {
   useEffect(() => {
-    if (title) document.title = `${title} | QR Код Үүсгэгч`;
+    if (title) document.title = t('{title} | QR Код Үүсгэгч', { title });
   }, [title]);
 }
 
@@ -14,19 +15,19 @@ export function PublicLoading() {
   useBootHold();
   return (
     <div className="min-h-screen grid place-items-center">
-      <Spinner label="Хуудсыг ачаалж байна…" />
+      <Spinner label={t('Хуудсыг ачаалж байна…')} />
     </div>
   );
 }
 
 export function PublicError({ text, retry }: { text: string; retry: () => void }) {
-  useTitle('Алдаа гарлаа');
+  useTitle(t('Алдаа гарлаа'));
   return (
     <CenteredPage>
       <div role="alert" className="card p-7 flex flex-col gap-3">
-        <h1 className="text-[22px] font-bold m-0">Хуудсыг ачаалж чадсангүй</h1>
+        <h1 className="text-[22px] font-bold m-0">{t('Хуудсыг ачаалж чадсангүй')}</h1>
         <p className="text-ink-2 m-0">{text}</p>
-        <button type="button" className="btn btn-p" onClick={retry}>Дахин оролдох</button>
+        <button type="button" className="btn btn-p" onClick={retry}>{t('Дахин оролдох')}</button>
       </div>
     </CenteredPage>
   );
@@ -52,7 +53,7 @@ export function MadeWith({ show, color }: { show: boolean | undefined; color?: s
   return (
     <footer className="text-center text-[13px] px-5 pt-2 pb-7" style={color ? { color } : undefined}>
       <a href="/" className="font-semibold underline-offset-2 hover:underline" style={{ color: color ?? 'var(--color-muted)' }}>
-        QR Manager-ээр үүсгэсэн
+        {t('QR Manager-ээр үүсгэсэн')}
       </a>
     </footer>
   );

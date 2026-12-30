@@ -27,6 +27,7 @@ import { buildRoutingRules, ruleStateFrom, type RuleState } from './routingState
 import { buildFeedback, emptyFeedback, feedbackFromContent, type FeedbackState } from './feedbackState';
 import { buildSequence, emptySequence, sequenceFromContent, type SequenceState } from './imageSequenceState';
 
+import { t, translated } from '../../shared/i18n';
 export type FieldErrors = Record<string, string>;
 
 // ---------------------------------------------------------------------------
@@ -284,7 +285,7 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
   switch (type) {
     case 'url': {
       const url = normalizeHttpUrl(c.url);
-      if (!url) errors['f-url'] = c.url.trim() ? 'Вэб хаяг буруу байна. Жишээ нь: example.mn/burtgel' : 'Очих вэб хаягийг бичнэ үү.';
+      if (!url) errors['f-url'] = c.url.trim() ? t('Вэб хаяг буруу байна. Жишээ нь: example.mn/burtgel') : t('Очих вэб хаягийг бичнэ үү.');
       return { content: url ? { url } : null, staticPayload: null, errors };
     }
     case 'text':
@@ -297,7 +298,7 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
         void _t;
         return { content: trimUndefined(content), staticPayload: payload, errors };
       } catch (e) {
-        const msg = type === 'phone' && !c.phone.trim() ? { 'f-phone': 'Утасны дугаараа бичнэ үү.' } : null;
+        const msg = type === 'phone' && !c.phone.trim() ? { 'f-phone': t('Утасны дугаараа бичнэ үү.') } : null;
         return { content: null, staticPayload: null, errors: msg ?? payloadErr(e, { text: 'f-text', phone: 'f-phone', ssid: 'f-ssid', password: 'f-wpass' }, 'f-text') };
       }
     }
@@ -310,9 +311,9 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
       const e = c.event;
       const tz = isValidTimeZone(e.tz) ? e.tz : DEFAULT_TZ;
       const content = trimObject({ ...e, tz }) as unknown as { title: string; startDate: string; endDate: string; tz: string };
-      if (!e.startDate) errors['e-start'] = 'Эхлэх цагийг оруулна уу.';
-      if (!e.endDate) errors['e-end'] = 'Дуусах цагийг оруулна уу.';
-      if (!e.title.trim()) errors['e-title'] = 'Арга хэмжээний нэрийг бичнэ үү.';
+      if (!e.startDate) errors['e-start'] = t('Эхлэх цагийг оруулна уу.');
+      if (!e.endDate) errors['e-end'] = t('Дуусах цагийг оруулна уу.');
+      if (!e.title.trim()) errors['e-title'] = t('Арга хэмжээний нэрийг бичнэ үү.');
       if (!Object.keys(errors).length) {
         try {
           buildICalendar({ ...content, title: content.title ?? '' }, { uid: 'preview' });
@@ -326,9 +327,9 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
       const ios = normalizeHttpUrl(c.app.iosUrl);
       const android = normalizeHttpUrl(c.app.androidUrl);
       const fallback = c.app.fallbackUrl.trim() ? normalizeHttpUrl(c.app.fallbackUrl) : '';
-      if (!ios) errors['a-ios'] = c.app.iosUrl.trim() ? 'App Store холбоос буруу байна.' : 'App Store холбоосыг бичнэ үү.';
-      if (!android) errors['a-android'] = c.app.androidUrl.trim() ? 'Google Play холбоос буруу байна.' : 'Google Play холбоосыг бичнэ үү.';
-      if (fallback === null) errors['a-fallback'] = 'Вэб хаяг буруу байна.';
+      if (!ios) errors['a-ios'] = c.app.iosUrl.trim() ? t('App Store холбоос буруу байна.') : t('App Store холбоосыг бичнэ үү.');
+      if (!android) errors['a-android'] = c.app.androidUrl.trim() ? t('Google Play холбоос буруу байна.') : t('Google Play холбоосыг бичнэ үү.');
+      if (fallback === null) errors['a-fallback'] = t('Вэб хаяг буруу байна.');
       const content = { iosUrl: ios, androidUrl: android, ...(fallback ? { fallbackUrl: fallback } : {}) };
       return { content: Object.keys(errors).length ? null : content, staticPayload: null, errors };
     }
@@ -337,7 +338,7 @@ export function buildContent(type: QrType, c: ContentState): BuiltContent {
       return buildBio(type, c.bio);
     case 'file': {
       if (!c.file) {
-        errors['f-file'] = 'Файлаа сонгоно уу.';
+        errors['f-file'] = t('Файлаа сонгоно уу.');
         return { content: null, staticPayload: null, errors };
       }
       const content = { fileName: c.file.fileName, ...(c.file.size ? { size: c.file.size } : {}) };
@@ -367,24 +368,24 @@ function trimUndefined<T extends object>(obj: T): T {
 
 function buildBio(type: 'bio' | 'mini_web_contact', b: BioState): BuiltContent {
   const errors: FieldErrors = {};
-  if (!b.name.trim()) errors['b-name'] = 'Нэр эсвэл байгууллагын нэрийг бичнэ үү.';
+  if (!b.name.trim()) errors['b-name'] = t('Нэр эсвэл байгууллагын нэрийг бичнэ үү.');
   const phone = b.phone?.trim() ? normalizePhone(b.phone) : '';
-  if (phone === null) errors['b-phone'] = 'Утасны дугаар буруу байна.';
+  if (phone === null) errors['b-phone'] = t('Утасны дугаар буруу байна.');
   const personalPhone = b.personalPhone?.trim() ? normalizePhone(b.personalPhone) : '';
-  if (personalPhone === null) errors['b-personalPhone'] = 'Утасны дугаар буруу байна.';
+  if (personalPhone === null) errors['b-personalPhone'] = t('Утасны дугаар буруу байна.');
   const email = b.email?.trim() ?? '';
-  if (email && !isEmail(email)) errors['b-email'] = 'Имэйл хаяг буруу байна.';
+  if (email && !isEmail(email)) errors['b-email'] = t('Имэйл хаяг буруу байна.');
   const website = b.website?.trim() ? normalizeHttpUrl(b.website) : '';
-  if (website === null) errors['b-website'] = 'Вэб хаяг буруу байна.';
+  if (website === null) errors['b-website'] = t('Вэб хаяг буруу байна.');
   if (type === 'mini_web_contact' && !b.phone?.trim() && !email && !errors['b-phone']) {
-    errors['b-phone'] = 'Харилцагчаар хадгалахад утас эсвэл имэйлийн аль нэг хэрэгтэй.';
+    errors['b-phone'] = t('Харилцагчаар хадгалахад утас эсвэл имэйлийн аль нэг хэрэгтэй.');
   }
   const links: BioLink[] = [];
   b.links.forEach((l, i) => {
     const label = l.label.trim();
     const url = normalizeBioLinkUrl(l.url);
-    if (!label) errors[`b-link-${l.id}-label`] = `${i + 1}-р холбоосын товчны нэрийг бичнэ үү.`;
-    if (!url) errors[`b-link-${l.id}-url`] = l.url.trim() ? `${i + 1}-р холбоосын хаяг буруу байна.` : `${i + 1}-р холбоосын хаягийг бичнэ үү.`;
+    if (!label) errors[`b-link-${l.id}-label`] = t('{v}-р холбоосын товчны нэрийг бичнэ үү.', { v: i + 1 });
+    if (!url) errors[`b-link-${l.id}-url`] = l.url.trim() ? t('{v}-р холбоосын хаяг буруу байна.', { v: i + 1 }) : t('{v}-р холбоосын хаягийг бичнэ үү.', { v: i + 1 });
     if (label && url) links.push({ id: l.id, label, url, ...(l.icon ? { icon: l.icon } : {}) });
   });
   const content: BioContent = {
@@ -440,13 +441,13 @@ export function buildProtection(
   if (p.expiresDate) {
     expires_at = endOfLocalDayIso(p.expiresDate);
     const today = opts.today ?? todayLocal();
-    if (!expires_at) errors['f-exp'] = 'Огноо буруу байна.';
-    else if (p.expiresDate < today && p.expiresDate !== opts.initialExpires) errors['f-exp'] = 'Өнгөрсөн огноо сонгох боломжгүй.';
+    if (!expires_at) errors['f-exp'] = t('Огноо буруу байна.');
+    else if (p.expiresDate < today && p.expiresDate !== opts.initialExpires) errors['f-exp'] = t('Өнгөрсөн огноо сонгох боломжгүй.');
   }
   let scan_limit: number | null = null;
   if (p.scanLimit.trim()) {
     const n = Number(p.scanLimit);
-    if (!Number.isInteger(n) || n < 1 || n > 1_000_000_000) errors['f-lim'] = 'Уншилтын хязгаар 1-ээс их бүхэл тоо байна.';
+    if (!Number.isInteger(n) || n < 1 || n > 1_000_000_000) errors['f-lim'] = t('Уншилтын хязгаар 1-ээс их бүхэл тоо байна.');
     else scan_limit = n;
   }
   let password: string | null | undefined;
@@ -454,17 +455,17 @@ export function buildProtection(
   if (opts.mode === 'edit' && opts.hadPassword) {
     if (p.pwMode === 'remove') password = null;
     else if (p.pwMode === 'change') {
-      if (pwInvalid(p.password)) errors['f-pw'] = 'Нууц үг 4-128 тэмдэгт байна.';
+      if (pwInvalid(p.password)) errors['f-pw'] = t('Нууц үг 4-128 тэмдэгт байна.');
       else password = p.password;
     } else password = undefined;
   } else if (p.usePw) {
-    if (pwInvalid(p.password)) errors['f-pw'] = 'Нууц үг 4-128 тэмдэгт байна.';
+    if (pwInvalid(p.password)) errors['f-pw'] = t('Нууц үг 4-128 тэмдэгт байна.');
     else password = p.password;
   } else password = opts.mode === 'edit' ? undefined : null;
 
   let routing_rules: RoutingRule[] | null = null;
   if (type === 'url' && p.routing && p.rules.length) {
-    if (p.rules.length > ROUTING_MAX_RULES) errors['r-add'] = `Дүрэм ${ROUTING_MAX_RULES}-аас олон байж болохгүй.`;
+    if (p.rules.length > ROUTING_MAX_RULES) errors['r-add'] = t('Дүрэм {ROUTING_MAX_RULES}-аас олон байж болохгүй.', { ROUTING_MAX_RULES });
     const built = buildRoutingRules(p.rules);
     Object.assign(errors, built.errors);
     routing_rules = built.rules;
@@ -657,7 +658,7 @@ export function changedFields<T extends Record<string, unknown>>(prev: T, next: 
 // Excel bulk
 // ---------------------------------------------------------------------------
 
-export const VCARD_BULK_COLUMNS: { key: keyof VCardState; title: string; example: string }[] = [
+const VCARD_COLS_MN: { key: keyof VCardState; title: string; example: string }[] = [
   { key: 'lastName', title: 'Овог', example: 'Бат' },
   { key: 'firstName', title: 'Нэр', example: 'Болд' },
   { key: 'organization', title: 'Байгууллага', example: 'Компани ХХК' },
@@ -670,10 +671,14 @@ export const VCARD_BULK_COLUMNS: { key: keyof VCardState; title: string; example
   { key: 'address', title: 'Хаяг', example: 'Улаанбаатар, Сүхбаатар дүүрэг' },
 ];
 
-export const PHONE_BULK_COLUMNS = [
+const PHONE_COLS_MN = [
   { key: 'title', title: 'Нэр', example: 'Бат' },
   { key: 'phone', title: 'Утасны дугаар', example: '+976 9911 2233' },
 ] as const;
+
+/** Template columns, titled in the current language. A file keeps working with Mongolian titles too. */
+export const VCARD_BULK_COLUMNS = translated(VCARD_COLS_MN);
+export const PHONE_BULK_COLUMNS = translated(PHONE_COLS_MN);
 
 /** Old template headers still accepted. */
 const HEADER_ALIASES: Record<string, string> = {
@@ -716,29 +721,32 @@ function normHeader(h: string): string {
 export function parseBulkRows(type: 'vcard_bulk' | 'phone_bulk', rows: unknown[][]): BulkParseResult {
   const result: BulkParseResult = { items: [], rowErrors: [], fatal: null };
   if (!rows.length) {
-    result.fatal = 'Файл хоосон байна.';
+    result.fatal = t('Файл хоосон байна.');
     return result;
   }
   const headers = rows[0].map((h) => normHeader(cellText(h)));
   const cols = type === 'vcard_bulk' ? VCARD_BULK_COLUMNS : PHONE_BULK_COLUMNS;
+  const colsMn: readonly { key: string; title: string }[] = type === 'vcard_bulk' ? VCARD_COLS_MN : PHONE_COLS_MN;
   const index: Record<string, number> = {};
-  for (const col of cols) {
-    const i = headers.indexOf(normHeader(col.title));
+  cols.forEach((col, ci) => {
+    // The title in this language, or in Mongolian (a template downloaded in another language).
+    let i = headers.indexOf(normHeader(col.title));
+    if (i < 0) i = headers.indexOf(normHeader(colsMn[ci].title));
     if (i >= 0) index[col.key] = i;
-  }
+  });
   const required = type === 'vcard_bulk' ? ['firstName'] : ['phone'];
   const missing = cols.filter((c) => required.includes(c.key) && index[c.key] === undefined).map((c) => `«${c.title}»`);
   if (missing.length) {
-    result.fatal = `${missing.join(', ')} багана олдсонгүй. Excel загварыг татаж, баганын нэрийг өөрчлөхгүйгээр бөглөнө үү.`;
+    result.fatal = t('{join} багана олдсонгүй. Excel загварыг татаж, баганын нэрийг өөрчлөхгүйгээр бөглөнө үү.', { join: missing.join(', ') });
     return result;
   }
   const data = rows.slice(1).map((r, i) => ({ r, n: i + 2 })).filter(({ r }) => r.some((v) => cellText(v) !== ''));
   if (!data.length) {
-    result.fatal = 'Файлд мэдээлэлтэй мөр алга.';
+    result.fatal = t('Файлд мэдээлэлтэй мөр алга.');
     return result;
   }
   if (data.length > BULK_MAX_ROWS) {
-    result.fatal = `Нэг файлд ${BULK_MAX_ROWS} хүртэл мөр байна. Таны файлд ${data.length} мөр байна.`;
+    result.fatal = t('Нэг файлд {BULK_MAX_ROWS} хүртэл мөр байна. Таны файлд {length} мөр байна.', { BULK_MAX_ROWS, length: data.length });
     return result;
   }
   for (const { r, n } of data) {
@@ -750,7 +758,7 @@ export function parseBulkRows(type: 'vcard_bulk' | 'phone_bulk', rows: unknown[]
         const title = (get('title') || phone).slice(0, 120);
         result.items.push({ title, content: { phone }, row: n });
       } catch {
-        result.rowErrors.push({ row: n, message: phone ? `Утасны дугаар буруу байна (${phone}).` : 'Утасны дугаар хоосон байна.' });
+        result.rowErrors.push({ row: n, message: phone ? t('Утасны дугаар буруу байна ({phone}).', { phone }) : t('Утасны дугаар хоосон байна.') });
       }
     } else {
       const raw: Record<string, string> = {};
@@ -758,10 +766,10 @@ export function parseBulkRows(type: 'vcard_bulk' | 'phone_bulk', rows: unknown[]
       const content = vcardContent({ ...EMPTY_VCARD, ...raw } as VCardState);
       try {
         buildVCard(content);
-        const title = ([content.firstName, content.lastName].filter(Boolean).join(' ') || content.organization || `Мөр ${n}`).slice(0, 120);
+        const title = ([content.firstName, content.lastName].filter(Boolean).join(' ') || content.organization || t('Мөр {n}', { n })).slice(0, 120);
         result.items.push({ title, content, row: n });
       } catch (e) {
-        result.rowErrors.push({ row: n, message: e instanceof PayloadError ? e.message : 'Мөр буруу байна.' });
+        result.rowErrors.push({ row: n, message: e instanceof PayloadError ? e.message : t('Мөр буруу байна.') });
       }
     }
   }

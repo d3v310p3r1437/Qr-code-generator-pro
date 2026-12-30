@@ -8,6 +8,7 @@ import {
 } from '../../shared/qr/menu';
 import { normalizePhone } from '../../shared/qr/payloads';
 
+import { t } from '../../shared/i18n';
 export type FieldErrors = Record<string, string>;
 
 export interface MenuItemState {
@@ -54,7 +55,7 @@ export function emptyMenuSection(): MenuSectionState {
 export function emptyMenu(): MenuState {
   return {
     name: '', intro: {}, phone: '', address: '', hours: '', languages: ['mn'], theme_color: DEFAULT_MENU_COLOR,
-    sections: [{ id: 's1', name: { mn: 'Үндсэн хоол' }, items: [{ ...emptyMenuItem(), id: 'i1' }] }],
+    sections: [{ id: 's1', name: { mn: t('Үндсэн хоол') }, items: [{ ...emptyMenuItem(), id: 'i1' }] }],
   };
 }
 
@@ -87,24 +88,24 @@ export function buildMenu(m: MenuState): BuiltMenu {
   const errors: FieldErrors = {};
   const languages = normalizeLanguages(m.languages);
   const name = m.name.trim();
-  if (!name) errors[menuFieldId.name] = 'Газрын нэрийг бичнэ үү.';
+  if (!name) errors[menuFieldId.name] = t('Газрын нэрийг бичнэ үү.');
   const phone = m.phone.trim() ? normalizePhone(m.phone) : '';
-  if (phone === null) errors[menuFieldId.phone] = 'Утасны дугаар буруу байна.';
-  if (!m.sections.length) errors[menuFieldId.sections] = 'Дор хаяж нэг ангилал нэмнэ үү.';
+  if (phone === null) errors[menuFieldId.phone] = t('Утасны дугаар буруу байна.');
+  if (!m.sections.length) errors[menuFieldId.sections] = t('Дор хаяж нэг ангилал нэмнэ үү.');
   else if (countMenuItems(m.sections) > MENU_LIMITS.items) {
-    errors[menuFieldId.sections] = `Цэсэнд ${MENU_LIMITS.items}-аас олон хоол оруулах боломжгүй.`;
+    errors[menuFieldId.sections] = t('Цэсэнд {items}-аас олон хоол оруулах боломжгүй.', { items: MENU_LIMITS.items });
   }
 
   const sections: MenuContent['sections'] = [];
   m.sections.forEach((s, si) => {
     const sectionName = cleanLocalized(s.name, languages);
-    if (!sectionName?.mn) errors[menuFieldId.sectionName(s.id)] = `${si + 1}-р ангиллын нэрийг монголоор бичнэ үү.`;
+    if (!sectionName?.mn) errors[menuFieldId.sectionName(s.id)] = t('{v}-р ангиллын нэрийг монголоор бичнэ үү.', { v: si + 1 });
     const items: MenuItem[] = [];
     s.items.forEach((it, ii) => {
       const itemName = cleanLocalized(it.name, languages);
-      if (!itemName?.mn) errors[menuFieldId.itemName(it.id)] = `${si + 1}-р ангиллын ${ii + 1}-р хоолны нэрийг монголоор бичнэ үү.`;
+      if (!itemName?.mn) errors[menuFieldId.itemName(it.id)] = t('{v}-р ангиллын {v2}-р хоолны нэрийг монголоор бичнэ үү.', { v: si + 1, v2: ii + 1 });
       const price = parsePrice(it.price);
-      if (price === null) errors[menuFieldId.itemPrice(it.id)] = 'Үнийг бүхэл тоогоор бичнэ үү. Жишээ нь: 12500';
+      if (price === null) errors[menuFieldId.itemPrice(it.id)] = t('Үнийг бүхэл тоогоор бичнэ үү. Жишээ нь: 12500');
       const item: MenuItem = { id: it.id, name: itemName ?? {} };
       const description = cleanLocalized(it.description, languages);
       if (description) item.description = description;

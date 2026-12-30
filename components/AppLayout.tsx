@@ -7,12 +7,14 @@ import { Dialog } from './ui/Dialog';
 import { usageText } from './qrMeta';
 import { accountNotice } from './billingMeta';
 import { ThemeCycleButton, ThemeSwitch } from './ThemeSwitch';
+import { LanguageSelect } from './LanguageSwitch';
 
+import { t } from '../shared/i18n';
 export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч';
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line px-6 py-5 text-center text-[13px] text-muted">{FOOTER_TEXT}</footer>
+    <footer className="border-t border-line px-6 py-5 text-center text-[13px] text-muted">{t(FOOTER_TEXT)}</footer>
   );
 }
 
@@ -23,7 +25,7 @@ export function UsageMeter({ limit, count, className = '', onDark = false }: { l
   return (
     <span className={`flex flex-col gap-1 text-[13px] ${onDark ? 'meter-dark' : 'text-ink-2'} ${className}`}>
       <span>
-        <span className="sr-only">QR кодын хязгаар: </span>
+        <span className="sr-only">{t('QR кодын хязгаар:')}{' '}</span>
         {usageText(limit, count)}
       </span>
       {limit > 0 && (
@@ -37,9 +39,9 @@ export function UsageMeter({ limit, count, className = '', onDark = false }: { l
 
 /** App-bar title for screens that are not a bottom tab (they get a back button). */
 export function screenTitle(path: string): string | null {
-  if (path === '/create') return 'Шинэ QR код';
-  if (/^\/qr\/[^/]+\/edit\/?$/.test(path)) return 'QR код засах';
-  if (/^\/qr\/[^/]+\/?$/.test(path)) return 'QR кодын дэлгэрэнгүй';
+  if (path === '/create') return t('Шинэ QR код');
+  if (/^\/qr\/[^/]+\/edit\/?$/.test(path)) return t('QR код засах');
+  if (/^\/qr\/[^/]+\/?$/.test(path)) return t('QR кодын дэлгэрэнгүй');
   return null;
 }
 
@@ -94,12 +96,12 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <a href="#main" className="skip-link">Үндсэн агуулга руу шилжих</a>
+      <a href="#main" className="skip-link">{t('Үндсэн агуулга руу шилжих')}</a>
       <header className="appbar">
         <div className="appbar-in">
           {title ? (
             <div className="flex md:hidden items-center gap-1 min-w-0 flex-1">
-              <button type="button" className="appbar-icon -ml-1" onClick={back} aria-label="Буцах">
+              <button type="button" className="appbar-icon -ml-1" onClick={back} aria-label={t('Буцах')}>
                 <Icon name="chevronLeft" size={24} strokeWidth={2.4} />
               </button>
               <p className="appbar-title">{title}</p>
@@ -107,26 +109,26 @@ export function AppLayout() {
           ) : null}
           <Link to="/dashboard" className={`appbar-brand ${title ? 'hidden md:flex' : 'flex'}`}>
             <Logo size={32} />
-            <span>QR Код Үүсгэгч</span>
+            <span>{t('QR Код Үүсгэгч')}</span>
           </Link>
-          <nav aria-label="Үндсэн цэс" className="hidden md:flex gap-1">
-            <NavLink to="/dashboard" className="nav-dark">Миний QR кодууд</NavLink>
-            <NavLink to="/create" className="nav-dark">Шинэ QR үүсгэх</NavLink>
-            {me && me.role !== 'admin' && <NavLink to="/billing" className="nav-dark">Миний багц</NavLink>}
-            {me?.role === 'admin' && <NavLink to="/admin" className="nav-dark">Админ</NavLink>}
+          <nav aria-label={t('Үндсэн цэс')} className="hidden md:flex gap-1">
+            <NavLink to="/dashboard" className="nav-dark">{t('Миний QR кодууд')}</NavLink>
+            <NavLink to="/create" className="nav-dark">{t('Шинэ QR үүсгэх')}</NavLink>
+            {me && me.role !== 'admin' && <NavLink to="/billing" className="nav-dark">{t('Миний багц')}</NavLink>}
+            {me?.role === 'admin' && <NavLink to="/admin" className="nav-dark">{t('Админ')}</NavLink>}
           </nav>
           <div className="ml-auto hidden md:flex items-center gap-3">
             {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} onDark />}
             <ThemeCycleButton />
-            <NavLink to="/settings" className="nav-dark">Тохиргоо</NavLink>
-            <button type="button" className="btn btn-on-dark" onClick={logout}>Гарах</button>
+            <NavLink to="/settings" className="nav-dark">{t('Тохиргоо')}</NavLink>
+            <button type="button" className="btn btn-on-dark" onClick={logout}>{t('Гарах')}</button>
           </div>
           <button
             type="button"
             className="appbar-icon ml-auto md:hidden"
             onClick={() => setAccountOpen(true)}
             aria-haspopup="dialog"
-            aria-label="Миний бүртгэл"
+            aria-label={t('Миний бүртгэл')}
           >
             <span className="appbar-avatar" aria-hidden="true">{initial}</span>
           </button>
@@ -141,7 +143,7 @@ export function AppLayout() {
         {notice && path !== '/billing' && (
           <div role={notice.tone === 'bad' ? 'alert' : 'status'} className={`cq-alert ${notice.tone === 'bad' ? 'cq-alert-danger' : 'cq-alert-warn'} mb-5 flex flex-wrap items-center gap-x-3 gap-y-2`}>
             <span className="flex-1 min-w-[200px]">{notice.text}</span>
-            <Link to="/billing" className="btn btn-sm btn-s">Сунгах</Link>
+            <Link to="/billing" className="btn btn-sm btn-s">{t('Сунгах')}</Link>
           </div>
         )}
         <Suspense fallback={<PageLoader />}>
@@ -157,37 +159,38 @@ export function AppLayout() {
       <Dialog
         open={accountOpen}
         onClose={() => setAccountOpen(false)}
-        title="Миний бүртгэл"
+        title={t('Миний бүртгэл')}
         description={me?.email}
       >
         {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} className="py-1" />}
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-[13px] font-semibold text-ink-2">Харагдах байдал</p>
+          <p className="m-0 text-[13px] font-semibold text-ink-2">{t('Харагдах байдал')}</p>
           <ThemeSwitch className="w-full [&>.seg-opt]:flex-1 [&_.seg-b]:w-full" />
         </div>
-        <nav aria-label="Бүртгэлийн цэс" className="flex flex-col -mx-2">
+        <LanguageSelect />
+        <nav aria-label={t('Бүртгэлийн цэс')} className="flex flex-col -mx-2">
           {me && me.role !== 'admin' && (
             <Link to="/billing" className="sheet-row">
               <Icon name="card" size={20} />
-              <span className="flex-1">Миний багц</span>
+              <span className="flex-1">{t('Миний багц')}</span>
               <Icon name="chevronRight" size={18} />
             </Link>
           )}
           <Link to="/settings" className="sheet-row">
             <Icon name="settings" size={20} />
-            <span className="flex-1">Тохиргоо</span>
+            <span className="flex-1">{t('Тохиргоо')}</span>
             <Icon name="chevronRight" size={18} />
           </Link>
           {me?.role === 'admin' && (
             <Link to="/admin" className="sheet-row">
               <Icon name="shield" size={20} />
-              <span className="flex-1">Админ</span>
+              <span className="flex-1">{t('Админ')}</span>
               <Icon name="chevronRight" size={18} />
             </Link>
           )}
           <button type="button" className="sheet-row sheet-row-danger" onClick={logout}>
             <Icon name="logout" size={20} />
-            <span className="flex-1 text-left">Гарах</span>
+            <span className="flex-1 text-left">{t('Гарах')}</span>
           </button>
         </nav>
       </Dialog>
@@ -198,25 +201,25 @@ export function AppLayout() {
 /** Phone-only bottom navigation with a raised "new code" button in the middle. */
 function TabBar({ admin }: { admin: boolean }) {
   return (
-    <nav aria-label="Үндсэн цэс" className="tabbar md:hidden">
+    <nav aria-label={t('Үндсэн цэс')} className="tabbar md:hidden">
       <ul className="tabbar-list">
         <li>
           <NavLink to="/dashboard" className="tab">
             <span className="tab-ico"><Icon name="qr" size={22} /></span>
-            Кодууд
+            {t('Кодууд')}
           </NavLink>
         </li>
         <li>
           <NavLink to="/create" className="tab tab-new">
             <span className="tab-fab"><Icon name="plus" size={26} strokeWidth={2.6} /></span>
-            Шинэ QR
+            {t('Шинэ QR')}
           </NavLink>
         </li>
         {!admin && (
           <li>
             <NavLink to="/billing" className="tab">
               <span className="tab-ico"><Icon name="card" size={22} /></span>
-              Багц
+              {t('Багц')}
             </NavLink>
           </li>
         )}
@@ -224,14 +227,14 @@ function TabBar({ admin }: { admin: boolean }) {
           <li>
             <NavLink to="/admin" className="tab">
               <span className="tab-ico"><Icon name="shield" size={22} /></span>
-              Админ
+              {t('Админ')}
             </NavLink>
           </li>
         )}
         <li>
           <NavLink to="/settings" className="tab">
             <span className="tab-ico"><Icon name="settings" size={22} /></span>
-            Тохиргоо
+            {t('Тохиргоо')}
           </NavLink>
         </li>
       </ul>
@@ -240,7 +243,7 @@ function TabBar({ admin }: { admin: boolean }) {
 }
 
 /** Centered single-card page used by public QR pages and error screens. */
-export function CenteredPage({ children, footer = 'QR Код Үүсгэгч' }: { children: React.ReactNode; footer?: string }) {
+export function CenteredPage({ children, footer = t('QR Код Үүсгэгч') }: { children: React.ReactNode; footer?: string }) {
   return (
     <div className="min-h-screen flex flex-col safe-top">
       <main id="main" className="flex-1 flex flex-col justify-center items-center px-4 py-10 box-border">

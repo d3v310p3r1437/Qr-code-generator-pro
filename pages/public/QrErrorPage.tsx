@@ -4,7 +4,8 @@ import { CenteredPage } from '../../components/AppLayout';
 import { Icon, type IconName } from '../../components/ui/icons';
 import { useTitle } from './PublicBits';
 
-const REASONS: Record<string, { title: string; body: string; icon: IconName; tone: string }> = {
+import { t, translated } from '../../shared/i18n';
+const REASONS: Record<string, { title: string; body: string; icon: IconName; tone: string }> = translated({
   not_found: {
     title: 'QR код олдсонгүй',
     body: 'Энэ код устгагдсан эсвэл идэвхгүй болсон байна. Кодыг байршуулсан байгууллагаас шинэ кодыг асууна уу.',
@@ -41,7 +42,7 @@ const REASONS: Record<string, { title: string; body: string; icon: IconName; ton
     icon: 'warn',
     tone: 'bg-warning-soft text-warning',
   },
-};
+});
 
 /** Where the scan redirect sends people when a code cannot be opened. No window.close tricks. */
 export default function QrErrorPage() {
@@ -58,7 +59,7 @@ export default function QrErrorPage() {
         </span>
         <h1 className="text-[22px] font-bold leading-tight m-0">{r.title}</h1>
         <p className="text-ink-2 m-0">{r.body}</p>
-        <p className="text-[13px] text-muted m-0">Та энэ хуудсыг хааж болно.</p>
+        <p className="text-[13px] text-muted m-0">{t('Та энэ хуудсыг хааж болно.')}</p>
       </div>
     </CenteredPage>
   );

@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch, mapError } from '../lib/api';
 import type { QrRow } from '../lib/apiTypes';
 import { Spinner } from './ui/Spinner';
-import { fmtNum } from './qrMeta';
 
+import { t } from '../shared/i18n';
 interface SequenceImagesData {
   images: { id: string; name: string; mime: string; size: number | null; url: string | null; count: number }[];
   last: string | null;
@@ -39,11 +39,10 @@ export function SequenceImages({ row }: { row: QrRow }) {
   return (
     <section className="card p-6 flex flex-col gap-4" aria-labelledby="seq-h">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="seq-h" className="text-xl font-bold m-0">Зургууд</h2>
+        <h2 id="seq-h" className="text-xl font-bold m-0">{t('Зургууд')}</h2>
         {data && (
           <p className="text-sm text-ink-2 m-0">
-            {data.order === 'sequence' ? 'Дарааллаар' : 'Холимог'}, {data.repeat ? 'давхардаж болно' : 'давхардахгүй'}. Нийт {fmtNum(total)} удаа гарсан
-            {left !== null ? `, ${fmtNum(left)} зураг хараахан гараагүй` : ''}.
+            {t('{v}, {v2}. Нийт {total} удаа гарсан{v3}.', { v: data.order === 'sequence' ? t('Дарааллаар') : t('Холимог'), v2: data.repeat ? t('давхардаж болно') : t('давхардахгүй'), total, v3: left !== null ? t(', {left} зураг хараахан гараагүй', { left }) : '' })}
           </p>
         )}
       </div>
@@ -53,7 +52,7 @@ export function SequenceImages({ row }: { row: QrRow }) {
         <p role="alert" className="err m-0">
           {error}{' '}
           <button type="button" className="btn btn-s" onClick={load}>
-            Дахин оролдох
+            {t('Дахин оролдох')}
           </button>
         </p>
       ) : data ? (
@@ -69,8 +68,7 @@ export function SequenceImages({ row }: { row: QrRow }) {
                   {i + 1}. {img.name}
                 </p>
                 <p className="m-0 text-sm text-ink-2">
-                  {fmtNum(img.count)} удаа{total ? ` (${share}%)` : ''}
-                  {data.last === img.id ? ', сүүлд гарсан' : ''}
+                  {t('{count} удаа{v}{v2}', { count: img.count, v: total ? ` (${share}%)` : '', v2: data.last === img.id ? t(', сүүлд гарсан') : '' })}
                 </p>
               </li>
             );

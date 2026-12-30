@@ -10,6 +10,7 @@ import {
 import { uploadMenuImage, UploadError } from './upload';
 import { BusyMark } from '../ui/Spinner';
 
+import { t } from '../../shared/i18n';
 type SetMenu = (fn: (m: MenuState) => MenuState) => void;
 
 function langSuffix(l: MenuLang): string {
@@ -52,24 +53,24 @@ export function MenuEditor({
   const addSection = () => {
     const s = emptyMenuSection();
     onChange((m) => ({ ...m, sections: [...m.sections, s] }));
-    setAnnounce('Шинэ ангилал нэмэгдлээ.');
+    setAnnounce(t('Шинэ ангилал нэмэгдлээ.'));
     requestAnimationFrame(() => document.getElementById(menuFieldId.sectionName(s.id))?.focus());
   };
 
   const removeSection = (i: number) => {
     onChange((m) => ({ ...m, sections: m.sections.filter((_, j) => j !== i) }));
-    setAnnounce(`${i + 1}-р ангилал устлаа.`);
+    setAnnounce(t('{v}-р ангилал устлаа.', { v: i + 1 }));
     requestAnimationFrame(() => document.getElementById('m-add-section')?.focus());
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <TextField id={menuFieldId.name} label="Газрын нэр" placeholder="Жишээ нь: Хангай ресторан" value={menu.name} onChange={(name) => set({ name })} maxLength={MENU_LIMITS.name} />
+      <TextField id={menuFieldId.name} label={t('Газрын нэр')} placeholder={t('Жишээ нь: Хангай ресторан')} value={menu.name} onChange={(name) => set({ name })} maxLength={MENU_LIMITS.name} />
 
       <fieldset className="cq-fieldset">
-        <legend className="cq-legend">Цэсний хэл</legend>
+        <legend className="cq-legend">{t('Цэсний хэл')}</legend>
         <p className="hint" style={{ marginTop: 0 }}>
-          Монгол хэл үргэлж байна. Зочны утасны хэл цэсэнд байвал тэр хэлээр нээгдэнэ, үгүй бол монголоор.
+          {t('Монгол хэл үргэлж байна. Зочны утасны хэл цэсэнд байвал тэр хэлээр нээгдэнэ, үгүй бол монголоор.')}
         </p>
         <div className="cq-row">
           {extraLanguages().map((l) => (
@@ -84,7 +85,7 @@ export function MenuEditor({
         <TextArea
           key={l}
           id={`m-intro-${l}`}
-          label={`Товч танилцуулга${langSuffix(l)} (заавал биш)`}
+          label={t('Товч танилцуулга{langSuffix} (заавал биш)', { langSuffix: langSuffix(l) })}
           rows={2}
           maxLength={MENU_LIMITS.intro}
           value={menu.intro[l] ?? ''}
@@ -93,19 +94,19 @@ export function MenuEditor({
       ))}
 
       <div className="cq-grid-220">
-        <TextField id={menuFieldId.phone} label="Утас (заавал биш)" type="tel" inputMode="tel" value={menu.phone} onChange={(phone) => set({ phone })} maxLength={MENU_LIMITS.phone} />
-        <TextField id="m-hours" label="Цагийн хуваарь (заавал биш)" placeholder="Өдөр бүр 10:00–22:00" value={menu.hours} onChange={(hours) => set({ hours })} maxLength={MENU_LIMITS.hours} />
-        <TextField id="m-address" label="Хаяг (заавал биш)" value={menu.address} onChange={(address) => set({ address })} maxLength={MENU_LIMITS.address} />
+        <TextField id={menuFieldId.phone} label={t('Утас (заавал биш)')} type="tel" inputMode="tel" value={menu.phone} onChange={(phone) => set({ phone })} maxLength={MENU_LIMITS.phone} />
+        <TextField id="m-hours" label={t('Цагийн хуваарь (заавал биш)')} placeholder={t('Өдөр бүр 10:00–22:00')} value={menu.hours} onChange={(hours) => set({ hours })} maxLength={MENU_LIMITS.hours} />
+        <TextField id="m-address" label={t('Хаяг (заавал биш)')} value={menu.address} onChange={(address) => set({ address })} maxLength={MENU_LIMITS.address} />
         <div>
           <label className="lbl" htmlFor="m-color">
-            Үндсэн өнгө
+            {t('Үндсэн өнгө')}
           </label>
           <input id="m-color" type="color" className="cq-color" value={menu.theme_color} onChange={(e) => set({ theme_color: e.target.value })} />
         </div>
       </div>
 
       <p className="hint" id={menuFieldId.sections} tabIndex={-1} style={{ margin: 0 }}>
-        {total} / {MENU_LIMITS.items} хоол, {menu.sections.length} / {MENU_LIMITS.sections} ангилал
+        {t('{total} / {items} хоол, {length} / {sections} ангилал', { total, items: MENU_LIMITS.items, length: menu.sections.length, sections: MENU_LIMITS.sections })}
       </p>
       <ErrorText id={menuFieldId.sections} error={err(menuFieldId.sections)} />
 
@@ -121,7 +122,7 @@ export function MenuEditor({
           onChange={(fn) => updateSection(s.id, fn)}
           onMove={(dir) => {
             onChange((m) => ({ ...m, sections: move(m.sections, si, dir) }));
-            setAnnounce(`Ангилал ${si + dir + 1}-р байрт шилжлээ.`);
+            setAnnounce(t('Ангилал {v}-р байрт шилжлээ.', { v: si + dir + 1 }));
           }}
           onRemove={() => removeSection(si)}
           onBusy={onBusy}
@@ -131,7 +132,7 @@ export function MenuEditor({
 
       <div>
         <button id="m-add-section" type="button" className="btn btn-s" onClick={addSection} disabled={menu.sections.length >= MENU_LIMITS.sections || full}>
-          + Ангилал нэмэх
+          {t('+ Ангилал нэмэх')}
         </button>
       </div>
       <p aria-live="polite" className="sr-only">
@@ -165,7 +166,7 @@ function LocalizedFields({
       {langs.map((l) => {
         // Mongolian is required, so its box carries the field's own id and error.
         const id = l === 'mn' ? idBase : `${idBase}-${l}`;
-        const lbl = `${label}${langSuffix(l)}${optional || l !== 'mn' ? ' (заавал биш)' : ''}`;
+        const lbl = `${label}${langSuffix(l)}${optional || l !== 'mn' ? t(' (заавал биш)') : ''}`;
         const props = { id, label: lbl, value: value[l] ?? '', maxLength: max, onChange: (v: string) => onChange(l, v) };
         return multiline ? <TextArea key={l} rows={2} {...props} /> : <TextField key={l} {...props} />;
       })}
@@ -204,20 +205,20 @@ function SectionEditor({
   const addItem = () => {
     const it = emptyMenuItem();
     onChange((s) => ({ ...s, items: [...s.items, it] }));
-    announce('Шинэ хоол нэмэгдлээ.');
+    announce(t('Шинэ хоол нэмэгдлээ.'));
     requestAnimationFrame(() => document.getElementById(menuFieldId.itemName(it.id))?.focus());
   };
 
   return (
     <fieldset className="card cq-fieldset" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <legend className="cq-sr">{index + 1}-р ангилал</legend>
+      <legend className="cq-sr">{t('{v}-р ангилал', { v: index + 1 })}</legend>
       <div className="row-head">
-        <span className="cq-legend" style={{ margin: 0 }} aria-hidden="true">{index + 1}-р ангилал</span>
-        <RowActions name={`${index + 1}-р ангиллыг`} index={index} count={count} onMove={onMove} onRemove={onRemove} />
+        <span className="cq-legend" style={{ margin: 0 }} aria-hidden="true">{t('{v}-р ангилал', { v: index + 1 })}</span>
+        <RowActions name={t('{v}-р ангиллыг', { v: index + 1 })} index={index} count={count} onMove={onMove} onRemove={onRemove} />
       </div>
       <LocalizedFields
         idBase={menuFieldId.sectionName(section.id)}
-        label="Ангиллын нэр"
+        label={t('Ангиллын нэр')}
         value={section.name}
         langs={langs}
         max={MENU_LIMITS.sectionName}
@@ -236,18 +237,18 @@ function SectionEditor({
           onChange={(patch) => updateItem(it.id, patch)}
           onMove={(dir) => {
             onChange((s) => ({ ...s, items: move(s.items, ii, dir) }));
-            announce(`Хоол ${ii + dir + 1}-р байрт шилжлээ.`);
+            announce(t('Хоол {v}-р байрт шилжлээ.', { v: ii + dir + 1 }));
           }}
           onRemove={() => {
             onChange((s) => ({ ...s, items: s.items.filter((x) => x.id !== it.id) }));
-            announce(`${ii + 1}-р хоол устлаа.`);
+            announce(t('{v}-р хоол устлаа.', { v: ii + 1 }));
           }}
           onBusy={onBusy}
         />
       ))}
       <div>
         <button type="button" className="btn btn-s" onClick={addItem} disabled={!canAddItem}>
-          + Хоол нэмэх
+          {t('+ Хоол нэмэх')}
         </button>
       </div>
     </fieldset>
@@ -290,7 +291,7 @@ function ItemEditor({
     try {
       onChange({ image_url: await uploadMenuImage(uid, file, PROFILE_MAX_BYTES * 2) });
     } catch (e) {
-      setImgError(e instanceof UploadError ? e.message : 'Зураг хуулахад алдаа гарлаа. Дахин оролдоно уу.');
+      setImgError(e instanceof UploadError ? e.message : t('Зураг хуулахад алдаа гарлаа. Дахин оролдоно уу.'));
     } finally {
       setBusy(false);
       onBusy(busyKey, false);
@@ -302,13 +303,13 @@ function ItemEditor({
     <div style={{ borderTop: '1px solid var(--color-line)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="row-head">
         <span className="lbl" style={{ margin: 0 }}>
-          {sectionIndex + 1}.{index + 1}. {item.name.mn?.trim() || 'Шинэ хоол'}
+          {sectionIndex + 1}.{index + 1}. {item.name.mn?.trim() || t('Шинэ хоол')}
         </span>
-        <RowActions name={`${sectionIndex + 1}.${index + 1} хоолыг`} index={index} count={count} onMove={onMove} onRemove={onRemove} />
+        <RowActions name={t('{v}.{v2} хоолыг', { v: sectionIndex + 1, v2: index + 1 })} index={index} count={count} onMove={onMove} onRemove={onRemove} />
       </div>
       <LocalizedFields
         idBase={menuFieldId.itemName(item.id)}
-        label="Хоолны нэр"
+        label={t('Хоолны нэр')}
         value={item.name}
         langs={langs}
         max={MENU_LIMITS.itemName}
@@ -316,7 +317,7 @@ function ItemEditor({
       />
       <LocalizedFields
         idBase={`m-i-${item.id}-desc`}
-        label="Тайлбар"
+        label={t('Тайлбар')}
         value={item.description}
         langs={langs}
         max={MENU_LIMITS.itemDescription}
@@ -327,7 +328,7 @@ function ItemEditor({
       <div className="cq-grid-220">
         <TextField
           id={menuFieldId.itemPrice(item.id)}
-          label="Үнэ, ₮ (заавал биш)"
+          label={t('Үнэ, ₮ (заавал биш)')}
           inputMode="numeric"
           placeholder="12500"
           value={item.price}
@@ -336,7 +337,7 @@ function ItemEditor({
         />
         <div style={{ display: 'flex', alignItems: 'flex-end' }}>
           <Checkbox id={`m-i-${item.id}-sold`} checked={item.sold_out} onChange={(sold_out) => onChange({ sold_out })}>
-            Дууссан
+            {t('Дууссан')}
           </Checkbox>
         </div>
       </div>
@@ -346,11 +347,11 @@ function ItemEditor({
         ) : null}
         <button type="button" className="btn btn-s" onClick={() => fileRef.current?.click()} disabled={busy}>
           {busy && <BusyMark />}
-          {busy ? 'Хуулж байна…' : item.image_url ? 'Зураг солих' : 'Зураг нэмэх'}
+          {busy ? t('Хуулж байна…') : item.image_url ? t('Зураг солих') : t('Зураг нэмэх')}
         </button>
         {item.image_url && !busy && (
           <button type="button" className="btn btn-s" onClick={() => onChange({ image_url: '' })}>
-            Зураг хасах
+            {t('Зураг хасах')}
           </button>
         )}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => pickImage(e.target.files?.[0])} />

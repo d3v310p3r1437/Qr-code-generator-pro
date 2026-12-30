@@ -1,3 +1,4 @@
+import { translated } from '../i18n';
 /**
  * Pure helpers for the feedback (rating) type. Shared by the editor, the server
  * and the public page, so all three agree on limits and on what is public.
@@ -14,7 +15,7 @@ export const FEEDBACK_LIMITS = {
   page: 500,
 } as const;
 
-export const RATING_LABELS = ['Маш муу', 'Муу', 'Дунд', 'Сайн', 'Маш сайн'] as const;
+export const RATING_LABELS = translated(['Маш муу', 'Муу', 'Дунд', 'Сайн', 'Маш сайн'] as const);
 
 export interface FeedbackContent {
   /** Business or event name shown on top. */

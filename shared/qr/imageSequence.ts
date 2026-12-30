@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Pure helpers for the "image sequence" type (Ээлжит зураг): the owner uploads
  * several pictures and each counted scan shows one of them. Shared by the
@@ -111,10 +112,10 @@ export function publicSequence(raw: unknown): PublicSequenceContent {
  * Returns an error message, or null when the pair is fine.
  */
 export function seqLimitError(repeat: boolean, imageCount: number, scanLimit: number | null): string | null {
-  if (imageCount < 1) return 'Дор хаяж нэг зураг оруулна уу.';
-  if (imageCount > SEQ_LIMITS.images) return `Зураг ${SEQ_LIMITS.images}-оос ихгүй байна.`;
+  if (imageCount < 1) return t('Дор хаяж нэг зураг оруулна уу.');
+  if (imageCount > SEQ_LIMITS.images) return t('Зураг {images}-оос ихгүй байна.', { images: SEQ_LIMITS.images });
   if (!repeat && scanLimit !== null && scanLimit > imageCount) {
-    return `Давхардахгүй горимд уншилтын хязгаар зургийн тооноос (${imageCount}) их байж болохгүй. Хязгаарыг багасгах, зураг нэмэх эсвэл «Давхардаж болно»-г сонгоно уу.`;
+    return t('Давхардахгүй горимд уншилтын хязгаар зургийн тооноос ({imageCount}) их байж болохгүй. Хязгаарыг багасгах, зураг нэмэх эсвэл «Давхардаж болно»-г сонгоно уу.', { imageCount });
   }
   return null;
 }

@@ -1,6 +1,7 @@
 import React, { forwardRef, useState } from 'react';
 import { Icon } from './icons';
 
+import { t } from '../../shared/i18n';
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'id'> & {
   id: string;
   /** Extra classes for the input itself (e.g. a taller min-height). */
@@ -28,10 +29,10 @@ export const PasswordInput = forwardRef<HTMLInputElement, Props>(function Passwo
       <button
         type="button"
         className="pw-eye"
-        aria-label="Нууц үгийг харуулах"
+        aria-label={t('Нууц үгийг харуулах')}
         aria-pressed={show}
         aria-controls={id}
-        title={show ? 'Нууц үгийг нуух' : 'Нууц үгийг харуулах'}
+        title={show ? t('Нууц үгийг нуух') : t('Нууц үгийг харуулах')}
         onClick={toggle}
       >
         <Icon name={show ? 'eyeOff' : 'eye'} size={20} />

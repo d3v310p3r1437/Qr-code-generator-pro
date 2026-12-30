@@ -23,6 +23,7 @@ import {
 } from '../shared/qr/payloads';
 import type { CornersStyle, DotsStyle, QrRow, QrStyle } from './apiTypes';
 
+import { t } from '../shared/i18n';
 export type RenderFormat = 'png' | 'svg';
 export type DownloadFormat = 'png' | 'svg' | 'pdf';
 
@@ -151,7 +152,7 @@ export function stylingImageSize(style: QrStyle): number {
 export function stylingOptions(opts: RenderOptions & { type: 'canvas' | 'svg' }) {
   const ecl = opts.ecl ?? errorCorrectionFor(!!opts.style.logoSrc);
   const modules = qrModuleCount(opts.data, ecl);
-  if (modules === null) throw new QrRenderError('too_long', 'Мэдээлэл хэт урт тул код үүсэхгүй.');
+  if (modules === null) throw new QrRenderError('too_long', t('Мэдээлэл хэт урт тул код үүсэхгүй.'));
   const corners = cornerTypes(opts.style.cornersStyle);
   const fg = opts.style.fgColor || '#000000';
   const bg = opts.style.bgColor || '#ffffff';
@@ -223,12 +224,12 @@ export function fitFont(ctx: CanvasRenderingContext2D, text: string, startPx: nu
 }
 
 async function rawQr(opts: RenderOptions): Promise<Blob> {
-  if (!opts.data) throw new QrRenderError('no_data', 'QR-д бичих мэдээлэл алга.');
+  if (!opts.data) throw new QrRenderError('no_data', t('QR-д бичих мэдээлэл алга.'));
   const QRCodeStyling = await loadQrStyling();
   const options = stylingOptions({ ...opts, type: opts.format === 'svg' ? 'svg' : 'canvas' });
   const qr = new QRCodeStyling(options);
   const blob = await qr.getRawData(opts.format === 'svg' ? 'svg' : 'png');
-  if (!blob || !(blob instanceof Blob)) throw new QrRenderError('render_failed', 'QR зураг үүсгэж чадсангүй.');
+  if (!blob || !(blob instanceof Blob)) throw new QrRenderError('render_failed', t('QR зураг үүсгэж чадсангүй.'));
   return blob;
 }
 
@@ -238,7 +239,7 @@ async function withCaptionPng(qrBlob: Blob, style: QrStyle, size: number, captio
   canvas.width = size;
   canvas.height = size + capH;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new QrRenderError('render_failed', 'QR зураг үүсгэж чадсангүй.');
+  if (!ctx) throw new QrRenderError('render_failed', t('QR зураг үүсгэж чадсангүй.'));
   ctx.fillStyle = style.bgColor || '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const bitmap = await createImageBitmap(qrBlob);
@@ -252,7 +253,7 @@ async function withCaptionPng(qrBlob: Blob, style: QrStyle, size: number, captio
   ctx.textBaseline = 'middle';
   ctx.fillText(caption, size / 2, size + capH * 0.38);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new QrRenderError('render_failed', 'QR зураг үүсгэж чадсангүй.'))), 'image/png'),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new QrRenderError('render_failed', t('QR зураг үүсгэж чадсангүй.')))), 'image/png'),
   );
 }
 
@@ -336,7 +337,7 @@ async function textImage(text: string, widthPx: number, startPx: number, color: 
 async function renderPdf(data: string, style: QrStyle, title: string): Promise<Blob> {
   const ecl = errorCorrectionFor(!!style.logoSrc);
   const modules = qrModuleCount(data, ecl);
-  if (modules === null) throw new QrRenderError('too_long', 'Мэдээлэл хэт урт тул код үүсэхгүй.');
+  if (modules === null) throw new QrRenderError('too_long', t('Мэдээлэл хэт урт тул код үүсэхгүй.'));
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a6', orientation: 'portrait' });
   const pageW = pdf.internal.pageSize.getWidth();
@@ -357,7 +358,7 @@ async function renderPdf(data: string, style: QrStyle, title: string): Promise<B
 /** The file for one saved row: blob + safe file name. */
 export async function renderRowFile(row: QrRow, format: DownloadFormat, px = 1024): Promise<{ blob: Blob; name: string }> {
   const data = qrDataForRow(row);
-  if (!data) throw new QrRenderError('no_data', 'Энэ QR-ын мэдээлэл олдсонгүй.');
+  if (!data) throw new QrRenderError('no_data', t('Энэ QR-ын мэдээлэл олдсонгүй.'));
   const base = safeFileName(row.title || 'qr-code');
   if (format === 'pdf') return { blob: await renderPdf(data, row.style, row.title || ''), name: `${base}.pdf` };
   const blob = await renderQr({ data, style: row.style, size: px, format });

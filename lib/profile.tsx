@@ -4,6 +4,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { apiFetch, ApiError } from './api';
 import { takePrefetched } from './prefetch';
 import type { Me } from './apiTypes';
+import { syncAccountLanguage } from './i18n';
 
 // ---------------------------------------------------------------------------
 // Session (Supabase auth). Only the signed-in part of the app mounts this, so
@@ -50,6 +51,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  // Open in the language saved in the account (or save this browser's choice to it).
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (userId && session) syncAccountLanguage(session.user);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const signOut = useCallback(async () => {
     try {

@@ -238,6 +238,11 @@
   .appbar-title { font-size: 17px; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .appbar-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; background: transparent; color: #fff; cursor: pointer; text-decoration: none; }
   .appbar-icon:hover, .appbar-icon:active { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .lang-corner { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; color: #fff; cursor: pointer; }
+  .lang-corner:hover { background: rgba(255, 255, 255, 0.12); }
+  .lang-corner:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .lang-corner select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0; outline: none; }
+  .lang-corner select option { color: var(--color-ink); background: var(--color-surface); }
   .appbar-avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--color-accent); color: var(--color-brand); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; text-transform: uppercase; }
   .nav-dark { padding: 10px 14px; border-radius: 999px; text-decoration: none; color: rgba(255, 255, 255, 0.82); font-weight: 600; }
   .nav-dark:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }

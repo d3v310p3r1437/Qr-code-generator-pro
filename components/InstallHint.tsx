@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Logo, Icon } from './ui/icons';
 import { canPromptInstall, dismissHint, hintDismissed, isIos, isStandalone, onInstallChange, promptInstall } from '../lib/pwa';
 
+import { t } from '../shared/i18n';
 /**
  * Offers to add the app to the home screen. On Android and desktop Chrome or
  * Edge it opens the browser's install dialog; on iPhone and iPad, where no
@@ -25,7 +26,7 @@ export function InstallHint({ inline = false }: { inline?: boolean }) {
   }, []);
 
   if (installed) {
-    return inline ? <p className="text-sm text-ink-2 m-0">Апп таны нүүр дэлгэцэнд нэмэгдсэн байна.</p> : null;
+    return inline ? <p className="text-sm text-ink-2 m-0">{t('Апп таны нүүр дэлгэцэнд нэмэгдсэн байна.')}</p> : null;
   }
   if (!inline && (hidden || (!canPrompt && !ios))) return null;
 
@@ -43,23 +44,23 @@ export function InstallHint({ inline = false }: { inline?: boolean }) {
       {canPrompt ? (
         <button type="button" className="btn btn-p self-start" onClick={install}>
           <Icon name="plus" size={16} />
-          Нүүр дэлгэцэнд нэмэх
+          {t('Нүүр дэлгэцэнд нэмэх')}
         </button>
       ) : ios ? (
         <ol className="m-0 pl-5 text-sm text-ink-2 flex flex-col gap-1">
           <li>
-            Хөтчийн <strong className="text-ink">Хуваалцах</strong> товчийг (дээшээ сумтай дөрвөлжин) дарна.
+            {t('Хөтчийн')}{' '}<strong className="text-ink">{t('Хуваалцах')}</strong>{' '}{t('товчийг (дээшээ сумтай дөрвөлжин) дарна.')}
           </li>
           <li>
-            Жагсаалтаас <strong className="text-ink">Нүүр дэлгэцэнд нэмэх</strong> (Add to Home Screen)-ийг сонгоно.
+            {t('Жагсаалтаас')}{' '}<strong className="text-ink">{t('Нүүр дэлгэцэнд нэмэх')}</strong>{' '}{t('(Add to Home Screen)-ийг сонгоно.')}
           </li>
           <li>
-            Баруун дээд буланд <strong className="text-ink">Нэмэх</strong> (Add) дарна.
+            {t('Баруун дээд буланд')}{' '}<strong className="text-ink">{t('Нэмэх')}</strong>{' '}{t('(Add) дарна.')}
           </li>
         </ol>
       ) : (
         <p className="text-sm text-ink-2 m-0">
-          Chrome эсвэл Edge хөтчийн цэснээс «Апп суулгах» эсвэл «Нүүр дэлгэцэнд нэмэх»-ийг сонгоно уу.
+          {t('Chrome эсвэл Edge хөтчийн цэснээс «Апп суулгах» эсвэл «Нүүр дэлгэцэнд нэмэх»-ийг сонгоно уу.')}
         </p>
       )}
     </>
@@ -72,12 +73,12 @@ export function InstallHint({ inline = false }: { inline?: boolean }) {
       <Logo size={40} />
       <div className="flex-1 min-w-0 flex flex-col gap-2">
         <div>
-          <h2 id="install-h" className="text-base font-bold m-0">Апп шиг ашиглах</h2>
-          <p className="text-sm text-ink-2 m-0">Нүүр дэлгэцэндээ нэмбэл нэг товшилтоор, бүтэн дэлгэцээр нээгдэнэ.</p>
+          <h2 id="install-h" className="text-base font-bold m-0">{t('Апп шиг ашиглах')}</h2>
+          <p className="text-sm text-ink-2 m-0">{t('Нүүр дэлгэцэндээ нэмбэл нэг товшилтоор, бүтэн дэлгэцээр нээгдэнэ.')}</p>
         </div>
         {body}
       </div>
-      <button type="button" className="btn btn-s cq-icon-btn flex-none !border-transparent !bg-transparent" onClick={close} aria-label="Санал болголтыг хаах" title="Хаах">
+      <button type="button" className="btn btn-s cq-icon-btn flex-none !border-transparent !bg-transparent" onClick={close} aria-label={t('Санал болголтыг хаах')} title={t('Хаах')}>
         <Icon name="close" size={18} />
       </button>
     </aside>

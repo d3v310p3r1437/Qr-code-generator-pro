@@ -33,7 +33,7 @@ describe('buildRoutingRules', () => {
 describe('describeRule', () => {
   it('says when the rule applies', () => {
     expect(describeRule({ url: 'x', startTime: '09:00', endTime: '12:00', devices: ['ios', 'other'], langs: ['en'], countries: ['KR'], maxScans: 1000, percent: 30 })).toBe(
-      '09:00–12:00 · iPhone, iPad, Компьютер, бусад · хэл: en · улс: KR · эхний 1,000 уншилт · уншилтын 30%',
+      '09:00–12:00 · iPhone, iPad, Компьютер, бусад · хэл: en · улс: KR · эхний 1 000 уншилт · уншилтын 30%',
     );
   });
 });

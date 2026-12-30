@@ -9,6 +9,7 @@ import { errorPath } from './usePublicQr';
 import { useTitle } from './PublicBits';
 import { BusyMark } from '../../components/ui/Spinner';
 
+import { t } from '../../shared/i18n';
 const WRONG = 'Нууц үг таарсангүй. Том, жижиг үсгийг шалгаад дахин оролдоно уу.';
 const LIMIT = 'Олон удаа буруу оруулсан тул 15 минутын дараа дахин оролдоно уу.';
 
@@ -21,7 +22,7 @@ export default function SecureQR() {
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  useTitle('Нууц үгтэй QR код');
+  useTitle(t('Нууц үгтэй QR код'));
 
   useEffect(() => {
     if (!isUuid(id)) navigate(errorPath('not_found'), { replace: true });
@@ -32,7 +33,7 @@ export default function SecureQR() {
     e.preventDefault();
     if (!id || busy) return;
     if (!pw) {
-      setErr('Нууц үгээ оруулна уу.');
+      setErr(t('Нууц үгээ оруулна уу.'));
       inputRef.current?.focus();
       return;
     }
@@ -47,13 +48,13 @@ export default function SecureQR() {
     } catch (e2) {
       const code = e2 instanceof ApiError ? e2.code : 'server_error';
       const status = e2 instanceof ApiError ? e2.status : 0;
-      if (code === 'rate_limited' || status === 429) setErr(LIMIT);
-      else if (code === 'wrong_password' || status === 401) setErr(WRONG);
+      if (code === 'rate_limited' || status === 429) setErr(t(LIMIT));
+      else if (code === 'wrong_password' || status === 401) setErr(t(WRONG));
       else if (code === 'not_found' || status === 404) return navigate(errorPath('not_found'), { replace: true });
       else if (code === 'expired') return navigate(errorPath('expired'), { replace: true });
       else if (code === 'limit_reached') return navigate(errorPath('limit'), { replace: true });
-      else if (code === 'network') setErr('Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.');
-      else setErr('Системд алдаа гарлаа. Түр хүлээгээд дахин оролдоно уу.');
+      else if (code === 'network') setErr(t('Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.'));
+      else setErr(t('Системд алдаа гарлаа. Түр хүлээгээд дахин оролдоно уу.'));
       inputRef.current?.focus();
     } finally {
       setBusy(false);
@@ -61,15 +62,15 @@ export default function SecureQR() {
   }
 
   return (
-    <CenteredPage footer="QR Код Үүсгэгчээр хамгаалагдсан холбоос">
+    <CenteredPage footer={t('QR Код Үүсгэгчээр хамгаалагдсан холбоос')}>
       {open ? (
         <div role="status" className="bg-surface border border-line rounded-[14px] px-[22px] py-7 flex flex-col gap-3.5">
           <span aria-hidden="true" className="inline-flex w-[52px] h-[52px] rounded-xl bg-success-soft text-success items-center justify-center">
             <Icon name="ok" size={26} strokeWidth={2.4} />
           </span>
-          <h1 className="text-[22px] font-bold m-0">Нууц үг зөв байна</h1>
-          <p className="text-ink-2 m-0">Таныг шилжүүлж байна. Автоматаар нээгдэхгүй бол доорх товчийг дарна уу.</p>
-          <a className="btn btn-p min-h-12" href={`/r/${encodeURIComponent(id ?? '')}`}>Хуудсыг нээх</a>
+          <h1 className="text-[22px] font-bold m-0">{t('Нууц үг зөв байна')}</h1>
+          <p className="text-ink-2 m-0">{t('Таныг шилжүүлж байна. Автоматаар нээгдэхгүй бол доорх товчийг дарна уу.')}</p>
+          <a className="btn btn-p min-h-12" href={`/r/${encodeURIComponent(id ?? '')}`}>{t('Хуудсыг нээх')}</a>
         </div>
       ) : (
         <form onSubmit={submit} noValidate aria-labelledby={`${fid}-h`} className="bg-surface border border-line rounded-[14px] px-[22px] py-7 flex flex-col gap-4">
@@ -77,11 +78,11 @@ export default function SecureQR() {
             <Icon name="lock" size={26} />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h1 id={`${fid}-h`} className="text-[22px] font-bold leading-tight m-0">Энэ QR код нууц үгээр хамгаалагдсан</h1>
-            <p className="text-ink-2 m-0">Нээхийн тулд кодын эзний өгсөн нууц үгийг оруулна уу.</p>
+            <h1 id={`${fid}-h`} className="text-[22px] font-bold leading-tight m-0">{t('Энэ QR код нууц үгээр хамгаалагдсан')}</h1>
+            <p className="text-ink-2 m-0">{t('Нээхийн тулд кодын эзний өгсөн нууц үгийг оруулна уу.')}</p>
           </div>
           <div>
-            <label htmlFor={`${fid}-pw`} className="lbl">Нууц үг</label>
+            <label htmlFor={`${fid}-pw`} className="lbl">{t('Нууц үг')}</label>
             <PasswordInput
                 ref={inputRef}
                 id={`${fid}-pw`}
@@ -98,8 +99,8 @@ export default function SecureQR() {
               {err && <p className="text-sm text-danger font-semibold mt-2 mb-0">{err}</p>}
             </div>
           </div>
-          <button type="submit" className="btn btn-p min-h-12" disabled={busy} aria-busy={busy}>{busy && <BusyMark />}{busy ? 'Шалгаж байна…' : 'Нээх'}</button>
-          <p className="text-[13px] text-muted m-0">Нууц үгээ мэдэхгүй бол энэ QR кодыг байршуулсан байгууллагаас асууна уу.</p>
+          <button type="submit" className="btn btn-p min-h-12" disabled={busy} aria-busy={busy}>{busy && <BusyMark />}{busy ? t('Шалгаж байна…') : t('Нээх')}</button>
+          <p className="text-[13px] text-muted m-0">{t('Нууц үгээ мэдэхгүй бол энэ QR кодыг байршуулсан байгууллагаас асууна уу.')}</p>
         </form>
       )}
     </CenteredPage>
