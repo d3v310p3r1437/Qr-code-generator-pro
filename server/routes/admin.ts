@@ -8,6 +8,7 @@ import { removeQrStorage, removeUserFolders } from '../lib/storage.js';
 import { chunk, fetchAll, type AdminClient } from '../lib/supabase.js';
 import { adminCreateUserSchema, adminPatchUserSchema, bulkDeleteSchema } from '../lib/validation.js';
 import { rowsToApi } from './qrCodes.js';
+import { asPlan } from '../../shared/billing/tiers.js';
 
 interface ProfileRow {
   id: string;
@@ -17,6 +18,8 @@ interface ProfileRow {
   allowed_qr_types: string[] | null;
   expires_at: string | null;
   created_at?: string;
+  /** Migration 0016. */
+  plan_code?: string | null;
 }
 
 async function qrCounts(admin: AdminClient): Promise<Map<string, number>> {
@@ -36,6 +39,8 @@ function profileOut(p: ProfileRow, qrCount: number) {
     allowed_qr_types: Array.isArray(p.allowed_qr_types) && p.allowed_qr_types.length ? p.allowed_qr_types : null,
     expires_at: p.expires_at ?? null,
     created_at: p.created_at ?? null,
+    // Plan in force (0016); only the list reads it, edits keep what the list showed.
+    ...(p.plan_code !== undefined ? { plan: p.role === 'admin' ? null : asPlan(p.plan_code) } : {}),
   };
 }
 
@@ -63,10 +68,14 @@ export function adminRouter(): Router {
     '/admin/users',
     asyncHandler(async (_req, res) => {
       const admin = getAdmin(res);
+      const list = (cols: string) =>
+        fetchAll<ProfileRow>((from, to) => admin.from('profiles').select(cols).order('created_at', { ascending: false }).range(from, to));
       const [profiles, counts] = await Promise.all([
-        fetchAll<ProfileRow>((from, to) =>
-          admin.from('profiles').select(`${PROFILE_COLUMNS}, created_at`).order('created_at', { ascending: false }).range(from, to),
-        ),
+        // With the plan (0016); without it on a database that lacks the column.
+        list(`${PROFILE_COLUMNS}, created_at, plan_code`).catch((e: { code?: string }) => {
+          if (e?.code === '42703') return list(`${PROFILE_COLUMNS}, created_at`);
+          throw e;
+        }),
         qrCounts(admin),
       ]);
       res.json(profiles.map((p) => profileOut(p, counts.get(p.id) ?? 0)));
