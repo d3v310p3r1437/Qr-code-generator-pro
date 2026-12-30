@@ -8,7 +8,7 @@ import { usageText } from './qrMeta';
 import { accountNotice } from './billingMeta';
 import { ThemeCycleButton, ThemeSwitch } from './ThemeSwitch';
 
-export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч. Тусламж хэрэгтэй бол байгууллагынхаа админд хандана уу.';
+export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч';
 
 export function SiteFooter() {
   return (

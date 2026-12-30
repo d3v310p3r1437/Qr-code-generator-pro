@@ -796,7 +796,7 @@ export default function CreateQRPage(props: CreateQRPageProps) {
           </p>
           {quotaFull && (
             <p role="alert" className="cq-alert cq-alert-danger" style={{ marginTop: 12 }}>
-              QR кодын хязгаартаа ({me.qr_limit}) хүрсэн байна. Шинэ код үүсгэхийн тулд хуучнаа устгах эсвэл админд хандана уу.
+              QR кодын хязгаартаа ({me.qr_limit}) хүрсэн байна. Шинэ код үүсгэхийн тулд хуучнаа устгах эсвэл <Link to="/billing">«Миний багц»</Link> хэсгээс багцаа ахиулна уу.
             </p>
           )}
         </header>

@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+// Must load before createClient below: it reads a reset link from the address first.
+import { recovery } from '../lib/recovery';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -45,3 +47,12 @@ export const supabase: SupabaseClient = isSupabaseConfigured
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     })
   : missingClient();
+
+// Registered right after the client is created, so it hears PASSWORD_RECOVERY
+// even when the page that needs it loads later.
+if (isSupabaseConfigured) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') recovery.confirm();
+    else if (event === 'SIGNED_OUT') recovery.clear();
+  });
+}

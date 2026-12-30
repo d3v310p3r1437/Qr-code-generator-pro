@@ -19,6 +19,14 @@
 - Хүсвэл **Authentication → Emails → Templates → Confirm signup**-ийн бичвэрийг монголоор сольж болно.
 - Spam-аас: Supabase өөрөө нэг IP-ээс ирэх бүртгэлийн тоог хязгаарладаг (Authentication → Rate Limits). Ихсэх юм бол тэнд CAPTCHA (Cloudflare Turnstile) асааж болно, тэр үед код дээр нэмэлт өөрчлөлт хэрэгтэй.
 
+## Нууц үг сэргээх
+
+Нэвтрэх хуудсанд «Нууц үгээ мартсан уу?» холбоос үргэлж харагдана (бүртгэл хаалттай үед ч). Хэрэглэгч имэйлээ оруулахад Supabase **Reset Password** имэйл илгээнэ, холбоос нь `https://qrmanager.munkhly.com/reset-password` хуудсыг нээж шинэ нууц үг тохируулна.
+
+- Redirect URLs-д `https://qrmanager.munkhly.com/**` байгаа бол нэмэлт тохиргоо хэрэггүй.
+- **Authentication → Emails → Templates → Reset Password** доторх холбоос `{{ .ConfirmationURL }}` хэвээр байх ёстой.
+- Ирсэн холбоосыг нэг удаа ашиглана, хугацаа нь Supabase-ийн тохиргоогоор (өгөгдмөл 1 цаг) дуусна.
+
 ## Google
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → шинэ төсөл → **APIs & Services → OAuth consent screen**: External, апп нэр, дэмжлэгийн имэйл, хамрах хүрээ нь `email`, `profile`, `openid` л. **Publish app** (In production) болгоно. Эдгээр энгийн хүрээнд Google-ийн баталгаажуулалт шаардлагагүй.

@@ -48,7 +48,7 @@ export function matchRoute(pathname: string): RouteMatch {
   const pub = PUBLIC_RE.exec(pathname);
   if (pub) return { kind: 'public', page: PUBLIC[pub[1].toLowerCase()], id: pub[2].toLowerCase() };
   if (pathname === '/qr-error') return { kind: 'error' };
-  if (pathname === '/login') return { kind: 'login' };
+  if (pathname === '/login' || pathname === '/reset-password') return { kind: 'login' };
   const signedIn: PageKey[] = ['session', 'requireAuth'];
   if (pathname === '/' || pathname === '/dashboard') return { kind: 'signed-in', pages: [...signedIn, 'dashboard'], list: true };
   if (pathname === '/create' || /^\/qr\/[^/]+\/edit\/?$/.test(pathname)) return { kind: 'signed-in', pages: [...signedIn, 'create'], list: false };
