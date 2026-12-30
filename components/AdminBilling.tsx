@@ -436,6 +436,21 @@ export function BillingSettingsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<BillingInfo | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  async function testTelegram() {
+    setTesting(true);
+    try {
+      const r = await apiFetch<{ configured: boolean; sent: boolean }>('/api/admin/billing/notify-test', { method: 'POST' });
+      if (!r.configured) toast.error('Telegram тохируулаагүй байна');
+      else if (r.sent) toast.success('Туршилтын мэдэгдэл илгээгдлээ. Telegram-аа шалгана уу.');
+      else toast.error('Telegram хүлээж авсангүй. Token болон chat ID-гаа шалгана уу.');
+    } catch (err) {
+      toast.error(mapError(err));
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -581,6 +596,21 @@ export function BillingSettingsPanel() {
       </div>
 
       <div className="max-w-[200px]">{text('trial_days', 'Туршилтын хоног', 'Шинээр бүртгүүлэгчдэд (дараагийн шатанд)', { inputMode: 'numeric', maxLength: 2 })}</div>
+
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="m-0 font-semibold flex-1">Telegram мэдэгдэл</p>
+          <span className={`chip ${cfg.telegram_configured ? 'chip-ok' : 'chip-muted'}`}>{cfg.telegram_configured ? 'Тохируулсан' : 'Тохируулаагүй'}</span>
+        </div>
+        <p className="m-0 text-sm text-ink-2">
+          Хэрэглэгч «Төлсөн» дармагц Telegram-аар мэдэгдэнэ. Бот token болон chat ID-г Cloudflare-ийн нууц утгаар (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) оруулна.
+        </p>
+        {cfg.telegram_configured && (
+          <div>
+            <button type="button" className="btn btn-s btn-sm" onClick={testTelegram} disabled={testing} aria-busy={testing}>{testing && <BusyMark />}Туршилтын мэдэгдэл илгээх</button>
+          </div>
+        )}
+      </div>
 
       {basic && (
         <p className="m-0 text-[13px] text-muted">Үнэ: Энгийн {fmtMnt(basic.price_mnt)} / сар, Бизнес {fmtMnt(preview?.plans.find((p) => p.code === 'business')?.price_mnt ?? 0)} / сар. 12 сар = 10 сарын үнэ.</p>

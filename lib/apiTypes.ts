@@ -232,4 +232,6 @@ export interface BillingConfig {
   support_phone: string | null;
   trial_days: number;
   updated_at?: string;
+  /** TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set on the server. */
+  telegram_configured?: boolean;
 }
