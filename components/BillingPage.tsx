@@ -4,6 +4,7 @@ import type { BillingClaim, BillingInfo, BillingPayment, BillingPlan } from '../
 import { useMe, useRequiredMe } from '../lib/profile';
 import { claimStatusLabel, claimWhat, fmtMnt, monthsLabel, statusLabel, type Tone } from './billingMeta';
 import { copyText, fmtDate, fmtDateTime, usageText } from './qrMeta';
+import { compactAccount } from '../shared/billing/bankAccount';
 import { Icon } from './ui/icons';
 import { BusyMark, PageLoader } from './ui/Spinner';
 import { useToast } from './ui/Toast';
@@ -48,7 +49,7 @@ export function TransferDetails({ payment, amount, reference }: { payment: Billi
               <p className="m-0 font-semibold">{payment.bank_name}</p>
             </div>
           )}
-          <CopyRow label="Дансны дугаар" value={payment.account_number.replace(/[\s-]/g, '')} display={payment.account_number} />
+          <CopyRow label={/^MN/i.test(payment.account_number.trim()) ? 'IBAN' : 'Дансны дугаар'} value={compactAccount(payment.account_number)} display={payment.account_number} />
           {payment.account_holder && (
             <div className="py-2 border-b border-line">
               <p className="m-0 text-[13px] font-semibold text-ink-2">Хүлээн авагч</p>

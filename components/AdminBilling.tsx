@@ -4,6 +4,7 @@ import type { AdminBillingClaim, AdminUserBilling, BillingConfig, BillingInfo } 
 import { supabase } from '../services/supabaseClient';
 import { claimStatusLabel, claimWhat, eventLabel, fmtMnt, revenue, statusLabel, type Tone } from './billingMeta';
 import { fmtDate, fmtDateTime } from './qrMeta';
+import { bankAccountError } from '../shared/billing/bankAccount';
 import { ConfirmDialog, Dialog } from './ui/Dialog';
 import { BusyMark, Spinner } from './ui/Spinner';
 import { useToast } from './ui/Toast';
@@ -481,7 +482,15 @@ export function BillingSettingsPanel() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const trial = Number(form.trial_days);
-    if (!Number.isInteger(trial) || trial < 0 || trial > 90) return setFields({ trial_days: 'Туршилтын хоног 0–90 байна.' });
+    const fe: Record<string, string> = {};
+    if (!Number.isInteger(trial) || trial < 0 || trial > 90) fe.trial_days = 'Туршилтын хоног 0–90 байна.';
+    const acct = form.account_number.trim() ? bankAccountError(form.account_number) : null;
+    if (acct) fe.account_number = acct;
+    if (Object.keys(fe).length) {
+      setFields(fe);
+      setError('Улаанаар тэмдэглэсэн талбарыг шалгана уу.');
+      return;
+    }
     setFields({});
     setSaving(true);
     setError(null);
@@ -544,7 +553,7 @@ export function BillingSettingsPanel() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {text('bank_name', 'Банк', 'Жишээ нь: Хаан банк', { maxLength: 80 })}
-        {text('account_number', 'Дансны дугаар', 'Зөвхөн тоо, зай эсвэл зураас', { inputMode: 'numeric', maxLength: 40 })}
+        {text('account_number', 'Дансны дугаар эсвэл IBAN', 'Жишээ нь 5000 1234 56 эсвэл MN12 0005 0050 1234 5678', { autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, maxLength: 60 })}
         {text('account_holder', 'Данс эзэмшигч', 'Банкны апп-д харагдах нэр', { maxLength: 120 })}
         {text('support_phone', 'Холбоо барих утас', 'Заавал биш', { inputMode: 'tel', maxLength: 22 })}
       </div>

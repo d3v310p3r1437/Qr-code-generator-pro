@@ -4,6 +4,7 @@ import { MENU_LANGS, MENU_LIMITS } from '../../shared/qr/menu.js';
 import { FOLDER_MAX, TAGS_MAX, TAG_MAX } from '../../shared/qr/organize.js';
 import { FEEDBACK_LIMITS } from '../../shared/qr/feedback.js';
 import { SEQ_LIMITS, SEQ_MIME } from '../../shared/qr/imageSequence.js';
+import { bankAccountError, normalizeAccount } from '../../shared/billing/bankAccount.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/);
 const shortText = (max: number) => z.string().max(max);
@@ -303,7 +304,14 @@ const billingText = (max: number) => z.string().trim().max(max).nullable().optio
 
 export const billingConfigSchema = z.strictObject({
   bank_name: billingText(80),
-  account_number: z.string().trim().regex(/^[0-9][0-9 -]{3,38}[0-9]$/).nullable().optional(),
+  // A plain account number or a Mongolian IBAN (MN + 18 digits, checksum verified).
+  account_number: z
+    .string()
+    .max(60)
+    .refine((v) => bankAccountError(v) === null)
+    .transform(normalizeAccount)
+    .nullable()
+    .optional(),
   account_holder: billingText(120),
   support_phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{5,20}$/).nullable().optional(),
   /** Path of the bank's QR picture in the public image bucket; the upload itself comes with the admin screen. */
