@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { safeFileName } from '../../shared/qr/payloads';
 import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
-import { httpsUrl, PublicError, PublicLoading, text, useTitle } from './PublicBits';
+import { httpsUrl, PublicError, PublicLoading, text, useTitle, MadeWith } from './PublicBits';
 
 /** File types we preview inline. Everything else (and never HTML/SVG) is download-only. */
 const IMAGE = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -73,7 +73,7 @@ export default function FileViewer() {
         )}
         {url && <p className="hint m-0">Аюулгүй байдлын үүднээс холбоос 10 минут хүчинтэй. Дууссан бол хуудсаа дахин ачаална уу.</p>}
       </main>
-      <footer className="text-center text-[13px] text-muted px-5 pb-7">QR Код Үүсгэгч</footer>
+      <MadeWith show={qr.badge} />
     </div>
   );
 }

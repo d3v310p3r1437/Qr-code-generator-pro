@@ -67,11 +67,30 @@ function bankQrUrl(path: string | null): string | null {
   return path && base ? `${base}/storage/v1/object/public/qrcodes/${path}` : null;
 }
 
-function subscriptionOut(s: SubscriptionRow, plan: PlanRow | undefined) {
+function subscriptionOut(s: SubscriptionRow, plan: PlanRow | undefined, planList: PlanRow[] = []) {
+  const status = billingStatus(s);
+  // On Үнэгүй after a trial or paid period: show that plan, and the end of its edit window.
+  const free = status === 'free' && s.plan_code !== 'free' ? planList.find((p) => p.code === 'free') : undefined;
+  if (free) {
+    const end = s.free_until ? Date.parse(s.free_until) : NaN;
+    return {
+      plan_code: free.code,
+      plan_name: free.name,
+      status,
+      access_until: s.free_until ?? null,
+      days_left: Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : 0,
+      trial_ends_at: s.trial_ends_at,
+      paid_until: s.paid_until,
+      bonus_until: s.bonus_until,
+      unlimited: false,
+      qr_limit: free.dynamic_limit,
+      reference: s.reference,
+    };
+  }
   return {
     plan_code: s.plan_code,
     plan_name: plan?.name ?? s.plan_code,
-    status: billingStatus(s),
+    status,
     access_until: accessUntil(s),
     days_left: daysLeft(s),
     trial_ends_at: s.trial_ends_at,
@@ -85,7 +104,7 @@ function subscriptionOut(s: SubscriptionRow, plan: PlanRow | undefined) {
 
 async function subscriptionWithPlan(admin: AdminClient, s: SubscriptionRow) {
   const planList = await plans(admin);
-  return subscriptionOut(s, planList.find((p) => p.code === s.plan_code));
+  return subscriptionOut(s, planList.find((p) => p.code === s.plan_code), planList);
 }
 
 function claimOut(c: ClaimRow) {
@@ -162,7 +181,7 @@ export function billingRouter(): Router {
       res.json({
         role: 'user',
         plans: planOut,
-        subscription: subscriptionOut(sub, plan),
+        subscription: subscriptionOut(sub, plan, planList),
         open_claim: claims.find((c) => c.status === 'pending') ?? null,
         claims,
         payment,
@@ -345,7 +364,7 @@ export function adminBillingRouter(): Router {
       const s = sub as SubscriptionRow | null;
       res.set('Cache-Control', 'no-store');
       res.json({
-        subscription: s ? { ...subscriptionOut(s, planList.find((p) => p.code === s.plan_code)), suspended: s.suspended, revoked: s.revoked, custom_price_mnt: s.custom_price_mnt, note: s.note ?? null, last_paid_at: s.last_paid_at ?? null } : null,
+        subscription: s ? { ...subscriptionOut(s, planList.find((p) => p.code === s.plan_code), planList), suspended: s.suspended, revoked: s.revoked, custom_price_mnt: s.custom_price_mnt, note: s.note ?? null, last_paid_at: s.last_paid_at ?? null } : null,
         events: events ?? [],
       });
     }),

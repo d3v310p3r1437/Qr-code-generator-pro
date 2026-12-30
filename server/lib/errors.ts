@@ -9,7 +9,7 @@ export type ErrorCode =
   | 'payload_too_large' | 'quota_exceeded' | 'type_not_allowed' | 'conflict' | 'rate_limited'
   | 'password_required' | 'wrong_password' | 'expired' | 'limit_reached' | 'ai_unavailable'
   | 'claim_open' | 'claim_not_open' | 'account_blocked' | 'not_upgradable' | 'billing_unavailable'
-  | 'server_error';
+  | 'plan_locked' | 'server_error';
 
 const STATUS: Record<ErrorCode, number> = {
   unauthorized: 401,
@@ -33,6 +33,7 @@ const STATUS: Record<ErrorCode, number> = {
   account_blocked: 403,
   not_upgradable: 409,
   billing_unavailable: 503,
+  plan_locked: 403,
   server_error: 500,
 };
 

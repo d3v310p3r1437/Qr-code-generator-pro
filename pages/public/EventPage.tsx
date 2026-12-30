@@ -5,7 +5,7 @@ import { CenteredPage } from '../../components/AppLayout';
 import { Icon } from '../../components/ui/icons';
 import { fmtDate, timeIn, tzName, weekdayIn } from '../../components/qrMeta';
 import { usePublicQr } from './usePublicQr';
-import { PublicError, PublicLoading, text, useTitle } from './PublicBits';
+import { PublicError, PublicLoading, text, useTitle, MadeWith } from './PublicBits';
 
 function offsetLabel(date: Date, tz: string): string {
   try {
@@ -68,6 +68,7 @@ export default function EventPage() {
         </a>
         <p className="hint m-0">Товч дарахад таны утас эсвэл компьютерийн хуанлид нэмэх файл татагдана.</p>
       </div>
+      <MadeWith show={qr.badge} />
     </CenteredPage>
   );
 }

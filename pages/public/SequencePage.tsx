@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { publicSequence } from '../../shared/qr/imageSequence';
 import { Icon } from '../../components/ui/icons';
 import { usePublicQr } from './usePublicQr';
-import { httpsUrl, PublicError, PublicLoading, useTitle } from './PublicBits';
+import { httpsUrl, PublicError, PublicLoading, useTitle, MadeWith } from './PublicBits';
 
 /**
  * The picture of one scan of an "image sequence" code. /r/{id} counts the scan,
@@ -75,7 +75,7 @@ export default function SequencePage() {
           </div>
         )}
       </main>
-      <footer className="text-center text-[13px] text-muted px-5 pb-7">QR Код Үүсгэгч</footer>
+      <MadeWith show={qr?.badge} />
     </div>
   );
 }

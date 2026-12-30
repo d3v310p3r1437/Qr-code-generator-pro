@@ -35,6 +35,8 @@ export interface SubscriptionRow {
   revoked: boolean;
   note?: string | null;
   last_paid_at?: string | null;
+  /** Migration 0016: end of the Free window after a trial; null for accounts from before. */
+  free_until?: string | null;
 }
 
 export interface ClaimRow {
@@ -76,6 +78,8 @@ export function billingStatus(s: SubscriptionRow, now = Date.now()): BillingStat
   if ((ms(s.paid_until) ?? 0) > now) return 'active';
   if ((ms(s.bonus_until) ?? 0) > now) return 'bonus';
   if ((ms(s.trial_ends_at) ?? 0) > now) return 'trial';
+  // Since 0016 an ended trial or paid period falls back to Үнэгүй (accounts from before do not).
+  if (s.free_until) return 'free';
   return 'expired';
 }
 

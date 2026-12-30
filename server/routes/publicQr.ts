@@ -17,6 +17,8 @@ import { checkPassword } from '../lib/passwords.js';
 import { clientIp, hashIp } from '../lib/scan.js';
 import { FEEDBACK_LIMITS, cleanAnswerText, sanitizeFeedback } from '../../shared/qr/feedback.js';
 
+const isUuidLike = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+
 const PAGE_TYPES = new Set(['bio', 'mini_web_contact', 'file', 'event', 'vcard', 'app', 'menu', 'feedback', 'image_sequence']);
 
 /** Two answers from one address within this time count as one (a double tap). */
@@ -58,6 +60,7 @@ async function gatedRecord(req: Request, res: Response, types: Set<string>): Pro
 async function sequenceWithToken(req: Request, res: Response, token: string): Promise<boolean> {
   res.set('Cache-Control', 'no-store');
   const admin = getAdmin(res);
+  const badge = ownerShowsBadge(admin, String(req.params.id));
   const rec = await loadGateRecord(admin, String(req.params.id));
   if (!rec || rec.row.type !== 'image_sequence') return false;
   const imageId = verifySeqToken(rec.row.id, token);
@@ -79,8 +82,26 @@ async function sequenceWithToken(req: Request, res: Response, token: string): Pr
     title: rec.row.title ?? '',
     content: publicSequence(rec.row.bio_data),
     image: img && url ? { url, mime: img.mime } : null,
+    badge: await badge,
   });
   return true;
+}
+
+/**
+ * Whether a page should show the small «QR Manager» mark: its owner is on Үнэгүй. Any error
+ * means no mark (the page itself must never fail because of it).
+ */
+export async function ownerShowsBadge(admin: ReturnType<typeof getAdmin>, qrId: string): Promise<boolean> {
+  try {
+    const q = await admin.from('qr_codes').select('user_id').eq('id', qrId).maybeSingle();
+    const owner = (q.data as { user_id?: string } | null)?.user_id;
+    if (q.error || !owner) return false;
+    const p = await admin.from('profiles').select('role, plan_code').eq('id', owner).maybeSingle();
+    const prof = p.data as { role?: string; plan_code?: string | null } | null;
+    return !p.error && !!prof && prof.role !== 'admin' && prof.plan_code === 'free';
+  } catch {
+    return false;
+  }
 }
 
 /** vCard text, dropping fields a legacy row stored in a form the builder rejects. */
@@ -105,6 +126,7 @@ export function publicRouter(limiters: Limiters): Router {
     asyncHandler(async (req, res) => {
       const token = typeof req.query.t === 'string' ? req.query.t : '';
       if (token && (await sequenceWithToken(req, res, token))) return;
+      const badge = isUuidLike(String(req.params.id)) ? ownerShowsBadge(getAdmin(res), String(req.params.id)) : Promise.resolve(false);
       const rec = await gatedRecord(req, res, PAGE_TYPES);
       if (!rec) return;
       const { row } = rec;
@@ -120,6 +142,7 @@ export function publicRouter(limiters: Limiters): Router {
       }
       // Opened without a scan (or with an expired token): no picture, the page asks to scan.
       if (row.type === 'image_sequence') body.image = null;
+      body.badge = await badge;
       res.json(body);
     }),
   );

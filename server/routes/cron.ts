@@ -13,6 +13,7 @@ function sameSecret(given: string, expected: string): boolean {
 /**
  * Daily maintenance, called by Vercel Cron with `Authorization: Bearer $CRON_SECRET`.
  * Deletes raw scan logs past the retention period; statistics stay in scan_daily.
+ * Also moves accounts whose trial or paid period ended to their next plan.
  */
 export function cronRouter(): Router {
   const router = Router();
@@ -35,7 +36,12 @@ export function cronRouter(): Router {
         deleted += n;
         if (n < 50_000) break;
       }
-      res.json({ ok: true, deleted });
+      // Trial and paid periods that ended since the last run (migration 0016; skipped without it).
+      let plansRefreshed = 0;
+      const due = await admin.rpc('billing_refresh_due');
+      if (due.error && due.error.code !== 'PGRST202') logError('cron.billing_refresh_due', due.error);
+      else plansRefreshed = Number(due.data) || 0;
+      res.json({ ok: true, deleted, plans_refreshed: plansRefreshed });
     } catch (e) {
       logError('cron.maintenance', e);
       sendError(res, 'server_error');
