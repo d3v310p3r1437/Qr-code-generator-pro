@@ -24,7 +24,7 @@ export function ibanChecksumOk(iban: string): boolean {
 /** Null when the value is acceptable, otherwise a Mongolian message for the form. */
 export function bankAccountError(value: string): string | null {
   const v = value.trim().toUpperCase();
-  if (!/^[0-9A-Z][0-9A-Z \-]*$/.test(v)) return 'Зөвхөн үсэг, тоо, зай эсвэл зураас бичнэ үү.';
+  if (!/^[0-9A-Z][0-9A-Z -]*$/.test(v)) return 'Зөвхөн үсэг, тоо, зай эсвэл зураас бичнэ үү.';
   const c = compactAccount(v);
   if (c.startsWith('MN')) {
     if (!/^MN[0-9]{18}$/.test(c)) return 'IBAN нь MN, дараа нь 18 оронтой тоо байна (жишээ нь MN12 0005 0050 1234 5678).';
