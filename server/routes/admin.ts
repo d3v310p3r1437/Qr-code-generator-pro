@@ -80,7 +80,13 @@ export function adminRouter(): Router {
       const parsed = adminCreateUserSchema.safeParse(req.body);
       if (!parsed.success) return sendError(res, 'validation', undefined, zodFields(parsed.error));
       const body = parsed.data;
-      const { data, error } = await admin.auth.admin.createUser({ email: body.email, password: body.password, email_confirm: true });
+      const { data, error } = await admin.auth.admin.createUser({
+        email: body.email,
+        password: body.password,
+        email_confirm: true,
+        // Marks the account as made here, so the sign-up trigger (0015) keeps the admin's limits and starts no trial.
+        app_metadata: { qr_admin_created: true },
+      });
       if (error || !data?.user) {
         const status = (error as { status?: number } | null)?.status;
         const code = (error as { code?: string } | null)?.code;

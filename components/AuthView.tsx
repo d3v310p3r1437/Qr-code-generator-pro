@@ -1,7 +1,8 @@
 import { PasswordInput } from './ui/PasswordInput';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../services/supabaseClient';
+import { enabledAuthProviders, supabase, isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from '../services/supabaseClient';
+import { apiFetch } from '../lib/api';
 import { useSession } from '../lib/profile';
 import { Logo } from './ui/icons';
 import { ThemeCycleButton } from './ThemeSwitch';
@@ -28,6 +29,30 @@ export function authErrorMessage(err: unknown): string {
   return WRONG;
 }
 
+const MIN_PASSWORD = 8;
+
+/** Messages for sign-up. Still never says whether an address already has an account. */
+export function signupErrorMessage(err: unknown): string {
+  const e = err as { status?: number; code?: string } | null;
+  if (e?.code === 'weak_password') return 'Нууц үг хэт сул байна. Үсэг, тоо холилдсон урт нууц үг сонгоно уу.';
+  if (e?.code === 'signup_disabled' || e?.code === 'email_provider_disabled') return 'Шинээр бүртгүүлэх одоогоор хаалттай байна.';
+  if (e?.code === 'email_address_invalid') return 'Энэ имэйл хаягаар бүртгүүлэх боломжгүй. Өөр хаяг оруулна уу.';
+  const msg = authErrorMessage(err);
+  return msg === WRONG ? 'Бүртгүүлж чадсангүй. Дахин оролдоно уу.' : msg;
+}
+
+/** An error Supabase put in the address after a confirmation or social sign-in link, as a Mongolian message. */
+export function linkErrorMessage(hash: string, search: string): string | null {
+  const params = new URLSearchParams((hash.startsWith('#') ? hash.slice(1) : hash) || search.replace(/^\?/, ''));
+  const code = params.get('error_code') || params.get('error');
+  if (!code) return null;
+  if (code === 'otp_expired') return 'Баталгаажуулах холбоосын хугацаа дууссан байна. Дахин бүртгүүлж шинэ холбоос авна уу.';
+  if (code === 'access_denied') return 'Нэвтрэх зөвшөөрөл өгөөгүй тул цуцлагдлаа.';
+  return 'Нэвтэрч чадсангүй. Дахин оролдоно уу.';
+}
+
+type Mode = 'signin' | 'signup';
+
 export function AuthView() {
   const { session, loading } = useSession();
   const location = useLocation();
@@ -41,15 +66,44 @@ export function AuthView() {
   const [fieldErr, setFieldErr] = useState<{ email?: string; password?: string }>({});
   const emailRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>('signin');
+  const [signup, setSignup] = useState<{ open: boolean; trial_days: number } | null>(null);
+  const [providers, setProviders] = useState({ google: false, facebook: false });
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [linkError] = useState(() => linkErrorMessage(window.location.hash, window.location.search));
 
   useEffect(() => {
-    document.title = 'Нэвтрэх | QR Код Үүсгэгч';
+    document.title = mode === 'signup' ? 'Бүртгүүлэх | QR Код Үүсгэгч' : 'Нэвтрэх | QR Код Үүсгэгч';
+  }, [mode]);
+
+  useEffect(() => {
+    let live = true;
+    apiFetch<{ open: boolean; trial_days: number }>('/api/signup', { auth: false })
+      .then((r) => {
+        if (!live || !r.open) return;
+        setSignup(r);
+        enabledAuthProviders().then((p) => live && setProviders(p));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
   }, []);
 
   if (loading) return <PageLoader />;
   if (session) {
     const to = state.from && state.from.startsWith('/') && !state.from.startsWith('//') ? state.from : '/dashboard';
     return <Navigate to={to} replace />;
+  }
+
+  async function social(provider: 'google' | 'facebook') {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/dashboard` } });
+    if (err) {
+      setError(authErrorMessage(err));
+      setBusy(false);
+    }
   }
 
   async function submit(e: React.FormEvent) {
@@ -59,6 +113,7 @@ export function AuthView() {
     if (!email.trim()) fe.email = 'Имэйл хаягаа бичнэ үү.';
     else if (!isEmail(email.trim())) fe.email = 'Имэйл хаяг буруу байна. Жишээ нь: ner@example.mn';
     if (!password) fe.password = 'Нууц үгээ бичнэ үү.';
+    else if (mode === 'signup' && password.length < MIN_PASSWORD) fe.password = `Нууц үг ${MIN_PASSWORD}-аас доошгүй тэмдэгттэй байна.`;
     setFieldErr(fe);
     if (fe.email) return emailRef.current?.focus();
     if (fe.password) return passRef.current?.focus();
@@ -67,6 +122,31 @@ export function AuthView() {
       return;
     }
     setBusy(true);
+    if (mode === 'signup') {
+      try {
+        const { data, error: err } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/login` },
+        });
+        if (err) {
+          setError(signupErrorMessage(err));
+          return;
+        }
+        if (data.session) {
+          navigate('/dashboard', { replace: true });
+          return;
+        }
+        // Same answer whether or not the address already had an account.
+        setSentTo(email.trim());
+        setPassword('');
+      } catch (err) {
+        setError(signupErrorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (err) {
@@ -98,9 +178,32 @@ export function AuthView() {
       </div>
       <form onSubmit={submit} noValidate className="card p-7 flex flex-col gap-4 shadow-[0_18px_40px_rgba(21,23,28,0.12)]" aria-labelledby={`${id}-h`}>
         <div className="flex flex-col gap-1">
-          <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">Нэвтрэх</h1>
-          <p className="text-ink-2 m-0">Байгууллагаас олгосон имэйл, нууц үгээ оруулна уу.</p>
+          <h1 id={`${id}-h`} className="text-[24px] font-bold leading-tight m-0">{mode === 'signup' ? 'Бүртгүүлэх' : 'Нэвтрэх'}</h1>
+          <p className="text-ink-2 m-0">
+            {mode === 'signup'
+              ? `Бизнес багцыг ${signup?.trial_days ?? 14} хоног үнэгүй туршина. Карт шаардахгүй.`
+              : signup
+                ? 'Имэйл, нууц үгээрээ нэвтэрнэ үү.'
+                : 'Байгууллагаас олгосон имэйл, нууц үгээ оруулна уу.'}
+          </p>
         </div>
+        {linkError && !error && <p role="alert" className="m-0 p-3 rounded-lg bg-danger-soft text-danger font-semibold text-sm">{linkError}</p>}
+        {sentTo && (
+          <p role="status" className="m-0 p-3 rounded-lg bg-success-soft text-success font-semibold text-sm">
+            {sentTo} хаяг руу баталгаажуулах холбоос илгээлээ. Имэйлээ (Spam хавтсыг ч) шалгаад холбоос дээр дарна уу.
+          </p>
+        )}
+        {signup && (providers.google || providers.facebook) && (
+          <div className="flex flex-col gap-2">
+            {providers.google && (
+              <button type="button" className="btn btn-s" onClick={() => social('google')} disabled={busy}>Google-ээр үргэлжлүүлэх</button>
+            )}
+            {providers.facebook && (
+              <button type="button" className="btn btn-s" onClick={() => social('facebook')} disabled={busy}>Facebook-ээр үргэлжлүүлэх</button>
+            )}
+            <p className="m-0 text-center text-[13px] text-muted">эсвэл имэйлээр</p>
+          </div>
+        )}
         {state.expired && !error && (
           <p role="status" className="m-0 p-3 rounded-lg bg-warning-soft text-warning font-semibold text-sm">
             Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.
@@ -128,21 +231,40 @@ export function AuthView() {
           <PasswordInput
               ref={passRef}
               id={`${id}-pw`}
-              autoComplete="current-password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={fieldErr.password ? true : undefined}
               aria-describedby={fieldErr.password ? `${id}-pw-e` : undefined}
               required
             />
+          {mode === 'signup' && !fieldErr.password && <p className="hint">{MIN_PASSWORD}-аас доошгүй тэмдэгт. Үсэг, тоо холино уу.</p>}
           {fieldErr.password && <p id={`${id}-pw-e`} className="err">{fieldErr.password}</p>}
         </div>
         <div role="alert">{error && <p className="err m-0 text-sm">{error}</p>}</div>
         <button type="submit" className="btn btn-p" disabled={busy} aria-busy={busy}>
           {busy && <BusyMark />}
-          {busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}
+          {mode === 'signup' ? (busy ? 'Бүртгэж байна…' : 'Бүртгүүлэх') : busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}
         </button>
-        <p className="hint m-0">Нууц үгээ мартсан эсвэл бүртгэлгүй бол байгууллагынхаа админд хандана уу.</p>
+        {signup ? (
+          <p className="m-0 text-sm text-center">
+            {mode === 'signup' ? 'Бүртгэлтэй юу? ' : 'Бүртгэлгүй юу? '}
+            <button
+              type="button"
+              className="bg-transparent border-0 p-0 font-semibold text-primary cursor-pointer underline-offset-2 hover:underline"
+              onClick={() => {
+                setMode(mode === 'signup' ? 'signin' : 'signup');
+                setError(null);
+                setFieldErr({});
+                setSentTo(null);
+              }}
+            >
+              {mode === 'signup' ? 'Нэвтрэх' : 'Бүртгүүлэх'}
+            </button>
+          </p>
+        ) : (
+          <p className="hint m-0">Нууц үгээ мартсан эсвэл бүртгэлгүй бол байгууллагынхаа админд хандана уу.</p>
+        )}
       </form>
       </div>
       </main>

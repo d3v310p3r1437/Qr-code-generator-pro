@@ -430,6 +430,7 @@ export function BillingSettingsPanel() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState({ bank_name: '', account_number: '', account_holder: '', support_phone: '', trial_days: '14' });
   const [qrPath, setQrPath] = useState<string | null>(null);
+  const [signupOpen, setSignupOpen] = useState(false);
   const [qrPreview, setQrPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -466,6 +467,7 @@ export function BillingSettingsPanel() {
         trial_days: String(c.trial_days),
       });
       setQrPath(c.bank_qr_path);
+      setSignupOpen(c.signup_open === true);
       setQrPreview(c.bank_qr_url);
     } catch (err) {
       setLoadError(err instanceof Error && !('code' in err) ? err.message : mapError(err));
@@ -519,6 +521,7 @@ export function BillingSettingsPanel() {
           support_phone: form.support_phone.trim() || null,
           bank_qr_path: qrPath,
           trial_days: trial,
+          signup_open: signupOpen,
         },
       });
       setCfg(saved);
@@ -595,7 +598,17 @@ export function BillingSettingsPanel() {
         </div>
       </div>
 
-      <div className="max-w-[200px]">{text('trial_days', 'Туршилтын хоног', 'Шинээр бүртгүүлэгчдэд (дараагийн шатанд)', { inputMode: 'numeric', maxLength: 2 })}</div>
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
+        <p className="m-0 font-semibold">Шинэ хэрэглэгч бүртгүүлэх</p>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" className="mt-1 w-5 h-5 accent-[var(--color-primary)]" checked={signupOpen} onChange={(e) => setSignupOpen(e.target.checked)} />
+          <span>
+            <span className="font-semibold">Хэн ч бүртгүүлж болно</span>
+            <span className="block text-sm text-ink-2">Нэвтрэх хуудсанд «Бүртгүүлэх», Google, Facebook товч гарна. Шинэ хэрэглэгч доорх хоногоор Бизнес багцыг үнэгүй туршина. Хаалттай үед зөвхөн та хэрэглэгч нэмнэ.</span>
+          </span>
+        </label>
+        <div className="max-w-[200px]">{text('trial_days', 'Туршилтын хоног', '0–90 хоног', { inputMode: 'numeric', maxLength: 2 })}</div>
+      </div>
 
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <div className="flex flex-wrap items-center gap-2">

@@ -23,6 +23,23 @@ function missingClient(): SupabaseClient {
  * The single browser client. The session is persisted in localStorage and
  * refreshed automatically; every API call sends its access token (lib/api.ts).
  */
+/**
+ * Which social sign-ins are switched on in Supabase (Authentication → Providers). Read from the
+ * public settings endpoint, so a provider that is not set up never shows a button.
+ */
+export async function enabledAuthProviders(): Promise<{ google: boolean; facebook: boolean }> {
+  if (!isSupabaseConfigured) return { google: false, facebook: false };
+  try {
+    const res = await fetch(`${url!.replace(/\/+$/, '')}/auth/v1/settings`, { headers: { apikey: anonKey! } });
+    if (!res.ok) return { google: false, facebook: false };
+    const data = (await res.json()) as { external?: Record<string, boolean>; disable_signup?: boolean };
+    const ext = data.external ?? {};
+    return { google: ext.google === true, facebook: ext.facebook === true };
+  } catch {
+    return { google: false, facebook: false };
+  }
+}
+
 export const supabase: SupabaseClient = isSupabaseConfigured
   ? createClient(url!, anonKey!, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },

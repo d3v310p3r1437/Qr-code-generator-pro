@@ -30,7 +30,7 @@ import {
 
 const PLAN_COLUMNS = 'code, name, price_mnt, dynamic_limit, rank';
 const CLAIM_COLUMNS = 'id, user_id, kind, plan_code, months, amount_mnt, reference, status, paid_mnt, decision_note, decided_at, created_at';
-const CONFIG_COLUMNS = 'bank_name, account_number, account_holder, bank_qr_path, support_phone, trial_days, updated_at';
+const CONFIG_COLUMNS = 'bank_name, account_number, account_holder, bank_qr_path, support_phone, trial_days, signup_open, updated_at';
 
 interface ConfigRow {
   bank_name: string | null;
@@ -39,6 +39,7 @@ interface ConfigRow {
   bank_qr_path: string | null;
   support_phone: string | null;
   trial_days: number;
+  signup_open?: boolean;
   updated_at?: string;
 }
 
@@ -101,6 +102,22 @@ function claimOut(c: ClaimRow) {
     decided_at: c.decided_at ?? null,
     created_at: c.created_at,
   };
+}
+
+/** Public: whether the login page offers «Бүртгүүлэх» and how long the trial is. Fails closed. */
+export function signupStatusRouter(): Router {
+  const router = Router();
+  router.get(
+    '/signup',
+    asyncHandler(async (_req, res) => {
+      const admin = getAdmin(res);
+      const { data, error } = await admin.from('billing_config').select('signup_open, trial_days').eq('id', true).maybeSingle();
+      const row = data as { signup_open?: boolean; trial_days?: number } | null;
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json(error || !row ? { open: false, trial_days: 0 } : { open: row.signup_open === true, trial_days: row.trial_days ?? 14 });
+    }),
+  );
+  return router;
 }
 
 /** Endpoints for a signed-in person. Not behind requireActiveAccount: an expired account must be able to pay. */

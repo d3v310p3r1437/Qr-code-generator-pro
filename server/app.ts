@@ -8,7 +8,7 @@ import { createLimiters } from './lib/rateLimits.js';
 import { defaultAdminFactory, type AdminFactory } from './lib/supabase.js';
 import { adminRouter } from './routes/admin.js';
 import { aiRouter, type CaptionGenerator } from './routes/ai.js';
-import { adminBillingRouter, billingRouter } from './routes/billing.js';
+import { adminBillingRouter, billingRouter, signupStatusRouter } from './routes/billing.js';
 import { cronRouter } from './routes/cron.js';
 import { meRouter } from './routes/me.js';
 import { publicRouter } from './routes/publicQr.js';
@@ -118,6 +118,7 @@ export function createApp(opts: AppOptions = {}): express.Express {
 
   api.use(withAdmin(factory));
   api.use(publicRouter(limiters));
+  api.use(signupStatusRouter());
   api.use(cronRouter());
 
   api.use(requireAuth);
