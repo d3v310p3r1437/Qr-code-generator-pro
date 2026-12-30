@@ -198,3 +198,38 @@ export interface BillingInfo {
   payment: BillingPayment | null;
   renew_options: { plan_code: string; months: number; amount_mnt: number }[];
 }
+
+/** GET /api/admin/billing/claims */
+export interface AdminBillingClaim extends BillingClaim {
+  user_id: string;
+  email: string | null;
+}
+
+/** GET /api/admin/billing/users/:id */
+export interface AdminBillingEvent {
+  id: number;
+  type: 'start' | 'trial' | 'claim' | 'cancel' | 'approve' | 'reject' | 'bonus' | 'suspend' | 'resume' | 'revoke' | 'restore' | 'manual';
+  plan_code: string | null;
+  months: number | null;
+  amount_mnt: number | null;
+  access_until: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface AdminUserBilling {
+  subscription: (BillingSubscription & { suspended: boolean; revoked: boolean; custom_price_mnt: number | null; note: string | null; last_paid_at: string | null }) | null;
+  events: AdminBillingEvent[];
+}
+
+/** GET/PUT /api/admin/billing/config */
+export interface BillingConfig {
+  bank_name: string | null;
+  account_number: string | null;
+  account_holder: string | null;
+  bank_qr_path: string | null;
+  bank_qr_url: string | null;
+  support_phone: string | null;
+  trial_days: number;
+  updated_at?: string;
+}
