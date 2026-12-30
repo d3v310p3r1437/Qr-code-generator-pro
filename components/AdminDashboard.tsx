@@ -17,7 +17,8 @@ import { ablative, daysUntil, deleteText, fmtDate, fmtNum, TYPE_LABELS, typeLabe
 
 type Tab = 'users' | 'claims' | 'qrs' | 'billing';
 const PAGE = 100;
-const TABS: [Tab, string][] = [['users', 'Хэрэглэгчид'], ['claims', 'Төлбөр'], ['qrs', 'Бүх QR кодууд'], ['billing', 'Төлбөрийн тохиргоо']];
+// Short labels so all four fit one row on a laptop; phones get a 2 × 2 grid instead of a row that scrolls out of sight.
+const TABS: [Tab, string][] = [['users', 'Хэрэглэгчид'], ['claims', 'Төлбөр'], ['qrs', 'QR кодууд'], ['billing', 'Тохиргоо']];
 
 export default function AdminDashboard() {
   const id = useId();
@@ -48,9 +49,9 @@ export default function AdminDashboard() {
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">Админ</h1>
-        <p className="text-ink-2 m-0">Хэрэглэгчийн эрх, төлбөр, квот болон бүх QR кодыг удирдана.</p>
+        <p className="text-ink-2 m-0">Хэрэглэгчийн эрх, төлбөр, квот болон бүх QR кодыг удирдана. «Тохиргоо»-нд дансны мэдээлэл, банкны QR оруулна.</p>
       </div>
-      <div role="tablist" aria-label="Админы хэсэг" className="flex gap-1 border-b border-line overflow-x-auto" onKeyDown={onTabKey}>
+      <div role="tablist" aria-label="Админы хэсэг" className="grid grid-cols-2 gap-2 sm:flex sm:gap-1 sm:border-0 sm:border-b sm:border-solid sm:border-line" onKeyDown={onTabKey}>
         {TABS.map(([key, label]) => (
           <button
             key={key}
@@ -62,7 +63,11 @@ export default function AdminDashboard() {
             aria-controls={`${id}-panel-${key}`}
             tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
-            className={`min-h-11 px-4 -mb-px border-0 border-b-[3px] border-solid bg-transparent font-semibold cursor-pointer text-[15px] whitespace-nowrap ${tab === key ? 'border-primary text-primary-hover' : 'border-transparent text-ink-2 hover:text-ink'}`}
+            className={`min-h-11 px-3 rounded-lg border border-solid font-semibold cursor-pointer text-[15px] whitespace-nowrap inline-flex items-center justify-center sm:px-4 sm:rounded-none sm:-mb-px sm:border-0 sm:border-b-[3px] sm:bg-transparent ${
+              tab === key
+                ? 'bg-primary-soft border-primary text-primary-hover sm:border-primary'
+                : 'bg-surface border-line text-ink-2 hover:text-ink sm:border-transparent'
+            }`}
           >
             {label}
             {key === 'claims' && !!pending && (
