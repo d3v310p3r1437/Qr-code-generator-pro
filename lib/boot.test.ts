@@ -23,6 +23,7 @@ describe('matchRoute', () => {
     expect(matchRoute(`/qr/${ID}`)).toMatchObject({ kind: 'signed-in', list: false, pages: ['session', 'requireAuth', 'detail'] });
     expect(matchRoute(`/qr/${ID}/edit`)).toMatchObject({ pages: ['session', 'requireAuth', 'create'] });
     expect(matchRoute('/login')).toEqual({ kind: 'login' });
+    expect(matchRoute('/reset-password')).toEqual({ kind: 'login' });
     expect(matchRoute('/qr-error')).toEqual({ kind: 'error' });
   });
 });

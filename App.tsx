@@ -8,6 +8,7 @@ import { bootAppMounted } from './lib/bootSplash';
 // Every page is its own chunk: recharts, jspdf, the Excel readers,
 // qr-code-styling and the Supabase client load only on the pages that use them.
 const AuthView = lazy(pages.auth);
+const ResetPasswordView = lazy(() => pages.auth().then((m) => ({ default: m.ResetPasswordView })));
 const DashboardPage = lazy(pages.dashboard);
 const QrDetailPage = lazy(pages.detail);
 const CreatePage = lazy(() => pages.create().then((m) => ({ default: m.CreateRoute })));
@@ -54,6 +55,7 @@ export default function App() {
           <Route element={<SessionRoot />}>
             <Route index element={<HomeRedirect />} />
             <Route path="/login" element={<AuthView />} />
+            <Route path="/reset-password" element={<ResetPasswordView />} />
             <Route element={<RequireAuth />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/create" element={<CreatePage />} />
