@@ -6,6 +6,7 @@ import { getAdmin } from '../lib/auth.js';
 import { appOrigin } from '../lib/env.js';
 import { asyncHandler, sendError } from '../lib/errors.js';
 import { gateFailure, loadGateRecord, type GateRecord } from '../lib/gate.js';
+import { hasValidScanPass } from '../lib/scanPass.js';
 import { attachmentHeader, publicContent, vcardSource } from '../lib/publicContent.js';
 import type { Limiters } from '../lib/rateLimits.js';
 import { publicFileUrl } from '../lib/storage.js';
@@ -41,7 +42,8 @@ async function gatedRecord(req: Request, res: Response, types: Set<string>): Pro
     sendError(res, 'expired');
     return null;
   }
-  if (failure === 'limit') {
+  // The scan that reached the limit was counted by /r, which gave it a pass for its own page.
+  if (failure === 'limit' && !hasValidScanPass(req.cookies, rec.row.id)) {
     sendError(res, 'limit_reached');
     return null;
   }
