@@ -1516,6 +1516,12 @@ const dict: Dict = {
 
   // components/LanguageSwitch.tsx
   "Хэл: {name}": "언어: {name}",
+
+  // components/qrMeta.ts, pages/DashboardPage.tsx (soon warnings)
+  "{days} хоногт дуусна": "{days}일 후 만료",
+  "{left} уншилт үлдсэн": "스캔 {left}회 남음",
+  "{length} код удахгүй зогсоно:": "곧 작동이 멈출 코드 {length}개:",
+  "{v}. Хугацааг сунгах эсвэл хязгаарыг нэмэх боломжтой.": "{v}. 종료일을 연장하거나 한도를 늘릴 수 있습니다.",
 };
 
 export default dict;

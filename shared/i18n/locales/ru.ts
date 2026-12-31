@@ -1516,6 +1516,12 @@ const dict: Dict = {
 
   // components/LanguageSwitch.tsx
   "Хэл: {name}": "Язык: {name}",
+
+  // components/qrMeta.ts, pages/DashboardPage.tsx (soon warnings)
+  "{days} хоногт дуусна": "истекает через {days} дн.",
+  "{left} уншилт үлдсэн": "осталось сканирований: {left}",
+  "{length} код удахгүй зогсоно:": "Скоро перестанут работать кодов: {length}:",
+  "{v}. Хугацааг сунгах эсвэл хязгаарыг нэмэх боломжтой.": "{v}. Можно продлить срок или увеличить лимит.",
 };
 
 export default dict;

@@ -41,8 +41,37 @@ export function qrStatus(row: Pick<QrRow, 'type' | 'is_active' | 'expires_at' | 
   return 'active';
 }
 
-export function statusInfo(row: QrRow): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted'; icon: 'ok' | 'clock' | 'stop' | 'pause' } {
-  switch (qrStatus(row)) {
+/** Days before the end date, and share of the scan limit, from which a working code counts as "stopping soon". */
+export const SOON_DAYS = 7;
+export const SOON_SHARE = 0.9;
+
+export type QrSoon = { kind: 'expiry'; days: number } | { kind: 'limit'; left: number };
+
+/**
+ * A dynamic code that still works but will stop soon: its end date is within 7 days, or it has used
+ * 90% or more of its scan limit. Null otherwise, and for codes that already stopped.
+ */
+export function qrSoon(row: Pick<QrRow, 'type' | 'is_active' | 'expires_at' | 'scan_limit' | 'scan_count'>, now = Date.now()): QrSoon | null {
+  if (qrStatus(row, now) !== 'active' || !isDynamicType(row.type)) return null;
+  if (row.expires_at) {
+    const ms = new Date(row.expires_at).getTime() - now;
+    if (ms <= SOON_DAYS * 86_400_000) return { kind: 'expiry', days: Math.max(1, Math.ceil(ms / 86_400_000)) };
+  }
+  if (row.scan_limit != null && row.scan_limit > 0 && row.scan_count >= Math.ceil(row.scan_limit * SOON_SHARE)) {
+    return { kind: 'limit', left: row.scan_limit - row.scan_count };
+  }
+  return null;
+}
+
+/** "3 хоногт дуусна" or "2 уншилт үлдсэн". */
+export function soonText(s: QrSoon): string {
+  return s.kind === 'expiry' ? t('{days} хоногт дуусна', { days: s.days }) : t('{left} уншилт үлдсэн', { left: s.left });
+}
+
+export function statusInfo(row: QrRow, now = Date.now()): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted'; icon: 'ok' | 'clock' | 'stop' | 'pause' } {
+  const soon = qrSoon(row, now);
+  if (soon) return { label: soonText(soon), tone: 'warn', icon: soon.kind === 'expiry' ? 'clock' : 'stop' };
+  switch (qrStatus(row, now)) {
     case 'expired':
       return { label: t('Хугацаа дууссан'), tone: 'bad', icon: 'clock' };
     case 'limit':

@@ -13,7 +13,7 @@ import { PageLoader } from '../components/ui/Spinner';
 import { DownloadDialog } from '../components/DownloadDialog';
 import { PasswordChip, QrThumb, StatusChip } from '../components/QrBits';
 import {
-  copyText, deleteText, fmtDate, fmtNum, kindLabel, qrStatus, shortLink, shortLinkLabel, TYPE_LABELS, typeLabel,
+  copyText, deleteText, fmtDate, fmtNum, kindLabel, qrSoon, qrStatus, shortLink, shortLinkLabel, soonText, TYPE_LABELS, typeLabel,
 } from '../components/qrMeta';
 
 import { t } from '../shared/i18n';
@@ -63,7 +63,9 @@ export default function DashboardPage() {
   }, [load]);
 
   const live = useMemo(() => rows ?? [], [rows]);
-  const attn = live.filter((r) => qrStatus(r) !== 'active');
+  const broken = live.filter((r) => qrStatus(r) !== 'active');
+  const soon = live.filter((r) => qrSoon(r) !== null);
+  const attnCount = broken.length + soon.length;
   const totalScans = live.reduce((s, r) => s + (isDynamicType(r.type) ? r.scan_count : 0), 0);
 
   const typesPresent = useMemo(
@@ -86,7 +88,7 @@ export default function DashboardPage() {
     const list = live.filter((r) => {
       const st = qrStatus(r);
       if (status === 'active' && st !== 'active') return false;
-      if (status === 'attn' && st === 'active') return false;
+      if (status === 'attn' && st === 'active' && !qrSoon(r)) return false;
       if (type !== 'all' && r.type !== type) return false;
       if (folder === NONE ? !!r.folder : folder !== ALL && r.folder !== folder) return false;
       if (tag !== ALL && !(r.tags ?? []).includes(tag)) return false;
@@ -136,8 +138,8 @@ export default function DashboardPage() {
 
   const filters: [StatusFilter, string, number][] = [
     ['all', t('Бүгд'), live.length],
-    ['active', t('Идэвхтэй'), live.length - attn.length],
-    ['attn', t('Анхаарах'), attn.length],
+    ['active', t('Идэвхтэй'), live.length - broken.length],
+    ['attn', t('Анхаарах'), attnCount],
   ];
 
   return (
@@ -148,7 +150,7 @@ export default function DashboardPage() {
           <h1 className="text-[31px] leading-tight font-bold tracking-[-0.01em] m-0">{t('Миний QR кодууд')}</h1>
           {rows && rows.length > 0 && (
             <p className="text-ink-2 m-0">
-              {t('Нийт {totalScans} удаа уншуулсан. Идэвхтэй {v}, анхаарах {length}.', { totalScans, v: live.length - attn.length, length: attn.length })}
+              {t('Нийт {totalScans} удаа уншуулсан. Идэвхтэй {v}, анхаарах {length}.', { totalScans, v: live.length - broken.length, length: attnCount })}
             </p>
           )}
         </div>
@@ -182,17 +184,36 @@ export default function DashboardPage() {
 
       {rows && rows.length > 0 && (
         <>
-          {attn.length > 0 && status !== 'attn' && (
+          {attnCount > 0 && status !== 'attn' && (
             <div role="region" aria-label={t('Анхаарах зүйл')} className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-warning-soft rounded-xl px-[18px] py-3.5">
               <span className="text-warning"><Icon name="warn" size={20} strokeWidth={2.2} /></span>
               <p className="flex-[1_1_420px] text-[var(--color-warning-ink)] m-0">
-                <strong>{t('{length} код ажиллахгүй байна.', { length: attn.length })}</strong>{' '}
-                {attn.slice(0, 3).map((r, i) => (
-                  <React.Fragment key={r.id}>
-                    {i > 0 && ', '}«{r.title}» {qrStatus(r) === 'expired' ? t('хугацаа дууссан') : qrStatus(r) === 'limit' ? t('уншилтын хязгаартаа хүрсэн') : t('идэвхгүй')}
-                  </React.Fragment>
-                ))}
-                {t('{v}. Уншуулсан хүмүүст алдааны хуудас харагдаж байна.', { v: attn.length > 3 ? t(' болон бусад {v}', { v: attn.length - 3 }) : '' })}
+                {broken.length > 0 && (
+                  <>
+                    <strong>{t('{length} код ажиллахгүй байна.', { length: broken.length })}</strong>{' '}
+                    {broken.slice(0, 3).map((r, i) => (
+                      <React.Fragment key={r.id}>
+                        {i > 0 && ', '}«{r.title}» {qrStatus(r) === 'expired' ? t('хугацаа дууссан') : qrStatus(r) === 'limit' ? t('уншилтын хязгаартаа хүрсэн') : t('идэвхгүй')}
+                      </React.Fragment>
+                    ))}
+                    {t('{v}. Уншуулсан хүмүүст алдааны хуудас харагдаж байна.', { v: broken.length > 3 ? t(' болон бусад {v}', { v: broken.length - 3 }) : '' })}
+                  </>
+                )}
+                {broken.length > 0 && soon.length > 0 && ' '}
+                {soon.length > 0 && (
+                  <>
+                    <strong>{t('{length} код удахгүй зогсоно:', { length: soon.length })}</strong>{' '}
+                    {soon.slice(0, 3).map((r, i) => {
+                      const s = qrSoon(r);
+                      return (
+                        <React.Fragment key={r.id}>
+                          {i > 0 && ', '}«{r.title}» {s ? soonText(s) : ''}
+                        </React.Fragment>
+                      );
+                    })}
+                    {t('{v}. Хугацааг сунгах эсвэл хязгаарыг нэмэх боломжтой.', { v: soon.length > 3 ? t(' болон бусад {v}', { v: soon.length - 3 }) : '' })}
+                  </>
+                )}
               </p>
               <button type="button" className="btn btn-s" onClick={() => { setStatus('attn'); setQ(''); setType('all'); }}>
                 {t('Тэдгээрийг харах')}
