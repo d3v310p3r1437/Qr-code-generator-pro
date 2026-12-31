@@ -7,7 +7,7 @@ import { Dialog } from './ui/Dialog';
 import { usageText } from './qrMeta';
 import { accountNotice } from './billingMeta';
 import { ThemeCycleButton, ThemeSwitch } from './ThemeSwitch';
-import { LanguageSelect } from './LanguageSwitch';
+import { LanguageBarSelect, LanguageSelect } from './LanguageSwitch';
 
 import { t } from '../shared/i18n';
 export const FOOTER_TEXT = '© 2026 QR Код Үүсгэгч';
@@ -119,13 +119,15 @@ export function AppLayout() {
           </nav>
           <div className="ml-auto hidden md:flex items-center gap-3">
             {me && <UsageMeter limit={me.qr_limit} count={me.qr_count} onDark />}
+            <LanguageBarSelect />
             <ThemeCycleButton />
             <NavLink to="/settings" className="nav-dark">{t('Тохиргоо')}</NavLink>
             <button type="button" className="btn btn-on-dark" onClick={logout}>{t('Гарах')}</button>
           </div>
+          <LanguageBarSelect className="ml-auto md:hidden" />
           <button
             type="button"
-            className="appbar-icon ml-auto md:hidden"
+            className="appbar-icon md:hidden"
             onClick={() => setAccountOpen(true)}
             aria-haspopup="dialog"
             aria-label={t('Миний бүртгэл')}

@@ -243,6 +243,11 @@
   .lang-corner:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .lang-corner select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0; outline: none; }
   .lang-corner select option { color: var(--color-ink); background: var(--color-surface); }
+  .lang-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: 0.02em; flex: none; }
+  .lang-chip:hover { background: rgba(255, 255, 255, 0.12); }
+  .lang-chip:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .lang-chip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; font-size: 16px; }
+  .lang-chip select option { color: var(--color-ink); background: var(--color-surface); }
   .appbar-avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--color-accent); color: var(--color-brand); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; text-transform: uppercase; }
   .nav-dark { padding: 10px 14px; border-radius: 999px; text-decoration: none; color: rgba(255, 255, 255, 0.82); font-weight: 600; }
   .nav-dark:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }

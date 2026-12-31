@@ -1,12 +1,13 @@
-import { detectLang, getLang, isLang, LANG_KEY, setLanguage, type Dict, type Lang } from '../shared/i18n';
+import { DEFAULT_LANG, getLang, isLang, LANG_KEY, setLanguage, type Dict, type Lang } from '../shared/i18n';
 
 /**
  * Picking and keeping the interface language.
  *
- * The order: the choice kept in this browser, else the browser's own
- * languages, else Mongolian. A signed-in person's choice is also saved in
- * their account (Supabase user_metadata.lang), so every device opens in it.
- * Changing the language reloads the page, so every text is built anew.
+ * Mongolian by default. A person who picks another language keeps it in this
+ * browser and, when signed in, in their account (Supabase
+ * user_metadata.lang), so every device opens in it. The pages that people
+ * reach by scanning a code are always Mongolian. Changing the language
+ * reloads the page, so every text is built anew.
  */
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -36,9 +37,13 @@ function storeLang(lang: Lang, store: Store | undefined = storage()): boolean {
   }
 }
 
-/** The language to open in. */
-export function initialLang(store: Store | undefined = storage(), nav: { languages?: readonly string[]; language?: string } | undefined = globalThis.navigator): Lang {
-  return storedLang(store) ?? detectLang(nav?.languages?.length ? nav.languages : [nav?.language]);
+/** Pages opened by scanning a code (and their error page): always Mongolian. */
+export const SCAN_PAGE_PATH = /^\/(p|view|c|e|m|f|g|a|secure)\/|^\/qr-error(\/|$|\?)/i;
+
+/** The language to open in: Mongolian on scan pages, else the person's choice, else Mongolian. */
+export function initialLang(store: Store | undefined = storage(), path: string = globalThis.location?.pathname ?? '/'): Lang {
+  if (SCAN_PAGE_PATH.test(path)) return DEFAULT_LANG;
+  return storedLang(store) ?? DEFAULT_LANG;
 }
 
 /** The dictionary of a language (code split: Mongolian needs none). */
