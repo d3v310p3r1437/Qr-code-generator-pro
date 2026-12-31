@@ -16,6 +16,8 @@ import {
 import { HttpError, asyncHandler, sendError, zodFields } from '../lib/errors.js';
 import { appOrigin, supabaseUrl } from '../lib/env.js';
 import { claimMessage, notifyAdmin, telegramConfigured } from '../lib/notify.js';
+import { emailConfigured, sendEmail } from '../lib/email.js';
+import { reminderEmail } from '../lib/reminders.js';
 import { isUuid } from '../lib/gate.js';
 import type { AdminClient } from '../lib/supabase.js';
 import {
@@ -376,7 +378,7 @@ export function adminBillingRouter(): Router {
       const admin = getAdmin(res);
       const cfg = await config(admin);
       res.set('Cache-Control', 'no-store');
-      res.json(cfg ? { ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured() } : null);
+      res.json(cfg ? { ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured(), email_configured: emailConfigured() } : null);
     }),
   );
 
@@ -399,7 +401,7 @@ export function adminBillingRouter(): Router {
       check(error);
       if (!data) throw new HttpError('billing_unavailable', 'Төлбөрийн хэсэг одоохондоо идэвхжээгүй байна');
       const cfg = data as ConfigRow;
-      res.json({ ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured() });
+      res.json({ ...cfg, bank_qr_url: bankQrUrl(cfg.bank_qr_path), telegram_configured: telegramConfigured(), email_configured: emailConfigured() });
     }),
   );
 
@@ -410,6 +412,21 @@ export function adminBillingRouter(): Router {
       if (!telegramConfigured()) return res.json({ configured: false, sent: false });
       const sent = await notifyAdmin(`QR Код Үүсгэгч: туршилтын мэдэгдэл (${auth.profile.email ?? auth.email ?? 'админ'}). Telegram мэдэгдэл ажиллаж байна.`);
       res.json({ configured: true, sent });
+    }),
+  );
+
+  // A sample 7-day reminder to the admin's own address, in their language.
+  router.post(
+    '/admin/billing/email-test',
+    asyncHandler(async (req, res) => {
+      const auth = getAuth(res);
+      if (!emailConfigured()) return res.json({ configured: false, sent: false });
+      const to = auth.profile.email ?? auth.email;
+      if (!to) return res.json({ configured: true, sent: false });
+      const lang = typeof req.body?.lang === 'string' ? req.body.lang : 'mn';
+      const msg = reminderEmail({ deadline: new Date(Date.now() + 7 * 86_400_000 - 60_000).toISOString(), plan_code: 'business', on_trial: false, lang }, appOrigin());
+      const sent = await sendEmail({ to, subject: `[Test] ${msg.subject}`, text: msg.text });
+      res.json({ configured: true, sent, to });
     }),
   );
 

@@ -1522,6 +1522,14 @@ const dict: Dict = {
   "{left} уншилт үлдсэн": "{left} scans left",
   "{length} код удахгүй зогсоно:": "{length} codes will stop soon:",
   "{v}. Хугацааг сунгах эсвэл хязгаарыг нэмэх боломжтой.": "{v}. You can extend the end date or raise the limit.",
+
+  // components/AdminBilling.tsx (email reminders)
+  "Имэйл тохируулаагүй байна": "Email is not set up",
+  "Туршилтын имэйл {to} хаяг руу илгээгдлээ.": "Test email sent to {to}.",
+  "Resend хүлээж авсангүй. Түлхүүр болон илгээгчийн хаягаа шалгана уу.": "Resend did not accept it. Check the API key and the sender address.",
+  "Имэйл сануулга": "Email reminders",
+  "Туршилт эсвэл төлбөртэй эрх дуусахаас 7 ба 1 хоногийн өмнө хэрэглэгчид имэйл очно. Resend-ийн түлхүүр болон илгээгчийн хаягийг Cloudflare-ийн нууц утгаар (RESEND_API_KEY, EMAIL_FROM) оруулна.": "Users get an email 7 days and 1 day before their trial or paid plan ends. Add the Resend API key and the sender address as Cloudflare secrets (RESEND_API_KEY, EMAIL_FROM).",
+  "Өөр лүүгээ туршилтын имэйл илгээх": "Send a test email to myself",
 };
 
 export default dict;
