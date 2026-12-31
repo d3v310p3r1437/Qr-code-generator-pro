@@ -242,4 +242,6 @@ export interface BillingConfig {
   signup_open?: boolean;
   /** TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set on the server. */
   telegram_configured?: boolean;
+  /** RESEND_API_KEY and EMAIL_FROM are set on the server (plan reminder emails). */
+  email_configured?: boolean;
 }

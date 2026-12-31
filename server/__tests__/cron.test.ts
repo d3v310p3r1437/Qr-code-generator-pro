@@ -27,7 +27,7 @@ describe('GET /api/cron/maintenance', () => {
     db.addScanDaily({ qr_code_id: row.id, day: '2026-09-01', n: 1 });
     const res = await request(app).get('/api/cron/maintenance').set('Authorization', `Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true, deleted: 1, plans_refreshed: 0 });
+    expect(res.body).toEqual({ ok: true, deleted: 1, plans_refreshed: 0, reminders_sent: 0 });
     expect(db.rpcCalls.some((c: any) => c.name === 'billing_refresh_due')).toBe(true);
     expect(db.tables.scan_logs.map((s: any) => s.id)).toEqual([2]);
     expect(db.tables.scan_daily).toHaveLength(1);

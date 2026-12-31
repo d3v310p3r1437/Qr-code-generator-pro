@@ -9,7 +9,7 @@ import { ConfirmDialog, Dialog } from './ui/Dialog';
 import { BusyMark, Spinner } from './ui/Spinner';
 import { useToast } from './ui/Toast';
 
-import { t, translated } from '../shared/i18n';
+import { getLang, t, translated } from '../shared/i18n';
 const PLAN_NAMES: Record<string, string> = translated({ free: 'Үнэгүй', basic: 'Энгийн', business: 'Бизнес' });
 const planName = (code: string) => PLAN_NAMES[code] ?? code;
 
@@ -454,6 +454,20 @@ export function BillingSettingsPanel() {
     }
   }
 
+  async function testEmail() {
+    setTesting(true);
+    try {
+      const r = await apiFetch<{ configured: boolean; sent: boolean; to?: string }>('/api/admin/billing/email-test', { method: 'POST', body: { lang: getLang() } });
+      if (!r.configured) toast.error(t('Имэйл тохируулаагүй байна'));
+      else if (r.sent) toast.success(t('Туршилтын имэйл {to} хаяг руу илгээгдлээ.', { to: r.to ?? '' }));
+      else toast.error(t('Resend хүлээж авсангүй. Түлхүүр болон илгээгчийн хаягаа шалгана уу.'));
+    } catch (err) {
+      toast.error(mapError(err));
+    } finally {
+      setTesting(false);
+    }
+  }
+
   const load = useCallback(async () => {
     setLoadError(null);
     try {
@@ -622,6 +636,21 @@ export function BillingSettingsPanel() {
         {cfg.telegram_configured && (
           <div>
             <button type="button" className="btn btn-s btn-sm" onClick={testTelegram} disabled={testing} aria-busy={testing}>{testing && <BusyMark />}{t('Туршилтын мэдэгдэл илгээх')}</button>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="m-0 font-semibold flex-1">{t('Имэйл сануулга')}</p>
+          <span className={`chip ${cfg.email_configured ? 'chip-ok' : 'chip-muted'}`}>{cfg.email_configured ? t('Тохируулсан') : t('Тохируулаагүй')}</span>
+        </div>
+        <p className="m-0 text-sm text-ink-2">
+          {t('Туршилт эсвэл төлбөртэй эрх дуусахаас 7 ба 1 хоногийн өмнө хэрэглэгчид имэйл очно. Resend-ийн түлхүүр болон илгээгчийн хаягийг Cloudflare-ийн нууц утгаар (RESEND_API_KEY, EMAIL_FROM) оруулна.')}
+        </p>
+        {cfg.email_configured && (
+          <div>
+            <button type="button" className="btn btn-s btn-sm" onClick={testEmail} disabled={testing} aria-busy={testing}>{testing && <BusyMark />}{t('Өөр лүүгээ туршилтын имэйл илгээх')}</button>
           </div>
         )}
       </div>

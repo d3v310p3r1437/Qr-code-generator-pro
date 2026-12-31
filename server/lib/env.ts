@@ -104,3 +104,16 @@ export function telegramChatId(): string | null {
   const raw = (process.env.TELEGRAM_CHAT_ID || '').trim();
   return /^-?\d{3,20}$/.test(raw) ? raw : null;
 }
+
+/** Resend API key for the plan reminder emails (re_…). Reminders are off without it or EMAIL_FROM. */
+export function resendApiKey(): string | null {
+  const raw = (process.env.RESEND_API_KEY || '').trim();
+  return /^re_[A-Za-z0-9_]{10,100}$/.test(raw) ? raw : null;
+}
+
+/** Sender of the reminder emails: "QR Manager <noreply@example.mn>" or a bare address on a domain verified in Resend. */
+export function emailFrom(): string | null {
+  const raw = (process.env.EMAIL_FROM || '').trim();
+  if (raw.length > 200 || /[\r\n]/.test(raw)) return null;
+  return /^([^<>@]{1,80} <)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>?$/.test(raw) && (raw.includes('<') === raw.endsWith('>')) ? raw : null;
+}
