@@ -9,6 +9,7 @@ import {
 } from '../lib/scan.js';
 import { hasValidUnlock } from '../lib/unlock.js';
 import { createSeqToken } from '../lib/seqToken.js';
+import { setScanPassCookie } from '../lib/scanPass.js';
 import { isSeqImageId } from '../../shared/qr/imageSequence.js';
 import type { Limiters } from '../lib/rateLimits.js';
 
@@ -206,6 +207,8 @@ export function redirectRouter(limiters: Limiters): Router {
         variant: recorded === true ? variant ?? null : null,
       });
       if (!destination) return fail(res, 'error');
+      // A counted scan that opens one of our pages may see it even if it used up the limit.
+      if (recorded === true && destination.startsWith('/')) setScanPassCookie(res, rec.row.id);
       return go(res, destination);
     } catch (e) {
       logError('redirect', e);
