@@ -1513,6 +1513,9 @@ const dict: Dict = {
   // pages/QrDetailPage.tsx
   "Сүүлд шинэчилсэн: өнөөдөр {v}.": "마지막 업데이트: 오늘 {v}. ",
   "Сүүлд шинэчилсэн: өнөөдөр {v}. ": "마지막 업데이트: 오늘 {v}. ",
+
+  // components/LanguageSwitch.tsx
+  "Хэл: {name}": "언어: {name}",
 };
 
 export default dict;

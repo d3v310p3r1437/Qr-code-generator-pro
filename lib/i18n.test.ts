@@ -17,14 +17,21 @@ afterEach(() => {
 });
 
 describe('initialLang', () => {
-  it('prefers the choice kept in this browser', () => {
-    expect(initialLang(memoryStore({ [LANG_KEY]: 'ru' }), { languages: ['ko-KR'] })).toBe('ru');
+  it('opens in the choice kept in this browser', () => {
+    expect(initialLang(memoryStore({ [LANG_KEY]: 'ru' }), '/dashboard')).toBe('ru');
   });
 
-  it('else follows the browser, else Mongolian', () => {
-    expect(initialLang(memoryStore(), { languages: ['ko-KR', 'en'] })).toBe('ko');
-    expect(initialLang(memoryStore(), { languages: ['fr-FR'] })).toBe('mn');
-    expect(initialLang(memoryStore({ [LANG_KEY]: 'xx' }), { language: 'en-US' })).toBe('en');
+  it('is Mongolian when nothing was chosen, whatever the browser says', () => {
+    expect(initialLang(memoryStore(), '/login')).toBe('mn');
+    expect(initialLang(memoryStore({ [LANG_KEY]: 'xx' }), '/')).toBe('mn');
+  });
+
+  it('shows the pages reached by scanning in Mongolian', () => {
+    const store = memoryStore({ [LANG_KEY]: 'en' });
+    for (const path of ['/p/abc', '/c/abc', '/m/abc', '/e/abc', '/f/abc', '/g/abc', '/a/abc', '/view/abc', '/secure/abc', '/qr-error']) {
+      expect(initialLang(store, path)).toBe('mn');
+    }
+    expect(initialLang(store, '/create')).toBe('en');
   });
 
   it('ignores a broken storage', () => {

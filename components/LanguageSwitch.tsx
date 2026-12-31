@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { getLang, isLang, LANG_NAMES, LANGS, t, type Lang } from '../shared/i18n';
+import { getLang, isLang, LANG_NAMES, LANG_SHORT, LANGS, t, type Lang } from '../shared/i18n';
 import { changeLanguage } from '../lib/i18n';
 import { Icon } from './ui/icons';
 
@@ -43,5 +43,25 @@ export function LanguageCornerSelect() {
         ))}
       </select>
     </label>
+  );
+}
+
+/**
+ * App-bar chip: 🌐 МН. A see-through native list lies over it, so the phone's own picker opens
+ * and the chip stays small next to the account button.
+ */
+export function LanguageBarSelect({ className = '' }: { className?: string }) {
+  const { busy, onChange } = useChange();
+  const lang = getLang();
+  return (
+    <span className={`lang-chip ${className}`} title={t('Хэл')}>
+      <Icon name="globe" size={18} />
+      <span aria-hidden="true">{LANG_SHORT[lang]}</span>
+      <select value={lang} onChange={onChange} disabled={busy} aria-label={t('Хэл: {name}', { name: LANG_NAMES[lang] })}>
+        {LANGS.map((l) => (
+          <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>
+        ))}
+      </select>
+    </span>
   );
 }
